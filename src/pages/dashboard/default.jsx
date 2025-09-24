@@ -19,8 +19,6 @@ import ProjectAnalytics from 'sections/widget/chart/ProjectAnalytics';
 // assets
 import { ArrowDown, ArrowUp, Receipt2, ShoppingCart } from 'iconsax-reactjs';
 
-// ==============================|| DASHBOARD - DEFAULT ||============================== //
-
 export default function DashboardDefault() {
   const theme = useTheme();
 
