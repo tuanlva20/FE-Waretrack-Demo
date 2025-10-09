@@ -42,6 +42,28 @@ export function useGetCustomer() {
   return memoizedValue;
 }
 
+// Custom hook để lazy load customer data - chỉ fetch khi cần thiết
+export function useGetCustomerLazy(shouldFetch = false) {
+  const { data, isLoading, error, isValidating } = useSWR(shouldFetch ? endpoints.key + endpoints.list : null, fetcher, {
+    revalidateIfStale: false,
+    revalidateOnFocus: false,
+    revalidateOnReconnect: false
+  });
+
+  const memoizedValue = useMemo(
+    () => ({
+      customers: data?.customers || [],
+      customersLoading: shouldFetch ? isLoading : false,
+      customersError: error,
+      customersValidating: isValidating,
+      customersEmpty: !isLoading && !data?.customers?.length
+    }),
+    [data, error, isLoading, isValidating, shouldFetch]
+  );
+
+  return memoizedValue;
+}
+
 export async function insertCustomer(newCustomer) {
   // to update local state based on key
   mutate(

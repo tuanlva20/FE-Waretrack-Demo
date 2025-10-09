@@ -147,14 +147,6 @@ const AuthResetPassword = Loadable(lazy(() => import('pages/auth/auth1/reset-pas
 const AuthCheckMail = Loadable(lazy(() => import('pages/auth/auth1/check-mail')));
 const AuthCodeVerification = Loadable(lazy(() => import('pages/auth/auth1/code-verification')));
 
-const AuthLogin2 = Loadable(lazy(() => import('pages/auth/auth2/login2')));
-const AuthRegister2 = Loadable(lazy(() => import('pages/auth/auth2/register2')));
-const AuthForgotPassword2 = Loadable(lazy(() => import('pages/auth/auth2/forgot-password2')));
-const AuthResetPassword2 = Loadable(lazy(() => import('pages/auth/auth2/reset-password2')));
-const AuthCheckMail2 = Loadable(lazy(() => import('pages/auth/auth2/check-mail2')));
-const AuthCodeVerification2 = Loadable(lazy(() => import('pages/auth/auth2/code-verification2')));
-
-const AuthLogin3 = Loadable(lazy(() => import('pages/auth/auth3/login3')));
 
 const MaintenanceError = Loadable(lazy(() => import('pages/maintenance/error/404')));
 const MaintenanceError500 = Loadable(lazy(() => import('pages/maintenance/error/500')));
@@ -792,30 +784,6 @@ const MainRoutes = {
           path: 'code-verification',
           element: <AuthCodeVerification />
         },
-        {
-          path: 'login2',
-          element: <AuthLogin2 />
-        },
-        {
-          path: 'register2',
-          element: <AuthRegister2 />
-        },
-        {
-          path: 'forgot-password2',
-          element: <AuthForgotPassword2 />
-        },
-        {
-          path: 'reset-password2',
-          element: <AuthResetPassword2 />
-        },
-        {
-          path: 'check-mail2',
-          element: <AuthCheckMail2 />
-        },
-        {
-          path: 'code-verification2',
-          element: <AuthCodeVerification2 />
-        }
       ]
     },
     { path: '*', element: <MaintenanceError /> }

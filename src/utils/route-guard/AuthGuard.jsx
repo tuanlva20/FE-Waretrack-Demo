@@ -18,8 +18,8 @@ const AuthGuard = ({ children }) => {
       const redirectUrl = location.pathname + location.search;
       localStorage.setItem('redirectUrl', redirectUrl);
       
-      // Redirect về login
-      navigate('/login', { replace: true });
+      // Redirect về auth/login
+      navigate('/auth/login', { replace: true });
     }
   }, [isLoggedIn, isInitialized, navigate, location]);
 

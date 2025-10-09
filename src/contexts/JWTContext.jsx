@@ -21,23 +21,25 @@ const initialState = {
   user: null
 };
 
-const verifyToken = (serviceToken) => {
-  if (!serviceToken) {
+const verifyToken = (accessToken) => {
+  if (!accessToken) {
     return false;
   }
-  const decoded = jwtDecode(serviceToken);
-  /**
-   * Property 'exp' does not exist on type '<T = unknown>(token: string, options?: JwtDecodeOptions | undefined) => T'.
-   */
-  return decoded.exp > Date.now() / 1000;
+  try {
+    const decoded = jwtDecode(accessToken);
+    return decoded.exp > Date.now() / 1000;
+  } catch (error) {
+    console.error('Token verification failed:', error);
+    return false;
+  }
 };
 
-const setSession = (serviceToken) => {
-  if (serviceToken) {
-    localStorage.setItem('serviceToken', serviceToken);
-    axios.defaults.headers.common.Authorization = `Bearer ${serviceToken}`;
+const setSession = (accessToken) => {
+  if (accessToken) {
+    localStorage.setItem('access_token', accessToken);
+    axios.defaults.headers.common.Authorization = `Bearer ${accessToken}`;
   } else {
-    localStorage.removeItem('serviceToken');
+    localStorage.removeItem('access_token');
     delete axios.defaults.headers.common.Authorization;
   }
 };
@@ -52,25 +54,85 @@ export const JWTProvider = ({ children }) => {
   useEffect(() => {
     const init = async () => {
       try {
-        const serviceToken = window.localStorage.getItem('serviceToken');
-        if (serviceToken && verifyToken(serviceToken)) {
-          setSession(serviceToken);
-          const response = await axios.get('/api/account/me');
-          const { user } = response.data;
-          dispatch({
-            type: LOGIN,
-            payload: {
-              isLoggedIn: true,
-              user
+        const accessToken = window.localStorage.getItem('access_token');
+      
+        if (accessToken) {
+          setSession(accessToken);
+          
+          try {
+            // Thử gọi /me trước với token hiện tại
+            const response = await axios.get('/api/account/me');
+            const { user } = response.data;
+            dispatch({
+              type: LOGIN,
+              payload: {
+                isLoggedIn: true,
+                user
+              }
+            });
+          } catch (meError) {
+            // Nếu /me thất bại (401), thử refresh
+            if (meError?.response?.status === 401) {
+              try {
+                await axios.post('/api/account/refresh');
+                // Sau khi refresh thành công, gọi lại /me
+                const response = await axios.get('/api/account/me');
+                const { user } = response.data;
+                dispatch({
+                  type: LOGIN,
+                  payload: {
+                    isLoggedIn: true,
+                    user
+                  }
+                });
+              } catch (refreshErr) {
+                console.log('Token refresh failed:', refreshErr);
+                dispatch({ type: LOGOUT });
+              }
+            } else {
+              // Nếu lỗi khác 401, logout
+              dispatch({ type: LOGOUT });
             }
-          });
+          }
         } else {
-          dispatch({
-            type: LOGOUT
-          });
+          // Không có token, thử gọi /me trước với cookies
+          try {
+            const response = await axios.get('/api/account/me');
+            const { user } = response.data;
+            dispatch({
+              type: LOGIN,
+              payload: {
+                isLoggedIn: true,
+                user
+              }
+            });
+          } catch (meError) {
+            // Nếu /me thất bại (401), thử refresh
+            if (meError?.response?.status === 401) {
+              try {
+                await axios.post('/api/account/refresh');
+                // Sau khi refresh thành công, gọi lại /me
+                const response = await axios.get('/api/account/me');
+                const { user } = response.data;
+                dispatch({
+                  type: LOGIN,
+                  payload: {
+                    isLoggedIn: true,
+                    user
+                  }
+                });
+              } catch (refreshErr) {
+                console.log('Token refresh failed:', refreshErr);
+                dispatch({ type: LOGOUT });
+              }
+            } else {
+              // Nếu lỗi khác 401, logout
+              dispatch({ type: LOGOUT });
+            }
+          }
         }
       } catch (err) {
-        console.error(err);
+        console.error('Auth initialization failed:', err);
         dispatch({
           type: LOGOUT
         });
@@ -86,8 +148,8 @@ export const JWTProvider = ({ children }) => {
 
   const login = async (email, password) => {
     const response = await axios.post('/api/account/login', { email, password });
-    const { serviceToken, user } = response.data;
-    setSession(serviceToken);
+    const { access_token, user } = response.data;
+    setSession(access_token);
     dispatch({
       type: LOGIN,
       payload: {
@@ -95,6 +157,15 @@ export const JWTProvider = ({ children }) => {
         user
       }
     });
+    
+    // Redirect về URL đã lưu trước đó hoặc dashboard
+    const redirectUrl = localStorage.getItem('redirectUrl');
+    if (redirectUrl && redirectUrl !== '/auth/login') {
+      localStorage.removeItem('redirectUrl');
+      window.location.href = redirectUrl;
+    } else {
+      window.location.href = '/dashboard/default';
+    }
   };
 
   const register = async (email, password, firstName, lastName) => {
@@ -107,9 +178,18 @@ export const JWTProvider = ({ children }) => {
     return response.data;
   };
 
-  const logout = () => {
-    setSession(null);
-    dispatch({ type: LOGOUT });
+  const logout = async () => {
+    try {
+      // Gọi API logout để clear cookies trên server
+      await axios.post('/api/account/logout');
+    } catch (error) {
+      console.error('Logout API call failed:', error);
+    } finally {
+      // Luôn clear session và redirect
+      setSession(null);
+      dispatch({ type: LOGOUT });
+      window.location.href = '/auth/login';
+    }
   };
 
   const resetPassword = async (email) => {

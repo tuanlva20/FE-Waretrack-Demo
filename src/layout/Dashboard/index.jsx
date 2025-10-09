@@ -72,7 +72,7 @@ export default function MainLayout() {
             <Outlet />
             <Footer />
           </Container>
-          <Link style={{ textDecoration: 'none' }} href={buyNowLink} target="_blank">
+          {/* <Link style={{ textDecoration: 'none' }} href={buyNowLink} target="_blank">
             <Button
               variant="contained"
               color="error"
@@ -81,7 +81,7 @@ export default function MainLayout() {
             >
               Buy Now
             </Button>
-          </Link>
+          </Link> */}
         </Box>
         <AddCustomer />
       </Box>

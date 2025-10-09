@@ -50,6 +50,11 @@ axiosServices.interceptors.response.use(
     }
 
     if (status === 401 && !originalRequest._retry) {
+      // Nếu đang gọi /me hoặc /refresh, không retry để tránh loop
+      if (originalRequest.url?.includes('/api/account/me') || originalRequest.url?.includes('/api/account/refresh')) {
+        return Promise.reject(parsedError);
+      }
+
       if (isRefreshing) {
         return enqueueRequest(originalRequest);
       }
@@ -57,13 +62,23 @@ axiosServices.interceptors.response.use(
       originalRequest._retry = true;
       isRefreshing = true;
       try {
-        await axiosServices.post('/refresh'); // cookies are included via withCredentials
+        await axiosServices.post('/api/account/refresh'); // cookies are included via withCredentials
         isRefreshing = false;
         processQueue(null);
         return axiosServices(originalRequest);
       } catch (refreshErr) {
         isRefreshing = false;
         processQueue(refreshErr);
+
+        // Nếu refresh thất bại, clear localStorage và redirect về login
+        localStorage.removeItem('access_token');
+        delete axiosServices.defaults.headers.common.Authorization;
+
+        // Chỉ redirect nếu không phải đang ở trang auth
+        if (!window.location.pathname.startsWith('/auth')) {
+          window.location.href = '/auth/login';
+        }
+
         return Promise.reject(refreshErr);
       }
     }

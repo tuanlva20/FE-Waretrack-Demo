@@ -1,23 +1,25 @@
 import { useEffect, useMemo, useState } from 'react';
 
 // material-ui
+import Box from '@mui/material/Box';
 import Modal from '@mui/material/Modal';
 import Stack from '@mui/material/Stack';
-import Box from '@mui/material/Box';
 
 // project-imports
-import FormCustomerAdd from './FormCustomerAdd';
-import { handlerCustomerDialog, useGetCustomer, useGetCustomerMaster } from 'api/customer';
+import { handlerCustomerDialog, useGetCustomerLazy, useGetCustomerMaster } from 'api/customer';
 import CircularWithPath from 'components/@extended/progress/CircularWithPath';
 import MainCard from 'components/MainCard';
 import SimpleBar from 'components/third-party/SimpleBar';
+import FormCustomerAdd from './FormCustomerAdd';
 
 // ==============================|| CUSTOMER - ADD / EDIT ||============================== //
 
 export default function AddCustomer() {
   const { customerMasterLoading, customerMaster } = useGetCustomerMaster();
-  const { customersLoading: loading, customers } = useGetCustomer();
   const isModal = customerMaster?.modal;
+  
+  // Chỉ gọi API customer khi modal được mở
+  const { customersLoading: loading, customers } = useGetCustomerLazy(!!isModal);
 
   const [list, setList] = useState(null);
 

@@ -1,7 +1,7 @@
 import { createContext, useEffect, useReducer } from 'react';
 
 // third-party
-import { CognitoUser, CognitoUserPool, CognitoUserAttribute, AuthenticationDetails } from 'amazon-cognito-identity-js';
+import { AuthenticationDetails, CognitoUser, CognitoUserAttribute, CognitoUserPool } from 'amazon-cognito-identity-js';
 
 // project-imports
 import Loader from 'components/Loader';
@@ -20,11 +20,11 @@ export const userPool = new CognitoUserPool({
   ClientId: import.meta.env.VITE_APP_AWS_APP_CLIENT_ID || ''
 });
 
-const setSession = (serviceToken) => {
-  if (serviceToken) {
-    localStorage.setItem('serviceToken', serviceToken);
+const setSession = (accessToken) => {
+  if (accessToken) {
+    localStorage.setItem('access_token', accessToken);
   } else {
-    localStorage.removeItem('serviceToken');
+    localStorage.removeItem('access_token');
   }
 };
 
@@ -38,9 +38,9 @@ export const AWSCognitoProvider = ({ children }) => {
   useEffect(() => {
     const init = async () => {
       try {
-        const serviceToken = window.localStorage.getItem('serviceToken');
-        if (serviceToken) {
-          setSession(serviceToken);
+        const accessToken = window.localStorage.getItem('access_token');
+        if (accessToken) {
+          setSession(accessToken);
           dispatch({
             type: LOGIN,
             payload: {
