@@ -40,7 +40,7 @@ export default function TechnologiesPage() {
                 animate={{ opacity: 1, translateY: 0 }}
                 transition={{ type: 'spring', stiffness: 150, damping: 30, delay: 0.2 }}
               >
-                <Typography variant="h2">Vì sao chọn Nhà Phân Phối Dung Hà Gia Lai?</Typography>
+                <Typography variant="h2">Vì sao chọn Nhà Phân Phối Hà Tiên Gia Lai?</Typography>
               </motion.div>
             </Grid>
             <Grid size={12}>

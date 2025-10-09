@@ -74,15 +74,15 @@ export default function AuthCodeVerification() {
             <Grid size={12}>
               <AnimateButton>
                 <Button disableElevation fullWidth size="large" type="submit" variant="contained">
-                  Continue
+                  Tiếp tục
                 </Button>
               </AnimateButton>
             </Grid>
             <Grid size={12}>
               <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
-                <Typography>Did not receive the email? Check your spam filter, or</Typography>
+                <Typography>Bạn không nhận được email? Kiểm tra thư rác, hoặc</Typography>
                 <Typography variant="body1" sx={{ minWidth: 87, textDecoration: 'none', cursor: 'pointer' }} color="primary">
-                  Resend code
+                  Gửi lại mã
                 </Typography>
               </Stack>
             </Grid>

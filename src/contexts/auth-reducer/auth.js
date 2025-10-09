@@ -1,5 +1,5 @@
 // action - state management
-import { REGISTER, LOGIN, LOGOUT } from './actions';
+import { INIT, LOGIN, LOGOUT, REGISTER } from './actions';
 
 // initial state
 const initialState = {
@@ -12,6 +12,12 @@ const initialState = {
 
 const auth = (state = initialState, action) => {
   switch (action.type) {
+    case INIT: {
+      return {
+        ...state,
+        isInitialized: true
+      };
+    }
     case REGISTER: {
       const { user } = action.payload;
       return {

@@ -15,8 +15,6 @@ import AuthWrapper from 'sections/auth/AuthWrapper';
 import FirebaseRegister from 'sections/auth/auth-forms/AuthRegister';
 
 // assets
-import imgFacebook from 'assets/images/auth/facebook.svg';
-import imgTwitter from 'assets/images/auth/twitter.svg';
 import imgGoogle from 'assets/images/auth/google.svg';
 
 // ================================|| REGISTER ||================================ //
@@ -34,29 +32,19 @@ export default function Register() {
           <Grid container spacing={1}>
             <Grid size={12}>
               <AuthSocButton>
-                <CardMedia component="img" src={imgFacebook} alt="Facebook" sx={{ my: 0, mx: 1.25, width: 'auto' }} /> Sign In with Facebook
-              </AuthSocButton>
-            </Grid>
-            <Grid size={12}>
-              <AuthSocButton>
-                <CardMedia component="img" src={imgTwitter} alt="Facebook" sx={{ my: 0, mx: 1.25, width: 'auto' }} /> Sign In with Twitter
-              </AuthSocButton>
-            </Grid>
-            <Grid size={12}>
-              <AuthSocButton>
-                <CardMedia component="img" src={imgGoogle} alt="Facebook" sx={{ my: 0, mx: 1.25, width: 'auto' }} /> Sign In with Google
+                <CardMedia component="img" src={imgGoogle} alt="Facebook" sx={{ my: 0, mx: 1.25, width: 'auto' }} /> Đăng Nhập với Google
               </AuthSocButton>
             </Grid>
           </Grid>
         </Grid>
         <Grid size={12}>
           <AuthDivider>
-            <Typography variant="body1">OR</Typography>
+            <Typography variant="body1">HOẶC</Typography>
           </AuthDivider>
         </Grid>
         <Grid size={12}>
           <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', mb: { xs: -0.5, sm: 0.5 } }}>
-            <Typography variant="h3">Sign up</Typography>
+            <Typography variant="h3">Đăng Ký</Typography>
             <Typography
               component={Link}
               to={isLoggedIn ? '/auth/login' : '/login'}
@@ -64,7 +52,7 @@ export default function Register() {
               sx={{ textDecoration: 'none' }}
               color="primary"
             >
-              Already have an account?
+              Đã có tài khoản?
             </Typography>
           </Stack>
         </Grid>

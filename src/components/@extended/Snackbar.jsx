@@ -7,8 +7,8 @@ import Slide from '@mui/material/Slide';
 import MuiSnackbar from '@mui/material/Snackbar';
 
 // project-imports
-import IconButton from './IconButton';
 import { closeSnackbar, useGetSnackbar } from 'api/snackbar';
+import IconButton from './IconButton';
 
 // assets
 import { Add } from 'iconsax-reactjs';
@@ -63,7 +63,7 @@ export default function Snackbar() {
         <MuiSnackbar
           anchorOrigin={snackbar.anchorOrigin}
           open={snackbar.open}
-          autoHideDuration={1500}
+          autoHideDuration={2000}
           onClose={handleClose}
           message={snackbar.message}
           slots={{ transition: animation[snackbar.transition] }}
@@ -106,7 +106,7 @@ export default function Snackbar() {
           slots={{ transition: animation[snackbar.transition] }}
           anchorOrigin={snackbar.anchorOrigin}
           open={snackbar.open}
-          autoHideDuration={1500}
+          autoHideDuration={2000}
           onClose={handleClose}
         >
           <Alert

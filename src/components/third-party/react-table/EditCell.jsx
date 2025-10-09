@@ -56,7 +56,7 @@ export default function EditCell({ cell, onSave }) {
       break;
     case 'email':
       validationSchema = Yup.object({
-        [columnId]: Yup.string().required('Email is required').email('Invalid email address')
+        [columnId]: Yup.string().required('Vui lòng nhập email').email('Email không hợp lệ')
       });
       break;
     case 'age':

@@ -1,13 +1,14 @@
 import { lazy } from 'react';
 
 // project-imports
-import ErrorBoundary from './ErrorBoundary';
-import { loader as productsLoader, productLoader } from 'api/products';
+import { productLoader, loader as productsLoader } from 'api/products';
 import Loadable from 'components/Loadable';
 import { SimpleLayoutType } from 'config';
 import DashboardLayout from 'layout/Dashboard';
 import PagesLayout from 'layout/Pages';
 import SimpleLayout from 'layout/Simple';
+import AuthGuard from 'utils/route-guard/AuthGuard';
+import ErrorBoundary from './ErrorBoundary';
 
 // render - dashboard
 const DashboardDefault = Loadable(lazy(() => import('pages/dashboard/default')));
@@ -176,7 +177,11 @@ const MainRoutes = {
   children: [
     {
       path: '/',
-      element: <DashboardLayout />,
+      element: (
+        <AuthGuard>
+          <DashboardLayout />
+        </AuthGuard>
+      ),
       children: [
         {
           path: 'dashboard',
@@ -810,10 +815,6 @@ const MainRoutes = {
         {
           path: 'code-verification2',
           element: <AuthCodeVerification2 />
-        },
-        {
-          path: 'login3',
-          element: <AuthLogin3 />
         }
       ]
     },

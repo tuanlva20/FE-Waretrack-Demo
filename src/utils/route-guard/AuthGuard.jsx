@@ -1,29 +1,40 @@
-import PropTypes from 'prop-types';
 import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 // project-imports
+import Loader from 'components/Loader';
 import useAuth from 'hooks/useAuth';
 
 // ==============================|| AUTH GUARD ||============================== //
 
-export default function AuthGuard({ children }) {
-  const { isLoggedIn } = useAuth();
+const AuthGuard = ({ children }) => {
+  const { isLoggedIn, isInitialized } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
   useEffect(() => {
-    if (!isLoggedIn) {
-      navigate('login', {
-        state: {
-          from: location.pathname
-        },
-        replace: true
-      });
+    if (isInitialized && !isLoggedIn) {
+      // Lưu URL hiện tại để redirect sau khi đăng nhập
+      const redirectUrl = location.pathname + location.search;
+      localStorage.setItem('redirectUrl', redirectUrl);
+      
+      // Redirect về login
+      navigate('/login', { replace: true });
     }
-  }, [isLoggedIn, navigate, location]);
+  }, [isLoggedIn, isInitialized, navigate, location]);
 
+  // Hiển thị loader khi đang kiểm tra authentication
+  if (!isInitialized) {
+    return <Loader />;
+  }
+
+  // Nếu chưa đăng nhập, không render children (sẽ redirect về login)
+  if (!isLoggedIn) {
+    return null;
+  }
+
+  // Nếu đã đăng nhập, render children
   return children;
-}
+};
 
-AuthGuard.propTypes = { children: PropTypes.any };
+export default AuthGuard;

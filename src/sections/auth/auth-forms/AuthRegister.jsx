@@ -1,17 +1,17 @@
 import { useEffect, useState } from 'react';
-import { Link as RouterLink, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
 // material-ui
+import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import FormControl from '@mui/material/FormControl';
 import FormHelperText from '@mui/material/FormHelperText';
 import Grid from '@mui/material/Grid';
 import InputAdornment from '@mui/material/InputAdornment';
-import Link from '@mui/material/Link';
 import OutlinedInput from '@mui/material/OutlinedInput';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import Box from '@mui/material/Box';
 
 // third-party
 import { Formik } from 'formik';
@@ -19,14 +19,15 @@ import * as Yup from 'yup';
 
 // project-imports
 import { openSnackbar } from 'api/snackbar';
-import IconButton from 'components/@extended/IconButton';
 import AnimateButton from 'components/@extended/AnimateButton';
+import IconButton from 'components/@extended/IconButton';
 import useAuth from 'hooks/useAuth';
 import useScriptRef from 'hooks/useScriptRef';
+import { getFriendlyErrorMessage, parseApiError } from 'utils/errorHandler';
 import { strengthColor, strengthIndicator } from 'utils/password-strength';
 
 // assets
-import { Eye, EyeSlash } from 'iconsax-reactjs';
+import { Eye, EyeSlash, Warning2 } from 'iconsax-reactjs';
 
 // ============================|| JWT - REGISTER ||============================ //
 
@@ -63,43 +64,50 @@ export default function AuthRegister() {
           email: '',
           company: '',
           password: '',
+          confirmPassword: '',
           submit: null
         }}
         validationSchema={Yup.object().shape({
-          firstname: Yup.string().max(255).required('First Name is required'),
-          lastname: Yup.string().max(255).required('Last Name is required'),
-          email: Yup.string().email('Must be a valid email').max(255).required('Email is required'),
+          firstname: Yup.string().max(255).required('Vui lòng nhập họ và tên đệm'),
+          lastname: Yup.string().max(255).required('Vui lòng nhập tên'),
+          email: Yup.string().email('Vui lòng nhập email hợp lệ').max(255).required('Vui lòng nhập email'),
           password: Yup.string()
             .required('Password is required')
-            .test('no-leading-trailing-whitespace', 'Password can not start or end with spaces', (value) => value === value.trim())
-            .max(10, 'Password must be less than 10 characters')
+            .test('no-leading-trailing-whitespace', 'Mật khẩu không được bắt đầu hoặc kết thúc bằng khoảng trắng', (value) => value === value.trim()),
+          confirmPassword: Yup.string()
+            .required('Vui lòng nhập lại mật khẩu')
+            .oneOf([Yup.ref('password')], 'Mật khẩu không khớp')
         })}
         onSubmit={async (values, { setErrors, setStatus, setSubmitting }) => {
           try {
             const trimmedEmail = values.email.trim();
-            await register(trimmedEmail, values.password, values.firstname, values.lastname);
+            const response = await register(trimmedEmail, values.password, values.firstname, values.lastname);
+            
             if (scriptedRef.current) {
               setStatus({ success: true });
               setSubmitting(false);
+              
+              // Hiển thị thông báo thành công từ BE hoặc message mặc định
+              const successMessage = response?.data?.message || 'Đăng ký tài khoản thành công.';
               openSnackbar({
                 open: true,
-                message: 'Your registration has been successfully completed.',
+                message: successMessage,
                 variant: 'alert',
-
                 alert: {
                   color: 'success'
                 }
               });
 
-              setTimeout(() => {
-                navigate('/login', { replace: true });
-              }, 1500);
+              // Chuyển hướng ngay lập tức sang trang login
+              navigate('/login', { replace: true });
             }
           } catch (err) {
-            console.error(err);
+            // Parse lỗi từ API response
+            const errorCode = parseApiError(err);
+
             if (scriptedRef.current) {
               setStatus({ success: false });
-              setErrors({ submit: err.message });
+              setErrors({ submit: getFriendlyErrorMessage(errorCode) });
               setSubmitting(false);
             }
           }
@@ -117,7 +125,7 @@ export default function AuthRegister() {
                     name="firstname"
                     onBlur={handleBlur}
                     onChange={handleChange}
-                    placeholder="First Name"
+                    placeholder="Họ và Tên Đệm"
                     fullWidth
                     error={Boolean(touched.firstname && errors.firstname)}
                   />
@@ -139,31 +147,12 @@ export default function AuthRegister() {
                     name="lastname"
                     onBlur={handleBlur}
                     onChange={handleChange}
-                    placeholder="Last Name"
+                    placeholder="Tên"
                   />
                 </Stack>
                 {touched.lastname && errors.lastname && (
                   <FormHelperText error id="helper-text-lastname-signup">
                     {errors.lastname}
-                  </FormHelperText>
-                )}
-              </Grid>
-              <Grid size={12}>
-                <Stack sx={{ gap: 1 }}>
-                  <OutlinedInput
-                    fullWidth
-                    error={Boolean(touched.company && errors.company)}
-                    id="company-signup"
-                    value={values.company}
-                    name="company"
-                    onBlur={handleBlur}
-                    onChange={handleChange}
-                    placeholder="Company Name"
-                  />
-                </Stack>
-                {touched.company && errors.company && (
-                  <FormHelperText error id="helper-text-company-signup">
-                    {errors.company}
                   </FormHelperText>
                 )}
               </Grid>
@@ -236,26 +225,57 @@ export default function AuthRegister() {
                 </FormControl>
               </Grid>
               <Grid size={12}>
-                <Typography variant="body2">
-                  By Signing up, you agree to our &nbsp;
-                  <Link variant="subtitle2" component={RouterLink} to="#">
-                    Terms of Service
-                  </Link>
-                  &nbsp; and &nbsp;
-                  <Link variant="subtitle2" component={RouterLink} to="#">
-                    Privacy Policy
-                  </Link>
-                </Typography>
+                <Stack sx={{ gap: 1 }}>
+                  <OutlinedInput
+                    fullWidth
+                    error={Boolean(touched.confirmPassword && errors.confirmPassword)}
+                    id="confirm-password-signup"
+                    type={showPassword ? 'text' : 'password'}
+                    value={values.confirmPassword}
+                    name="confirmPassword"
+                    onBlur={handleBlur}
+                    onChange={handleChange}
+                    endAdornment={
+                      <InputAdornment position="end">
+                        <IconButton
+                          aria-label="toggle password visibility"
+                          onClick={handleClickShowPassword}
+                          onMouseDown={handleMouseDownPassword}
+                          edge="end"
+                          color="secondary"
+                        >
+                          {showPassword ? <Eye /> : <EyeSlash />}
+                        </IconButton>
+                      </InputAdornment>
+                    }
+                    placeholder="Nhập lại mật khẩu"
+                  />
+                </Stack>
+                {touched.confirmPassword && errors.confirmPassword && (
+                  <FormHelperText error id="helper-text-confirm-password-signup">
+                    {errors.confirmPassword}
+                  </FormHelperText>
+                )}
               </Grid>
               {errors.submit && (
                 <Grid size={12}>
-                  <FormHelperText error>{errors.submit}</FormHelperText>
+                  <Alert 
+                    severity="error" 
+                    icon={<Warning2 variant="Bold" />}
+                    sx={{ 
+                      '& .MuiAlert-icon': {
+                        fontSize: '1.2rem'
+                      }
+                    }}
+                  >
+                    {errors.submit}
+                  </Alert>
                 </Grid>
               )}
               <Grid size={12}>
                 <AnimateButton>
                   <Button disableElevation disabled={isSubmitting} fullWidth size="large" type="submit" variant="contained" color="primary">
-                    Create Account
+                    Tạo Tài Khoản
                   </Button>
                 </AnimateButton>
               </Grid>

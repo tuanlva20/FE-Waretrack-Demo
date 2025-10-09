@@ -1,12 +1,11 @@
 import PropTypes from 'prop-types';
 import { useState } from 'react';
-import { Link as RouterLink } from 'react-router-dom';
+import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { preload } from 'swr';
 
 // material-ui
+import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
-import Checkbox from '@mui/material/Checkbox';
-import FormControlLabel from '@mui/material/FormControlLabel';
 import FormHelperText from '@mui/material/FormHelperText';
 import Grid from '@mui/material/Grid';
 import InputAdornment from '@mui/material/InputAdornment';
@@ -14,11 +13,10 @@ import InputLabel from '@mui/material/InputLabel';
 import Link from '@mui/material/Link';
 import OutlinedInput from '@mui/material/OutlinedInput';
 import Stack from '@mui/material/Stack';
-import Typography from '@mui/material/Typography';
 
 // third-party
-import * as Yup from 'yup';
 import { Formik } from 'formik';
+import * as Yup from 'yup';
 
 // project-imports
 import AnimateButton from 'components/@extended/AnimateButton';
@@ -26,9 +24,10 @@ import IconButton from 'components/@extended/IconButton';
 import useAuth from 'hooks/useAuth';
 import useScriptRef from 'hooks/useScriptRef';
 import { fetcher } from 'utils/axios';
+import { getFriendlyErrorMessage, parseApiError } from 'utils/errorHandler';
 
 // assets
-import { Eye, EyeSlash } from 'iconsax-reactjs';
+import { Eye, EyeSlash, Warning2 } from 'iconsax-reactjs';
 
 // ============================|| JWT - LOGIN ||============================ //
 
@@ -37,6 +36,7 @@ export default function AuthLogin({ forgot }) {
 
   const { isLoggedIn, login } = useAuth();
   const scriptedRef = useScriptRef();
+  const navigate = useNavigate();
 
   const [showPassword, setShowPassword] = useState(false);
   const handleClickShowPassword = () => {
@@ -51,8 +51,8 @@ export default function AuthLogin({ forgot }) {
     <>
       <Formik
         initialValues={{
-          email: 'info@phoenixcoded.co',
-          password: '123456',
+          email: '',
+          password: '',
           submit: null
         }}
         validationSchema={Yup.object().shape({
@@ -60,7 +60,6 @@ export default function AuthLogin({ forgot }) {
           password: Yup.string()
             .required('Password is required')
             .test('no-leading-trailing-whitespace', 'Password can not start or end with spaces', (value) => value === value.trim())
-            .max(10, 'Password must be less than 10 characters')
         })}
         onSubmit={async (values, { setErrors, setStatus, setSubmitting }) => {
           try {
@@ -70,12 +69,18 @@ export default function AuthLogin({ forgot }) {
               setStatus({ success: true });
               setSubmitting(false);
               preload('api/menu/dashboard', fetcher); // load menu on login success
+              
+              // Lấy redirect URL từ localStorage hoặc redirect về dashboard mặc định
+              const redirectUrl = localStorage.getItem('redirectUrl') || '/dashboard/default';
+              localStorage.removeItem('redirectUrl');
+              navigate(redirectUrl, { replace: true });
             }
           } catch (err) {
-            console.error(err);
+            const errorCode = parseApiError(err);
+            
             if (scriptedRef.current) {
               setStatus({ success: false });
-              setErrors({ submit: err.message });
+              setErrors({ submit: getFriendlyErrorMessage(errorCode) });
               setSubmitting(false);
             }
           }
@@ -86,7 +91,7 @@ export default function AuthLogin({ forgot }) {
             <Grid container spacing={3}>
               <Grid size={12}>
                 <Stack sx={{ gap: 1 }}>
-                  <InputLabel htmlFor="email-login">Email Address</InputLabel>
+                  <InputLabel htmlFor="email-login">Email</InputLabel>
                   <OutlinedInput
                     id="email-login"
                     type="email"
@@ -94,7 +99,7 @@ export default function AuthLogin({ forgot }) {
                     name="email"
                     onBlur={handleBlur}
                     onChange={handleChange}
-                    placeholder="Enter email address"
+                    placeholder="Nhập địa chỉ Email"
                     fullWidth
                     error={Boolean(touched.email && errors.email)}
                   />
@@ -107,7 +112,7 @@ export default function AuthLogin({ forgot }) {
               </Grid>
               <Grid size={12}>
                 <Stack sx={{ gap: 1 }}>
-                  <InputLabel htmlFor="password-login">Password</InputLabel>
+                  <InputLabel htmlFor="password-login">Mật Khẩu</InputLabel>
                   <OutlinedInput
                     fullWidth
                     error={Boolean(touched.password && errors.password)}
@@ -130,7 +135,7 @@ export default function AuthLogin({ forgot }) {
                         </IconButton>
                       </InputAdornment>
                     }
-                    placeholder="Enter password"
+                    placeholder="Nhập mật khẩu"
                   />
                 </Stack>
                 {touched.password && errors.password && (
@@ -142,7 +147,7 @@ export default function AuthLogin({ forgot }) {
 
               <Grid sx={{ mt: -1 }} size={12}>
                 <Stack direction="row" sx={{ gap: 2, justifyContent: 'space-between', alignItems: 'center' }}>
-                  <FormControlLabel
+                  {/* <FormControlLabel
                     control={
                       <Checkbox
                         checked={checked}
@@ -153,22 +158,32 @@ export default function AuthLogin({ forgot }) {
                       />
                     }
                     label={<Typography variant="h6">Keep me sign in</Typography>}
-                  />
+                  /> */}
 
                   <Link variant="h6" component={RouterLink} to={isLoggedIn && forgot ? forgot : '/forgot-password'} color="text.primary">
-                    Forgot Password?
+                    Quên Mật Khẩu?
                   </Link>
                 </Stack>
               </Grid>
               {errors.submit && (
                 <Grid size={12}>
-                  <FormHelperText error>{errors.submit}</FormHelperText>
+                  <Alert 
+                    severity="error" 
+                    icon={<Warning2 variant="Bold" />}
+                    sx={{ 
+                      '& .MuiAlert-icon': {
+                        fontSize: '1.2rem'
+                      }
+                    }}
+                  >
+                    {errors.submit}
+                  </Alert>
                 </Grid>
               )}
               <Grid size={12}>
                 <AnimateButton>
                   <Button disableElevation disabled={isSubmitting} fullWidth size="large" type="submit" variant="contained" color="primary">
-                    Login
+                    Đăng Nhập
                   </Button>
                 </AnimateButton>
               </Grid>

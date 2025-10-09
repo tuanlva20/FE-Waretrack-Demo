@@ -68,7 +68,7 @@ export default function HeroPage() {
                         '@keyframes move-bg': { '100%': { backgroundPosition: '400% 0' } }
                       }}
                     >
-                      Dung Hà Gia Lai
+                      Hà Tiên Gia Lai
                     </Typography>
                   </Typography>
                 </motion.div>

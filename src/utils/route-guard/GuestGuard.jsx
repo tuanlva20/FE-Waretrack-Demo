@@ -10,19 +10,19 @@ import useAuth from 'hooks/useAuth';
 // ==============================|| GUEST GUARD ||============================== //
 
 export default function GuestGuard({ children }) {
-  const { isLoggedIn } = useAuth();
+  const { isLoggedIn, isInitialized } = useAuth();
   const { getQueryParams } = useBuyNowLink();
   const navigate = useNavigate();
   const location = useLocation();
 
   useEffect(() => {
-    if (isLoggedIn) {
+    if (isInitialized && isLoggedIn) {
       navigate(location?.state?.from ? location?.state?.from : APP_DEFAULT_PATH + getQueryParams, {
         state: { from: '' },
         replace: true
       });
     }
-  }, [isLoggedIn, navigate, location, getQueryParams]);
+  }, [isLoggedIn, isInitialized, navigate, location, getQueryParams]);
 
   return children;
 }

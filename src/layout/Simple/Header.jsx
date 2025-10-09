@@ -183,7 +183,7 @@ export default function Header({ layout = 'landing', ...others }) {
               >
                 <Box role="presentation" onKeyDown={drawerToggler(false)} sx={{ width: 'auto' }}>
                   <List>
-                    <Link style={{ textDecoration: 'none' }} component={RouterLink} to={`/login${getQueryParams}`}>
+                    <Link style={{ textDecoration: 'none' }} component={RouterLink} to={`/das${getQueryParams}`}>
                       <ListItemButton>
                         <ListItemIcon>
                           <Minus />

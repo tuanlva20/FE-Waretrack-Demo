@@ -5,7 +5,7 @@ import { Chance } from 'chance';
 import { jwtDecode } from 'jwt-decode';
 
 // reducer - state management
-import { LOGIN, LOGOUT } from 'contexts/auth-reducer/actions';
+import { INIT, LOGIN, LOGOUT } from 'contexts/auth-reducer/actions';
 import authReducer from 'contexts/auth-reducer/auth';
 
 // project-imports
@@ -74,6 +74,10 @@ export const JWTProvider = ({ children }) => {
         dispatch({
           type: LOGOUT
         });
+      } finally {
+        dispatch({
+          type: INIT
+        });
       }
     };
 
@@ -94,31 +98,13 @@ export const JWTProvider = ({ children }) => {
   };
 
   const register = async (email, password, firstName, lastName) => {
-    // todo: this flow need to be recode as it not verified
-    const id = chance.bb_pin();
     const response = await axios.post('/api/account/register', {
-      id,
       email,
       password,
       firstName,
       lastName
     });
-    let users = response.data;
-
-    if (window.localStorage.getItem('users') !== undefined && window.localStorage.getItem('users') !== null) {
-      const localUsers = window.localStorage.getItem('users');
-      users = [
-        ...JSON.parse(localUsers),
-        {
-          id,
-          email,
-          password,
-          name: `${firstName} ${lastName}`
-        }
-      ];
-    }
-
-    window.localStorage.setItem('users', JSON.stringify(users));
+    return response.data;
   };
 
   const logout = () => {
@@ -132,11 +118,11 @@ export const JWTProvider = ({ children }) => {
 
   const updateProfile = () => {};
 
-  if (state.isInitialized !== undefined && !state.isInitialized) {
+  if (state.isInitialized === false) {
     return <Loader />;
   }
 
-  return <JWTContext value={{ ...state, login, logout, register, resetPassword, updateProfile }}>{children}</JWTContext>;
+  return <JWTContext.Provider value={{ ...state, login, logout, register, resetPassword, updateProfile }}>{children}</JWTContext.Provider>;
 };
 
 export default JWTContext;
