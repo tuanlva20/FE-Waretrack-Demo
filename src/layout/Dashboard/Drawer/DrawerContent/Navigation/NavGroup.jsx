@@ -1,10 +1,9 @@
 import PropTypes from 'prop-types';
-import { useEffect, useState, Fragment } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { matchPath, useLocation } from 'react-router';
 
 // material-ui
-import { styled } from '@mui/material/styles';
-import useMediaQuery from '@mui/material/useMediaQuery';
+import Box from '@mui/material/Box';
 import ClickAwayListener from '@mui/material/ClickAwayListener';
 import Divider from '@mui/material/Divider';
 import List from '@mui/material/List';
@@ -13,17 +12,58 @@ import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
 import Paper from '@mui/material/Paper';
 import Popper from '@mui/material/Popper';
+import { styled } from '@mui/material/styles';
 import Typography from '@mui/material/Typography';
-import Box from '@mui/material/Box';
+import useMediaQuery from '@mui/material/useMediaQuery';
 
-// third-party
-import { FormattedMessage } from 'react-intl';
+// Vietnamese translations
+const vietnameseTranslations = {
+  'home': 'Trang chủ',
+  'category': 'Danh mục',
+  'goods': 'Hàng hóa',
+  'list': 'Danh sách',
+  'pricing': 'Bảng giá',
+  'inventory': 'Tồn kho',
+  'Giao dịch': 'Giao dịch',
+  'Đặt hàng': 'Đặt hàng',
+  'Hóa đơn': 'Hóa đơn',
+  'Lịch sử': 'Lịch sử',
+  'Đối tác': 'Đối tác',
+  'Danh sách nhân viên': 'Danh sách nhân viên',
+  'Khách hàng': 'Khách hàng',
+  'Nhà cung cấp': 'Nhà cung cấp',
+  'dashboard': 'Bảng điều khiển',
+  'loading': 'Đang tải',
+  'applications': 'Ứng dụng',
+  'pages': 'Trang',
+  'components': 'Thành phần',
+  'authentication': 'Xác thực',
+  'login': 'Đăng nhập',
+  'register': 'Đăng ký',
+  'forgot-password': 'Quên mật khẩu',
+  'reset-password': 'Đặt lại mật khẩu',
+  'check-mail': 'Kiểm tra email',
+  'code-verification': 'Xác minh mã',
+  'maintenance': 'Bảo trì',
+  'error-404': 'Lỗi 404',
+  'error-500': 'Lỗi 500',
+  'coming-soon': 'Sắp ra mắt',
+  'under-construction': 'Đang xây dựng',
+  'price': 'Giá',
+  'contact-us': 'Liên hệ',
+  'landing': 'Trang chủ',
+  'more-items': 'Thêm mục'
+};
+
+const getVietnameseText = (key) => {
+  return vietnameseTranslations[key] || key;
+};
 
 // project-imports
-import NavItem from './NavItem';
-import NavCollapse from './NavCollapse';
-import SimpleBar from 'components/third-party/SimpleBar';
 import Transitions from 'components/@extended/Transitions';
+import SimpleBar from 'components/third-party/SimpleBar';
+import NavCollapse from './NavCollapse';
+import NavItem from './NavItem';
 
 import { useGetMenuMaster } from 'api/menu';
 import { MenuOrientation } from 'config';
@@ -258,11 +298,11 @@ export default function NavGroup({
                         ...theme.applyStyles('dark', { color: 'text.secondary' })
                       })}
                     >
-                      <FormattedMessage id={item.title} />
+                      {getVietnameseText(item.title)}
                     </Typography>
                     {item.caption && (
                       <Typography variant="caption" color="secondary">
-                        <FormattedMessage id={item.caption} />
+                        {getVietnameseText(item.caption)}
                       </Typography>
                     )}
                   </Box>
@@ -305,7 +345,7 @@ export default function NavGroup({
                     ...((isSelected || anchorEl) && { color: 'primary.main' })
                   })}
                 >
-                  <FormattedMessage id={currentItem.id === lastItemId ? 'more-items' : currentItem.title} />
+                  {getVietnameseText(currentItem.id === lastItemId ? 'more-items' : currentItem.title)}
                 </Typography>
               }
             />

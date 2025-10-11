@@ -6,19 +6,19 @@ import ComponentHeader from 'components/cards/ComponentHeader';
 import MainCard from 'components/MainCard';
 import { GRID_COMMON_SPACING } from 'config';
 
-import ComponentWrapper from 'sections/components-overview/ComponentWrapper';
 import ComponentSkeleton from 'sections/components-overview/ComponentSkeleton';
-import SimpleDialog from 'sections/components-overview/dialogs/SimpleDialog';
+import ComponentWrapper from 'sections/components-overview/ComponentWrapper';
 import AlertDialog from 'sections/components-overview/dialogs/AlertDialog';
-import FormDialog from 'sections/components-overview/dialogs/FormDialog';
-import TransitionsDialog from 'sections/components-overview/dialogs/TransitionsDialog';
-import CustomizedDialog from 'sections/components-overview/dialogs/CustomizedDialog';
-import FullScreenDialog from 'sections/components-overview/dialogs/FullScreenDialog';
-import SizesDialog from 'sections/components-overview/dialogs/SizesDialog';
-import ResponsiveDialog from 'sections/components-overview/dialogs/ResponsiveDialog';
-import DraggableDialog from 'sections/components-overview/dialogs/DraggableDialog';
-import ScrollDialog from 'sections/components-overview/dialogs/ScrollDialog';
 import ConfirmationDialog from 'sections/components-overview/dialogs/ConfirmationDialog';
+import CustomizedDialog from 'sections/components-overview/dialogs/CustomizedDialog';
+import DraggableDialog from 'sections/components-overview/dialogs/DraggableDialog';
+import FormDialog from 'sections/components-overview/dialogs/FormDialog';
+import FullScreenDialog from 'sections/components-overview/dialogs/FullScreenDialog';
+import ResponsiveDialog from 'sections/components-overview/dialogs/ResponsiveDialog';
+import ScrollDialog from 'sections/components-overview/dialogs/ScrollDialog';
+import SimpleDialog from 'sections/components-overview/dialogs/SimpleDialog';
+import SizesDialog from 'sections/components-overview/dialogs/SizesDialog';
+import TransitionsDialog from 'sections/components-overview/dialogs/TransitionsDialog';
 
 // ==============================|| COMPONENTS - DIALOGS ||============================== //
 
@@ -35,10 +35,10 @@ export default function Dialogs() {
     alignItems="center"
     sx={{ borderBottom: '1px solid {theme.palette.divider}' }}
   >
-    <Grid item>
+    <Grid>
       <DialogTitle>Set backup account</DialogTitle>
     </Grid>
-    <Grid item sx={{ mr: 1.5 }}>
+    <Grid sx={{ mr: 1.5 }}>
       <IconButton color="secondary" onClick={handleClose}>
         <CloseOutlined />
       </IconButton>
@@ -212,10 +212,10 @@ export default function Dialogs() {
     <DialogContent>
       <DialogContentText>You can set my maximum width and whether to adapt or not.</DialogContentText>
       <Grid container spacing={1.5} alignItems="center" sx={{ mt: 1 }}>
-        <Grid item>
+        <Grid>
           <Typography variant="h6">Max Width :</Typography>
         </Grid>
-        <Grid item>
+        <Grid>
           <FormControl sx={{ minWidth: 120 }}>
             <Select
               autoFocus
@@ -234,10 +234,10 @@ export default function Dialogs() {
         </Grid>
       </Grid>
       <Grid container spacing={1.5} alignItems="center" sx={{ mt: 0.25 }}>
-        <Grid item>
+        <Grid>
           <Typography variant="h6">Full Width:</Typography>
         </Grid>
-        <Grid item>
+        <Grid>
           <Switch checked={fullWidth} onChange={handleFullWidthChange} />
         </Grid>
       </Grid>
@@ -314,10 +314,10 @@ export default function Dialogs() {
   aria-describedby="scroll-dialog-description"
 >
   <Grid container spacing={2} justifyContent="space-between" alignItems="center">
-    <Grid item>
+    <Grid>
       <DialogTitle>Subscribe</DialogTitle>
     </Grid>
-    <Grid item sx={{ mr: 1.5 }}>
+    <Grid sx={{ mr: 1.5 }}>
       <IconButton color="secondary" onClick={handleClose}>
         <CloseOutlined />
       </IconButton>
@@ -326,7 +326,7 @@ export default function Dialogs() {
   <DialogContent dividers>
     <Grid container spacing={1.25}>
       {[...new Array(25)].map((i, index) => (
-        <Grid item key={'{index}-{scroll}'}>
+        <Grid key={'{index}-{scroll}'}>
           <Typography variant="h6">
             Cras mattis consectetur purus sit amet fermentum. Cras justo odio, dapibus ac in, egestas eget quam. Morbi leo risus,
             porta ac consectetur ac, vestibulum at eros. Praesent commodo cursus magna, vel scelerisque nisl consectetur et.

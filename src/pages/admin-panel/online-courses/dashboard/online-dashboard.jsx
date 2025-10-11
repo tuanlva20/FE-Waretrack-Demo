@@ -4,7 +4,6 @@ import Grid from '@mui/material/Grid';
 import Stack from '@mui/material/Stack';
 
 // project-imports
-import Breadcrumbs from 'components/@extended/Breadcrumbs';
 import CourseCard from 'components/cards/online-courses/CourseCard';
 import { APP_DEFAULT_PATH, GRID_COMMON_SPACING } from 'config';
 
@@ -36,17 +35,14 @@ const cardData = [
   { title: 'Total Course', icon: DocumentText1, counter: '520+', percentage: 37.4, color: 'warning.darker', bgcolor: 'warning.lighter' },
   { title: 'New Visitor', icon: Eye, counter: '800+', percentage: 55.8, color: 'success.darker', bgcolor: 'success.lighter' },
   { title: 'Total Sale', icon: Card, counter: '1065', percentage: 78.95, color: 'error.darker', bgcolor: 'error.lighter' }
-];
 
 // ==============================|| DASHBOARD ||============================== //
 
 export default function Dashboard() {
   const theme = useTheme();
-  let breadcrumbLinks = [{ title: 'home', to: APP_DEFAULT_PATH }, { title: 'online-courses' }, { title: 'dashboard' }];
 
   return (
     <>
-      <Breadcrumbs custom heading="dashboard" links={breadcrumbLinks} />
       <Grid container spacing={GRID_COMMON_SPACING}>
         {cardData.map((card, index) => (
           <Grid key={index} size={{ xs: 12, sm: 6, lg: 3 }}>
@@ -57,16 +53,13 @@ export default function Dashboard() {
               percentage={card.percentage}
               color={card.color}
               bgcolor={card.bgcolor}
-            />
           </Grid>
         ))}
 
         {/* row 2 */}
         <Grid size={{ xs: 12, lg: 8 }}>
-          <StatisticsCard />
         </Grid>
         <Grid size={{ xs: 12, lg: 4 }}>
-          <InviteGoalCard />
         </Grid>
 
         {/* row 3 */}
@@ -79,10 +72,8 @@ export default function Dashboard() {
               { image: UIUX, title: 'UI/UX Training Course' },
               { image: WebDesign, title: 'Web Designing Course' }
             ]}
-          />
         </Grid>
         <Grid size={{ xs: 12, lg: 7 }}>
-          <CoursesCard />
         </Grid>
 
         {/* row 4 */}
@@ -94,34 +85,27 @@ export default function Dashboard() {
               percentage={11.02}
               color={theme.palette.success.main}
               data={[5, 25, 3, 29, 4, 15]}
-            />
             <TotalCard
               title="Total Subscription"
               amount={5326}
               percentage={-9.58}
               color={theme.palette.error.main}
               data={[21, 5, 18, 10, 27, 4]}
-            />
           </Stack>
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 4 }}>
-          <StudentStatesCard />
         </Grid>
         <Grid size={{ xs: 12, lg: 4 }}>
-          <StudentQueriesCard />
         </Grid>
 
         {/* row 5 */}
         <Grid size={{ xs: 12, lg: 8 }}>
-          <ActivityCard />
         </Grid>
         <Grid size={{ xs: 12, lg: 4 }}>
-          <DashboardCalendar />
         </Grid>
 
         {/* row 6 */}
         <Grid size={{ xs: 12, lg: 6 }}>
-          <ActivityTableCard />
         </Grid>
         <Grid size={{ xs: 12, lg: 6 }}>
           <CourseListCard
@@ -133,25 +117,19 @@ export default function Dashboard() {
               { image: WebDesign, title: 'Web Designing Course' },
               { image: CDesign, title: 'C Training Course' }
             ]}
-          />
         </Grid>
 
         {/* row 7 */}
         <Grid size={{ xs: 12, sm: 6, lg: 4 }}>
-          <VisitorsCard />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 4 }}>
-          <EarningCourseCard />
         </Grid>
         <Grid size={{ xs: 12, lg: 4 }}>
-          <NotificatiCard />
         </Grid>
 
         {/* row 8 */}
         <Grid size={12}>
-          <CourseStatesCard />
         </Grid>
       </Grid>
-    </>
   );
 }

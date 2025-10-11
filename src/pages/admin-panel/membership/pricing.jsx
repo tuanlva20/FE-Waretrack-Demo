@@ -1,5 +1,4 @@
 // material-ui
-import { alpha, useTheme } from '@mui/material/styles';
 import Button from '@mui/material/Button';
 import Grid from '@mui/material/Grid';
 import List from '@mui/material/List';
@@ -7,12 +6,12 @@ import ListItem from '@mui/material/ListItem';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
 import Stack from '@mui/material/Stack';
+import { alpha, useTheme } from '@mui/material/styles';
 import Typography from '@mui/material/Typography';
 
 // project-imports
-import Breadcrumbs from 'components/@extended/Breadcrumbs';
 import MainCard from 'components/MainCard';
-import { APP_DEFAULT_PATH, GRID_COMMON_SPACING } from 'config';
+import { GRID_COMMON_SPACING } from 'config';
 import { pricingData } from 'data/membership';
 
 // assets
@@ -29,15 +28,8 @@ export default function MembershipPricing() {
     warning: theme.palette.warning.main
   };
 
-  let breadcrumbLinks = [
-    { title: 'home', to: APP_DEFAULT_PATH },
-    { title: 'membership', to: '/admin-panel/membership/pricing' },
-    { title: 'pricing' }
-  ];
-
   return (
     <>
-      <Breadcrumbs custom heading="pricing" links={breadcrumbLinks} />
       <MainCard>
         <Grid container spacing={GRID_COMMON_SPACING} sx={{ p: { xs: 0, sm: 3.5 } }}>
           {pricingData.map((item, index) => (
@@ -61,7 +53,7 @@ export default function MembershipPricing() {
                         {item.features.map((feature, i) => (
                           <ListItem key={i}>
                             <ListItemIcon sx={{ minWidth: 'inherit', pr: 1.25 }}>
-                              <TickCircle color={colors[item.color]} size={16} variant="Outline" />
+                              <TickCircle />
                             </ListItemIcon>
                             <ListItemText
                               primary={

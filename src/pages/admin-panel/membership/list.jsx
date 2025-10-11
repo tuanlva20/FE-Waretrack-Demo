@@ -28,7 +28,6 @@ import {
 
 // project-imports
 import Avatar from 'components/@extended/Avatar';
-import Breadcrumbs from 'components/@extended/Breadcrumbs';
 import Dot from 'components/@extended/Dot';
 import IconButton from 'components/@extended/IconButton';
 import MainCard from 'components/MainCard';
@@ -76,7 +75,6 @@ function ReactTable({ data, columns }) {
     debugTable: true
   });
 
-  const headers = [];
   table.getAllColumns().map((column) => {
     const accessorKey = column.columnDef.accessorKey;
     headers.push({
@@ -96,21 +94,16 @@ function ReactTable({ data, columns }) {
           onFilterChange={(value) => setGlobalFilter(String(value))}
           placeholder={`Search ${data.length} records...`}
           sx={{ width: { xs: 1, sm: 'auto' } }}
-        />
 
         <Stack
           direction="row"
           sx={{ width: { xs: 1, sm: 'auto' }, gap: 2, alignItems: 'center', justifyContent: { xs: 'space-between', sm: 'flex-end' } }}
         >
-          <SelectColumnSorting {...{ getState: table.getState, getAllColumns: table.getAllColumns, setSorting }} />
-          <Button variant="contained" startIcon={<Add />} size="large">
             Add
           </Button>
-          <CSVExport {...{ data: table.getRowModel().flatRows.map((row) => row.original), headers, filename: 'membership-list.csv' }} />
         </Stack>
       </Stack>
       <Stack>
-        <RowSelection selected={Object.keys(rowSelection).length} />
         <TableContainer>
           <Table>
             <TableHead>
@@ -122,7 +115,6 @@ function ReactTable({ data, columns }) {
                         {header.isPlaceholder ? null : (
                           <Stack direction="row" sx={{ gap: 1, alignItems: 'center' }}>
                             {flexRender(header.column.columnDef.header, header.getContext())}
-                            {header.column.getCanSort() && <HeaderSort column={header.column} />}
                           </Stack>
                         )}
                       </TableCell>
@@ -147,7 +139,6 @@ function ReactTable({ data, columns }) {
           </Table>
         </TableContainer>
         <>
-          <Divider />
           <Box sx={{ p: 2 }}>
             <TablePagination
               {...{
@@ -156,9 +147,7 @@ function ReactTable({ data, columns }) {
                 getState: table.getState,
                 getPageCount: table.getPageCount
               }}
-            />
           </Box>
-        </>
       </Stack>
     </MainCard>
   );
@@ -187,7 +176,6 @@ export default function MembershipList() {
               alt="Avatar"
               size="md"
               src={getImageUrl(`avatar-${!row.original.avatar ? 1 : row.original.avatar}.png`, ImagePath.USERS)}
-            />
             <Typography variant="body1">{getValue()}</Typography>
           </Stack>
         )
@@ -195,16 +183,13 @@ export default function MembershipList() {
       {
         header: 'Mobile',
         accessorKey: 'contact',
-        cell: ({ getValue }) => <PatternFormat displayType="text" format="(###) ### ####" mask="_" defaultValue={getValue()} />
       },
       {
         header: 'Start Date',
         accessorKey: 'date',
         cell: ({ getValue }) => (
           <Stack>
-            <PatternFormat displayType="text" format="##/##/####" mask="/" defaultValue={getValue()} />
             <Typography variant="caption" sx={{ color: 'secondary.500' }}>
-              <PatternFormat displayType="text" format="0#:#5 PM" mask="_" defaultValue={getValue()} />
             </Typography>
           </Stack>
         )
@@ -214,7 +199,6 @@ export default function MembershipList() {
         accessorKey: 'progress',
         cell: ({ row }) => (
           <Stack direction="row" sx={{ gap: 0.5, alignItems: 'center' }}>
-            <Dot color={row.original.progress > 50 ? 'success' : 'secondary'} size={6} />
             <Typography sx={{ color: row.original.progress > 50 ? 'success.main' : 'secondary.main' }} variant="caption">
               {row.original.progress > 50 ? 'Active' : 'Inactive'}
             </Typography>
@@ -227,12 +211,9 @@ export default function MembershipList() {
         cell: (cell) => {
           switch (cell.getValue()) {
             case 3:
-              return <Chip variant="light" color="warning" label="Diehard" size="small" />;
             case 1:
-              return <Chip variant="light" color="success" label="Casual" size="small" />;
             case 2:
             default:
-              return <Chip variant="light" color="primary" label="Addicted" size="small" />;
           }
         }
       },
@@ -245,12 +226,10 @@ export default function MembershipList() {
             <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'center' }}>
               <Tooltip title="View">
                 <IconButton color="secondary" shape="rounded">
-                  <Eye />
                 </IconButton>
               </Tooltip>
               <Tooltip title="Edit">
                 <IconButton color="primary" shape="rounded">
-                  <Edit />
                 </IconButton>
               </Tooltip>
               <Tooltip title="Delete">
@@ -263,7 +242,6 @@ export default function MembershipList() {
                   }}
                   shape="rounded"
                 >
-                  <Trash />
                 </IconButton>
               </Tooltip>
             </Stack>
@@ -274,20 +252,12 @@ export default function MembershipList() {
     []
   );
 
-  if (loading) return <EmptyReactTable />;
 
-  const breadcrumbLinks = [
     { title: 'home', to: APP_DEFAULT_PATH },
     { title: 'membership', to: '/admin-panel/membership/dashboard' },
-    { title: 'list' }
-  ];
 
   return (
     <>
-      <Breadcrumbs custom heading="membership list" links={breadcrumbLinks} />
-      <ReactTable {...{ data: lists, columns }} />
-      <AlertMembershipDelete id={Number(membershipDeleteId)} open={open} handleClose={handleClose} />
-    </>
   );
 }
 

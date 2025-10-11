@@ -1,12 +1,11 @@
 import PropTypes from 'prop-types';
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 // material-ui
-import { useTheme, styled } from '@mui/material/styles';
-import useMediaQuery from '@mui/material/useMediaQuery';
-import Collapse from '@mui/material/Collapse';
+import Box from '@mui/material/Box';
 import ClickAwayListener from '@mui/material/ClickAwayListener';
+import Collapse from '@mui/material/Collapse';
 import List from '@mui/material/List';
 import ListItemButton from '@mui/material/ListItemButton';
 import ListItemIcon from '@mui/material/ListItemIcon';
@@ -14,26 +13,67 @@ import ListItemText from '@mui/material/ListItemText';
 import Menu from '@mui/material/Menu';
 import Paper from '@mui/material/Paper';
 import Popper from '@mui/material/Popper';
+import { styled, useTheme } from '@mui/material/styles';
 import Typography from '@mui/material/Typography';
-import Box from '@mui/material/Box';
+import useMediaQuery from '@mui/material/useMediaQuery';
 
 // project-imports
-import NavItem from './NavItem';
 import Dot from 'components/@extended/Dot';
 import IconButton from 'components/@extended/IconButton';
 import Transitions from 'components/@extended/Transitions';
 import SimpleBar from 'components/third-party/SimpleBar';
+import NavItem from './NavItem';
 
 import { useGetMenuMaster } from 'api/menu';
 import { MenuOrientation } from 'config';
 import useConfig from 'hooks/useConfig';
 import useMenuCollapse from 'hooks/useMenuCollapse';
 
-// third-party
-import { FormattedMessage } from 'react-intl';
+// Vietnamese translations
+const vietnameseTranslations = {
+  'home': 'Trang chủ',
+  'category': 'Danh mục',
+  'goods': 'Hàng hóa',
+  'list': 'Danh sách',
+  'pricing': 'Bảng giá',
+  'inventory': 'Tồn kho',
+  'Giao dịch': 'Giao dịch',
+  'Đặt hàng': 'Đặt hàng',
+  'Hóa đơn': 'Hóa đơn',
+  'Lịch sử': 'Lịch sử',
+  'Đối tác': 'Đối tác',
+  'Danh sách nhân viên': 'Danh sách nhân viên',
+  'Khách hàng': 'Khách hàng',
+  'Nhà cung cấp': 'Nhà cung cấp',
+  'dashboard': 'Bảng điều khiển',
+  'loading': 'Đang tải',
+  'applications': 'Ứng dụng',
+  'pages': 'Trang',
+  'components': 'Thành phần',
+  'authentication': 'Xác thực',
+  'login': 'Đăng nhập',
+  'register': 'Đăng ký',
+  'forgot-password': 'Quên mật khẩu',
+  'reset-password': 'Đặt lại mật khẩu',
+  'check-mail': 'Kiểm tra email',
+  'code-verification': 'Xác minh mã',
+  'maintenance': 'Bảo trì',
+  'error-404': 'Lỗi 404',
+  'error-500': 'Lỗi 500',
+  'coming-soon': 'Sắp ra mắt',
+  'under-construction': 'Đang xây dựng',
+  'price': 'Giá',
+  'contact-us': 'Liên hệ',
+  'landing': 'Trang chủ',
+  'more-items': 'Thêm mục'
+};
+
+const getVietnameseText = (key) => {
+  return vietnameseTranslations[key] || key;
+};
 
 // assets
-import { ArrowDown2, ArrowUp2, ArrowRight2, Copy } from 'iconsax-reactjs';
+import { ArrowDown2, ArrowRight2, ArrowUp2, Copy } from 'iconsax-reactjs';
 
 // mini-menu - wrapper
 const PopperStyled = styled(Popper)(({ theme }) => ({
@@ -264,13 +304,13 @@ export default function NavCollapse({ menu, level, parentId, setSelectedItems, s
                       ...theme.applyStyles('dark', { color: darkTextColor })
                     })}
                   >
-                    <FormattedMessage id={menu.title} />
+                    {getVietnameseText(menu.title)}
                   </Typography>
                 }
                 secondary={
                   menu.caption && (
                     <Typography variant="caption" color="secondary">
-                      <FormattedMessage id={menu.caption} />
+                      {getVietnameseText(menu.caption)}
                     </Typography>
                   )
                 }

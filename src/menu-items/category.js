@@ -14,18 +14,18 @@ const icons = {
 
 const category = {
   id: 'group-category',
-  title: 'Danh mục',
+  title: 'category',
   type: 'group',
   children: [
     {
       id: 'hang-hoa',
-      title: 'Hàng Hóa',
+      title: 'goods',
       type: 'collapse',
       icon: icons.goods,
       children: [
         {
           id: 'hang-hoa-list',
-          title: 'Danh sách',
+          title: 'list',
           type: 'item',
           url: '/category/goods/list',
           breadcrumbs: false,
@@ -33,7 +33,7 @@ const category = {
         },
         {
           id: 'hang-hoa-pricing',
-          title: 'Thiết lập giá',
+          title: 'pricing',
           type: 'item',
           url: '/category/goods/pricing',
           breadcrumbs: false,
@@ -41,7 +41,7 @@ const category = {
         },
         {
           id: 'hang-hoa-inventory',
-          title: 'Kiểm kho',
+          title: 'inventory',
           type: 'item',
           url: '/category/goods/inventory',
           breadcrumbs: false,

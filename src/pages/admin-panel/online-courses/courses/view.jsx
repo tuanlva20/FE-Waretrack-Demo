@@ -12,7 +12,6 @@ import Typography from '@mui/material/Typography';
 import Box from '@mui/material/Box';
 
 // project-imports
-import Breadcrumbs from 'components/@extended/Breadcrumbs';
 import IconButton from 'components/@extended/IconButton';
 import MainCard from 'components/MainCard';
 import { APP_DEFAULT_PATH, GRID_COMMON_SPACING } from 'config';
@@ -53,9 +52,7 @@ const CardData = [
   { img: CourseImg6, title: 'C Training Course', rate: 4.8, duration: '7 Months', teacher: 'Airi Satou', student: '70+', tag: 'FREE' },
   { img: CourseImg7, title: 'UI/UX Designing Course', rate: 4.6, duration: '4 Months', teacher: 'Sonya Frost', student: '150+' },
   { img: CourseImg8, title: 'SEO Training Course', rate: 4.3, duration: '1 Year', teacher: 'Cedric Kelly', student: '60 +' }
-];
 
-const breadcrumbLinks = [{ title: 'home', to: APP_DEFAULT_PATH }, { title: 'online-courses' }, { title: 'courses' }, { title: 'view' }];
 
 // ==============================|| COURSE - VIEW ||============================== //
 
@@ -72,8 +69,6 @@ export default function CoursesViewPage() {
   return (
     <>
       <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
-        <Breadcrumbs custom heading="view" links={breadcrumbLinks} />
-        <Button variant="contained" startIcon={<Add />} component={Link} to="/admin-panel/online-course/courses/add">
           Add Course
         </Button>
       </Stack>
@@ -88,12 +83,10 @@ export default function CoursesViewPage() {
                   image={course.img}
                   alt="Course Image"
                   sx={{ width: 1, display: 'block', borderRadius: 1 }}
-                />
                 <Badge
                   sx={{ position: 'absolute', top: 15, right: 25 }}
                   slotProps={{ badge: { sx: { p: 0.5, borderRadius: 0.5, bgcolor: 'background.paper' } } }}
                   badgeContent={course.tag}
-                />
               </Box>
 
               <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 0.5, mt: 2.5, mb: 1.25 }}>
@@ -105,24 +98,16 @@ export default function CoursesViewPage() {
                     {course.title}
                   </Typography>
                   <Stack direction="row" sx={{ alignItems: 'center', gap: 0.5, color: 'warning.main' }}>
-                    <Star1 size="14" />
                     <Typography variant="body2" sx={{ color: 'text.primary' }}>
                       {course.rate}
                     </Typography>
                   </Stack>
                 </Stack>
                 <IconButton size="small" color="secondary" sx={{ minWidth: 30 }}>
-                  <Edit fontSize="small" />
                 </IconButton>
               </Stack>
 
-              <Divider />
               <Stack>
-                <ItemRow title="Duration" value={course.duration} />
-                <Divider />
-                <ItemRow title="Teacher" value={course.teacher} />
-                <Divider />
-                <ItemRow title="Students" value={course.student} />
               </Stack>
 
               <Button variant="outlined" size="small" sx={{ mt: 1.25 }}>
@@ -133,8 +118,6 @@ export default function CoursesViewPage() {
         ))}
       </Grid>
       <Stack sx={{ alignItems: 'flex-end', mt: 2.5 }}>
-        <Pagination count={5} size="medium" page={1} showFirstButton showLastButton variant="combined" color="primary" />
       </Stack>
-    </>
   );
 }

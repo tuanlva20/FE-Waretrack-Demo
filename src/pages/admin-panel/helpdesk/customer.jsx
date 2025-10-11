@@ -25,7 +25,6 @@ import {
 } from '@tanstack/react-table';
 
 // project-imports
-import Breadcrumbs from 'components/@extended/Breadcrumbs';
 import IconButton from 'components/@extended/IconButton';
 import MainCard from 'components/MainCard';
 import { CSVExport, DebouncedInput, HeaderSort, TablePagination } from 'components/third-party/react-table';
@@ -63,7 +62,6 @@ function ReactTable({ data, columns, modalToggler }) {
     debugTable: true
   });
 
-  const headers = [];
   table.getAllColumns().map((column) => {
     const accessorKey = column.columnDef.accessorKey;
     headers.push({
@@ -83,15 +81,12 @@ function ReactTable({ data, columns, modalToggler }) {
           onFilterChange={(value) => setGlobalFilter(String(value))}
           placeholder={`Search ${data.length} records...`}
           sx={{ width: { xs: 1, sm: 'auto' } }}
-        />
         <Stack
           direction="row"
           sx={{ width: { xs: 1, sm: 'auto' }, gap: 2, alignItems: 'center', justifyContent: { xs: 'space-between', sm: 'flex-end' } }}
         >
-          <Button variant="contained" startIcon={<Add />} onClick={modalToggler} size="large">
             Add Customer
           </Button>
-          <CSVExport {...{ data: table.getSelectedRowModel().flatRows.map((row) => row.original), headers, filename: 'customer.csv' }} />
         </Stack>
       </Stack>
       <Stack>
@@ -106,7 +101,6 @@ function ReactTable({ data, columns, modalToggler }) {
                         {header.isPlaceholder ? null : (
                           <Stack direction="row" sx={{ gap: 1, alignItems: 'center' }}>
                             {flexRender(header.column.columnDef.header, header.getContext())}
-                            {header.column.getCanSort() && <HeaderSort column={header.column} />}
                           </Stack>
                         )}
                       </TableCell>
@@ -131,7 +125,6 @@ function ReactTable({ data, columns, modalToggler }) {
           </Table>
         </TableContainer>
         <>
-          <Divider />
           <Box sx={{ p: 2 }}>
             <TablePagination
               {...{
@@ -140,9 +133,7 @@ function ReactTable({ data, columns, modalToggler }) {
                 getState: table.getState,
                 getPageCount: table.getPageCount
               }}
-            />
           </Box>
-        </>
       </Stack>
     </MainCard>
   );
@@ -189,12 +180,10 @@ export default function CustomerPage() {
             <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'center' }}>
               <Tooltip title="Edit">
                 <IconButton color="primary">
-                  <Edit2 />
                 </IconButton>
               </Tooltip>
               <Tooltip title="Delete">
                 <IconButton color="error">
-                  <Trash />
                 </IconButton>
               </Tooltip>
             </Stack>
@@ -205,17 +194,13 @@ export default function CustomerPage() {
     []
   );
 
-  const breadcrumbLinks = [
     { title: 'home', to: APP_DEFAULT_PATH },
     { title: 'helpdesk', to: '/admin-panel/helpdesk/customer' },
     { title: 'customer' }
-  ];
 
-  if (loading) return <EmptyReactTable />;
 
   return (
     <>
-      <Breadcrumbs custom heading="helpdesk customer" links={breadcrumbLinks} />
       <ReactTable
         {...{
           data: lists,
@@ -224,9 +209,6 @@ export default function CustomerPage() {
             setCustomerModal(true);
           }
         }}
-      />
-      <AddCustomerModal open={customerModal} modalToggler={setCustomerModal} />
-    </>
   );
 }
 

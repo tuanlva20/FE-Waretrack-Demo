@@ -34,7 +34,6 @@ import {
 // project-imports
 import Avatar from 'components/@extended/Avatar';
 import IconButton from 'components/@extended/IconButton';
-import Breadcrumbs from 'components/@extended/Breadcrumbs';
 import MainCard from 'components/MainCard';
 
 import {
@@ -93,7 +92,6 @@ function ReactTable({ data, columns }) {
     debugTable: true
   });
 
-  let headers = [];
   columns.map(
     (columns) =>
       // @ts-ignore
@@ -119,17 +117,13 @@ function ReactTable({ data, columns }) {
           onFilterChange={(value) => setGlobalFilter(String(value))}
           placeholder={`Search ${data.length} records...`}
           sx={{ width: { xs: 1, sm: 'auto' } }}
-        />
 
         <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 1, alignItems: 'center' }}>
-          <SelectColumnSorting {...{ getState: table.getState, getAllColumns: table.getAllColumns, setSorting }} />
-          <Button variant="contained" startIcon={<Add />} onClick={handleAddProduct} size="large">
             Add Product
           </Button>
         </Stack>
       </Stack>
       <Stack>
-        <RowSelection selected={Object.keys(rowSelection).length} />
         <TableContainer>
           <Table>
             <TableHead>
@@ -141,7 +135,6 @@ function ReactTable({ data, columns }) {
                         {header.isPlaceholder ? null : (
                           <Stack direction="row" sx={{ gap: 1, alignItems: 'center' }}>
                             <Box>{flexRender(header.column.columnDef.header, header.getContext())}</Box>
-                            {header.column.getCanSort() && <HeaderSort column={header.column} />}
                           </Stack>
                         )}
                       </TableCell>
@@ -172,7 +165,6 @@ function ReactTable({ data, columns }) {
                       })}
                     >
                       <TableCell colSpan={row.getVisibleCells().length}>
-                        <ProductView data={row.original} />
                       </TableCell>
                     </TableRow>
                   )}
@@ -182,7 +174,6 @@ function ReactTable({ data, columns }) {
           </Table>
         </TableContainer>
         <>
-          <Divider />
           <Box sx={{ p: 2 }}>
             <TablePagination
               {...{
@@ -192,9 +183,7 @@ function ReactTable({ data, columns }) {
                 getPageCount: table.getPageCount,
                 initialPageSize: 10
               }}
-            />
           </Box>
-        </>
       </Stack>
     </MainCard>
   );
@@ -216,7 +205,6 @@ export default function ProductList() {
               indeterminate: table.getIsSomeRowsSelected(),
               onChange: table.getToggleAllRowsSelectedHandler()
             }}
-          />
         ),
         cell: ({ row }) => (
           <IndeterminateCheckbox
@@ -226,7 +214,6 @@ export default function ProductList() {
               indeterminate: row.getIsSomeSelected(),
               onChange: row.getToggleSelectedHandler()
             }}
-          />
         )
       },
       { header: '#', accessorKey: 'id', meta: { align: 'center' } },
@@ -241,7 +228,6 @@ export default function ProductList() {
               color="secondary"
               size="sm"
               src={getImageUrl(`${!row.original.image ? 'thumb_prod-1.png' : `thumb_${row.original.image}`}`, ImagePath.ECOMMERCE)}
-            />
             <Stack>
               <Typography variant="subtitle1" sx={{ whiteSpace: 'nowrap' }}>
                 {getValue()}
@@ -274,7 +260,6 @@ export default function ProductList() {
       {
         header: 'Price',
         accessorKey: 'offerPrice',
-        cell: ({ getValue }) => <NumericFormat value={getValue()} displayType="text" thousandSeparator prefix="$" />,
         meta: { align: 'right' }
       },
       { header: 'Qty', accessorKey: 'quantity', meta: { align: 'right' } },
@@ -282,14 +267,12 @@ export default function ProductList() {
         header: 'Status',
         accessorKey: 'isStock',
         cell: ({ getValue }) => (
-          <Chip color={getValue() ? 'success' : 'error'} label={getValue() ? 'In Stock' : 'Out of Stock'} size="small" variant="light" />
         )
       },
       {
         header: 'Actions',
         meta: { align: 'center' },
         cell: ({ row }) => {
-          const collapseIcon = row.getCanExpand() && row.getIsExpanded() ? <Add style={{ transform: 'rotate(45deg)' }} /> : <Eye />;
           return (
             <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'center' }}>
               <Tooltip title="View">
@@ -305,7 +288,6 @@ export default function ProductList() {
                     e.stopPropagation();
                   }}
                 >
-                  <Edit />
                 </IconButton>
               </Tooltip>
               <Tooltip title="Delete">
@@ -316,23 +298,17 @@ export default function ProductList() {
                     e.stopPropagation();
                   }}
                 >
-                  <Trash />
                 </IconButton>
               </Tooltip>
             </Stack>
           );
         }
       }
-    ];
   }, []);
 
-  const breadcrumbLinks = [{ title: 'home', to: APP_DEFAULT_PATH }, { title: 'product-list' }];
 
   return (
     <>
-      <Breadcrumbs custom heading="product-list" links={breadcrumbLinks} />
-      <ReactTable {...{ data: products, columns }} />
-    </>
   );
 }
 

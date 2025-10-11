@@ -30,7 +30,7 @@ const Tooltip = Loadable(lazy(() => import('pages/components-overview/tooltip'))
 const Typography = Loadable(lazy(() => import('pages/components-overview/typography')));
 
 // render - navigation components page
-const Breadcrumbs = Loadable(lazy(() => import('pages/components-overview/breadcrumbs')));
+// Breadcrumbs component đã được xóa
 const Pagination = Loadable(lazy(() => import('pages/components-overview/pagination')));
 const Speeddial = Loadable(lazy(() => import('pages/components-overview/speeddial')));
 const Stepper = Loadable(lazy(() => import('pages/components-overview/stepper')));
@@ -130,10 +130,7 @@ const ComponentsRoutes = {
       path: 'snackbar',
       element: <Snackbar />
     },
-    {
-      path: 'breadcrumbs',
-      element: <Breadcrumbs />
-    },
+    // Breadcrumbs route đã được xóa
     {
       path: 'pagination',
       element: <Pagination />

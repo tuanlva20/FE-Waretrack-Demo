@@ -2,7 +2,6 @@
 import Grid from '@mui/material/Grid';
 
 // project-imports
-import Breadcrumbs from 'components/@extended/Breadcrumbs';
 import RoundIconCard from 'components/cards/statistics/RoundIconCard';
 
 import { APP_DEFAULT_PATH, GRID_COMMON_SPACING } from 'config';
@@ -18,15 +17,12 @@ import RevenueAnalytics from 'sections/admin-panel/membership/dashboard/RevenueA
 // ==============================|| MEMBERSHIP - DASHBOARD ||============================== //
 
 export default function MembershipDashboard() {
-  let breadcrumbLinks = [
     { title: 'home', to: APP_DEFAULT_PATH },
     { title: 'membership', to: '/admin-panel/membership/dashboard' },
     { title: 'dashboard' }
-  ];
 
   return (
     <>
-      <Breadcrumbs custom heading="dashboard" links={breadcrumbLinks} />
       <Grid container spacing={GRID_COMMON_SPACING}>
         {/* row 1 */}
         {dashboardWidgetData.map((card, index) => (
@@ -40,34 +36,26 @@ export default function MembershipDashboard() {
               bgcolor={card.bgcolor}
               avatarSize="md"
               circular
-            />
           </Grid>
         ))}
 
         {/* row 2 */}
         <Grid size={{ xs: 12, md: 7 }}>
-          <RevenueAnalytics />
         </Grid>
         <Grid size={{ xs: 12, md: 5 }}>
-          <CalendarEventsCard />
         </Grid>
 
         {/* row 3 */}
         <Grid size={{ xs: 12, md: 6, lg: 5 }}>
-          <MembershipState />
         </Grid>
         <Grid size={{ xs: 12, md: 6, lg: 7 }}>
-          <Activity />
         </Grid>
 
         {/* row 4 */}
         <Grid size={{ xs: 12, md: 7 }}>
-          <LatestSignupList />
         </Grid>
         <Grid size={{ xs: 12, md: 5 }}>
-          <Notifications />
         </Grid>
       </Grid>
-    </>
   );
 }

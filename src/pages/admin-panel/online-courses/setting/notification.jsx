@@ -4,16 +4,13 @@ import Switch from '@mui/material/Switch';
 import Typography from '@mui/material/Typography';
 
 // project-imports
-import Breadcrumbs from 'components/@extended/Breadcrumbs';
 import MainCard from 'components/MainCard';
 import { APP_DEFAULT_PATH } from 'config';
 
-const breadcrumbLinks = [
   { title: 'home', to: APP_DEFAULT_PATH },
   { title: 'online-courses' },
   { title: 'setting' },
   { title: 'notifications' }
-];
 
 const notification = [
   {
@@ -42,14 +39,12 @@ const notification = [
       { label: 'When a student cancels their subscription to one of your courses', switch: false }
     ]
   }
-];
 
 // ==============================|| SETTING - NOTIFICATION ||============================== //
 
 export default function SettingNotificationPage() {
   return (
     <>
-      <Breadcrumbs custom heading="notifications" links={breadcrumbLinks} />
       <MainCard title="Notifications">
         <Stack sx={{ gap: 3 }}>
           {notification.map((value, index) => (
@@ -63,7 +58,6 @@ export default function SettingNotificationPage() {
                   {value.details.map((item, index) => (
                     <Stack key={index} direction="row" sx={{ justifyContent: 'space-between', gap: 1 }}>
                       <Typography>{item.label}</Typography>
-                      <Switch defaultChecked={item.switch} sx={{ m: 0.5 }} size="small" />
                     </Stack>
                   ))}
                 </Stack>
@@ -72,6 +66,5 @@ export default function SettingNotificationPage() {
           ))}
         </Stack>
       </MainCard>
-    </>
   );
 }

@@ -2,30 +2,27 @@ import { useEffect } from 'react';
 import { Outlet } from 'react-router-dom';
 
 // material-ui
-import useMediaQuery from '@mui/material/useMediaQuery';
-import Button from '@mui/material/Button';
-import Container from '@mui/material/Container';
-import Link from '@mui/material/Link';
-import Toolbar from '@mui/material/Toolbar';
 import Box from '@mui/material/Box';
+import Container from '@mui/material/Container';
+import Toolbar from '@mui/material/Toolbar';
+import useMediaQuery from '@mui/material/useMediaQuery';
 
 // project-imports
 import Drawer from './Drawer';
-import Header from './Header';
-import Footer from './Footer';
 import HorizontalBar from './Drawer/HorizontalBar';
-import Breadcrumbs from 'components/@extended/Breadcrumbs';
+import Footer from './Footer';
+import Header from './Header';
+// Breadcrumbs đã được xóa
 import Loader from 'components/Loader';
 import AddCustomer from 'sections/apps/customer/AddCustomer';
 
 import { handlerDrawerOpen, useGetMenuMaster } from 'api/menu';
 import { DRAWER_WIDTH, MenuOrientation } from 'config';
+import { useBuyNowLink } from 'hooks/buyNowLink';
 import useConfig from 'hooks/useConfig';
 import AuthGuard from 'utils/route-guard/AuthGuard';
-import { useBuyNowLink } from 'hooks/buyNowLink';
 
 // assets
-import { ShoppingCart } from 'iconsax-reactjs';
 
 // ==============================|| MAIN LAYOUT ||============================== //
 
@@ -68,7 +65,6 @@ export default function MainLayout() {
               flexDirection: 'column'
             }}
           >
-            <Breadcrumbs />
             <Outlet />
             <Footer />
           </Container>

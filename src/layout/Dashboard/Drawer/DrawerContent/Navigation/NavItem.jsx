@@ -1,22 +1,62 @@
 import PropTypes from 'prop-types';
-import { matchPath, useLocation, Link } from 'react-router-dom';
+import { Link, matchPath, useLocation } from 'react-router-dom';
 
 // material-ui
-import useMediaQuery from '@mui/material/useMediaQuery';
 import Avatar from '@mui/material/Avatar';
+import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
 import ListItemButton from '@mui/material/ListItemButton';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
 import Typography from '@mui/material/Typography';
-import Box from '@mui/material/Box';
+import useMediaQuery from '@mui/material/useMediaQuery';
 
 // project-imports
 import Dot from 'components/@extended/Dot';
 import IconButton from 'components/@extended/IconButton';
 
-// third-party
-import { FormattedMessage } from 'react-intl';
+// Vietnamese translations
+const vietnameseTranslations = {
+  'home': 'Trang chủ',
+  'category': 'Danh mục',
+  'goods': 'Hàng hóa',
+  'list': 'Danh sách',
+  'pricing': 'Bảng giá',
+  'inventory': 'Tồn kho',
+  'Giao dịch': 'Giao dịch',
+  'Đặt hàng': 'Đặt hàng',
+  'Hóa đơn': 'Hóa đơn',
+  'Lịch sử': 'Lịch sử',
+  'Đối tác': 'Đối tác',
+  'Danh sách nhân viên': 'Danh sách nhân viên',
+  'Khách hàng': 'Khách hàng',
+  'Nhà cung cấp': 'Nhà cung cấp',
+  'dashboard': 'Bảng điều khiển',
+  'loading': 'Đang tải',
+  'applications': 'Ứng dụng',
+  'pages': 'Trang',
+  'components': 'Thành phần',
+  'authentication': 'Xác thực',
+  'login': 'Đăng nhập',
+  'register': 'Đăng ký',
+  'forgot-password': 'Quên mật khẩu',
+  'reset-password': 'Đặt lại mật khẩu',
+  'check-mail': 'Kiểm tra email',
+  'code-verification': 'Xác minh mã',
+  'maintenance': 'Bảo trì',
+  'error-404': 'Lỗi 404',
+  'error-500': 'Lỗi 500',
+  'coming-soon': 'Sắp ra mắt',
+  'under-construction': 'Đang xây dựng',
+  'price': 'Giá',
+  'contact-us': 'Liên hệ',
+  'landing': 'Trang chủ',
+  'more-items': 'Thêm mục'
+};
+
+const getVietnameseText = (key) => {
+  return vietnameseTranslations[key] || key;
+};
 
 import { handlerDrawerOpen, useGetMenuMaster } from 'api/menu';
 import { MenuOrientation, NavActionType } from 'config';
@@ -144,7 +184,7 @@ export default function NavItem({ item, level, isParents = false, setSelectedID 
                       fontWeight: isSelected ? 500 : 400
                     })}
                   >
-                    <FormattedMessage id={item.title} />
+                    {getVietnameseText(item.title)}
                   </Typography>
                 }
               />
@@ -154,7 +194,7 @@ export default function NavItem({ item, level, isParents = false, setSelectedID 
                 color={item.chip.color}
                 variant={item.chip.variant}
                 size={item.chip.size}
-                label={<FormattedMessage id={item.chip.label} />}
+                label={getVietnameseText(item.chip.label)}
                 avatar={item.chip.avatar && <Avatar>{item.chip.avatar}</Avatar>}
               />
             )}

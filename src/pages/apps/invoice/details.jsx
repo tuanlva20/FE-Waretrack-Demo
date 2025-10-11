@@ -26,7 +26,6 @@ import { PDFDownloadLink } from '@react-pdf/renderer';
 import { useReactToPrint } from 'react-to-print';
 
 // project-imports
-import Breadcrumbs from 'components/@extended/Breadcrumbs';
 import MainCard from 'components/MainCard';
 import LogoSection from 'components/logo';
 
@@ -39,10 +38,8 @@ import { DocumentDownload, Edit, Printer, Share } from 'iconsax-reactjs';
 
 function PDFIconButton({ list }) {
   return (
-    <PDFDownloadLink document={<ExportPDFView list={list} />} fileName={`${list.invoice_id}-${list.customer_name}.pdf`}>
       <Tooltip title="Download">
         <IconButton color="secondary">
-          <DocumentDownload />
         </IconButton>
       </Tooltip>
     </PDFDownloadLink>
@@ -92,15 +89,12 @@ export default function Details() {
 
   const isLoader = invoiceLoading || invoiceMasterLoading || invoiceMaster === undefined || list === null;
 
-  let breadcrumbLinks = [
     { title: 'home', to: APP_DEFAULT_PATH },
     { title: 'invoice', to: '/apps/invoice/dashboard' },
     { title: 'details' }
-  ];
 
   return (
     <>
-      <Breadcrumbs custom heading="invoice-summary" links={breadcrumbLinks} />
       <MainCard content={false}>
         <Stack sx={{ gap: 2.5 }}>
           <Box sx={{ p: 2.5, pb: 0 }}>
@@ -108,18 +102,14 @@ export default function Details() {
               <Stack direction="row" sx={{ gap: 1, justifyContent: 'flex-end' }}>
                 <Tooltip title="Edit">
                   <IconButton color="secondary" onClick={() => navigation(`/apps/invoice/edit/${id}`)}>
-                    <Edit />
                   </IconButton>
                 </Tooltip>
-                {isLoader ? <Button loading>X</Button> : <PDFIconButton {...{ list }} />}
                 <Tooltip title="Print">
                   <IconButton color="secondary" onClick={() => reactToPrintFn()}>
-                    <Printer />
                   </IconButton>
                 </Tooltip>
                 <Tooltip title="Share">
                   <IconButton color="secondary">
-                    <Share />
                   </IconButton>
                 </Tooltip>
               </Stack>
@@ -131,10 +121,7 @@ export default function Details() {
                 <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between' }}>
                   <Stack sx={{ gap: 0.5 }}>
                     <Stack direction="row" sx={{ gap: 2 }}>
-                      <LogoSection />
-                      <Chip label="Paid" variant="light" color="success" size="small" />
                     </Stack>
-                    <Typography color="secondary">{isLoader ? <Skeleton /> : `#${list.invoice_id}`}</Typography>
                   </Stack>
                   <Box>
                     <Stack direction="row" sx={{ gap: 1, justifyContent: 'flex-end' }}>
@@ -156,9 +143,6 @@ export default function Details() {
                     <Typography variant="h5">From:</Typography>
                     {isLoader ? (
                       <Stack sx={{ gap: 0.5 }}>
-                        <Skeleton />
-                        <Skeleton width={60} />
-                        <Skeleton />
                       </Stack>
                     ) : (
                       <FormControl sx={{ width: 1 }}>
@@ -177,9 +161,6 @@ export default function Details() {
                     <Typography variant="h5">To:</Typography>
                     {isLoader ? (
                       <Stack sx={{ gap: 0.5 }}>
-                        <Skeleton />
-                        <Skeleton width={60} />
-                        <Skeleton />
                       </Stack>
                     ) : (
                       <FormControl sx={{ width: 1 }}>
@@ -210,22 +191,16 @@ export default function Details() {
                         [1, 2, 3].map((row) => (
                           <TableRow key={row} sx={{ '&:last-child td, &:last-child th': { border: 0 } }}>
                             <TableCell>
-                              <Skeleton />
                             </TableCell>
                             <TableCell>
-                              <Skeleton />
                             </TableCell>
                             <TableCell>
-                              <Skeleton />
                             </TableCell>
                             <TableCell>
-                              <Skeleton />
                             </TableCell>
                             <TableCell>
-                              <Skeleton />
                             </TableCell>
                             <TableCell>
-                              <Skeleton />
                             </TableCell>
                           </TableRow>
                         ))}
@@ -247,7 +222,6 @@ export default function Details() {
                 </TableContainer>
               </Grid>
               <Grid size={12}>
-                <Divider sx={{ borderWidth: 1 }} />
               </Grid>
               <Grid size={{ xs: 12, sm: 6, md: 8 }}></Grid>
               <Grid size={{ xs: 12, sm: 6, md: 4 }}>
@@ -255,24 +229,20 @@ export default function Details() {
                   <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
                     <Typography sx={{ color: 'secondary.main' }}>Sub Total:</Typography>
                     <Typography>
-                      {isLoader ? <Skeleton width={80} /> : invoiceMaster.country?.prefix + '' + subtotal?.toFixed(2)}
                     </Typography>
                   </Stack>
                   <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
                     <Typography sx={{ color: 'secondary.main' }}>Discount:</Typography>
                     <Typography variant="h6" sx={{ color: 'success.main' }}>
-                      {isLoader ? <Skeleton width={50} /> : invoiceMaster.country?.prefix + '' + discountRate?.toFixed(2)}
                     </Typography>
                   </Stack>
                   <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
                     <Typography sx={{ color: 'secondary.main' }}>Tax:</Typography>
-                    <Typography>{isLoader ? <Skeleton width={60} /> : invoiceMaster.country?.prefix + '' + taxRate?.toFixed(2)}</Typography>
                   </Stack>
                   <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
                     <Typography variant="subtitle1">Grand Total:</Typography>
                     <Typography variant="subtitle1">
                       {isLoader ? (
-                        <Skeleton width={100} />
                       ) : total % 1 === 0 ? (
                         invoiceMaster.country?.prefix + '' + total
                       ) : (
@@ -294,7 +264,6 @@ export default function Details() {
             </Grid>
           </Box>
           <Stack direction="row" sx={{ gap: 2, justifyContent: 'flex-end', p: 2.5, a: { textDecoration: 'none', color: 'inherit' } }}>
-            <PDFDownloadLink document={<ExportPDFView list={list} />} fileName={`${list?.invoice_id}-${list?.customer_name}.pdf`}>
               <Button loading={isLoader} color="primary" variant="contained" loadingPosition="center">
                 Download
               </Button>
@@ -302,7 +271,6 @@ export default function Details() {
           </Stack>
         </Stack>
       </MainCard>
-    </>
   );
 }
 

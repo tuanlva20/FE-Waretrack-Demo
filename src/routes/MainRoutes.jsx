@@ -93,6 +93,9 @@ const AppECommAddProduct = Loadable(lazy(() => import('pages/apps/e-commerce/add
 const AppFileManager = Loadable(lazy(() => import('pages/apps/file-manager')));
 const AppMail = Loadable(lazy(() => import('pages/apps/mail')));
 
+// render - category
+const CategoryGoodsList = Loadable(lazy(() => import('pages/category/goods/list')));
+
 // render - forms & tables
 const FormsValidation = Loadable(lazy(() => import('pages/forms/validation')));
 const FormsWizard = Loadable(lazy(() => import('pages/forms/wizard')));
@@ -501,6 +504,20 @@ const MainRoutes = {
             {
               path: 'mail',
               element: <AppMail />
+            }
+          ]
+        },
+        {
+          path: 'category',
+          children: [
+            {
+              path: 'goods',
+              children: [
+                {
+                  path: 'list',
+                  element: <CategoryGoodsList />
+                }
+              ]
             }
           ]
         },

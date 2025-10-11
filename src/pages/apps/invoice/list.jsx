@@ -33,7 +33,6 @@ import {
 
 // project-imports
 import Avatar from 'components/@extended/Avatar';
-import Breadcrumbs from 'components/@extended/Breadcrumbs';
 import IconButton from 'components/@extended/IconButton';
 import InvoiceCard from 'components/cards/invoice/InvoiceCard';
 import InvoiceChart from 'components/cards/invoice/InvoiceChart';
@@ -76,18 +75,15 @@ const exactValueFilter = (row, columnId, filterValue) => {
 
 function ExactValueFilter({ column: { filterValue, setFilter } }) {
   return (
-    <input value={filterValue || ''} onChange={(e) => setFilter(e.target.value || undefined)} placeholder="Filter by exact value..." />
   );
 }
 
 function TableCellWithFilterComponent({ filterComponent, ...props }) {
-  return <TableCell {...props} />;
 }
 
 // ==============================|| REACT TABLE - LIST ||============================== //
 
 function ReactTable({ data, columns }) {
-  const groups = ['All', ...new Set(data.map((item) => item.status))];
 
   const countGroup = data.map((item) => item.status);
   const counts = countGroup.reduce(
@@ -122,7 +118,6 @@ function ReactTable({ data, columns }) {
     debugTable: true
   });
 
-  const headers = [];
 
   table.getAllColumns().map((column) => {
     const accessorKey = column.columnDef.accessorKey;
@@ -165,10 +160,8 @@ function ReactTable({ data, columns }) {
                   color={status === 'All' ? 'primary' : status === 'Paid' ? 'success' : status === 'Unpaid' ? 'warning' : 'error'}
                   variant="light"
                   size="small"
-                />
               }
               iconPosition="end"
-            />
           ))}
         </Tabs>
       </Box>
@@ -181,17 +174,13 @@ function ReactTable({ data, columns }) {
           onFilterChange={(value) => setGlobalFilter(String(value))}
           placeholder={`Search ${data.length} records...`}
           sx={{ width: { xs: '100%', sm: 'auto' } }}
-        />
         <Stack direction="row" sx={{ width: 1, gap: 2, alignItems: 'center', justifyContent: { xs: 'space-between', sm: 'flex-end' } }}>
-          <SelectColumnSorting {...{ getState: table.getState, getAllColumns: table.getAllColumns, setSorting }} />
           <CSVExport
             {...{ data: table.getSelectedRowModel().flatRows.map((row) => row.original), headers, filename: 'customer-list.csv' }}
-          />
         </Stack>
       </Stack>
 
       <Stack>
-        <RowSelection selected={Object.keys(rowSelection).length} />
         <TableContainer>
           <Table>
             <TableHead>
@@ -203,7 +192,6 @@ function ReactTable({ data, columns }) {
                         {header.isPlaceholder ? null : (
                           <Stack direction="row" sx={{ gap: 1, alignItems: 'center' }}>
                             {flexRender(header.column.columnDef.header, header.getContext())}
-                            {header.column.getCanSort() && <HeaderSort column={header.column} />}
                           </Stack>
                         )}
                       </TableCellWithFilterComponent>
@@ -226,7 +214,6 @@ function ReactTable({ data, columns }) {
           </Table>
         </TableContainer>
         <>
-          <Divider />
           <Box sx={{ p: 2 }}>
             <TablePagination
               {...{
@@ -236,9 +223,7 @@ function ReactTable({ data, columns }) {
                 getPageCount: table.getPageCount,
                 initialPageSize: 5
               }}
-            />
           </Box>
-        </>
       </Stack>
     </MainCard>
   );
@@ -277,7 +262,6 @@ export default function List() {
               indeterminate: table.getIsSomeRowsSelected(),
               onChange: table.getToggleAllRowsSelectedHandler()
             }}
-          />
         ),
         cell: ({ row }) => (
           <IndeterminateCheckbox
@@ -287,7 +271,6 @@ export default function List() {
               indeterminate: row.getIsSomeSelected(),
               onChange: row.getToggleSelectedHandler()
             }}
-          />
         )
       },
       {
@@ -304,7 +287,6 @@ export default function List() {
               alt="Avatar"
               size="sm"
               src={getImageUrl(`avatar-${!row.original.avatar ? 1 : row.original.avatar}.png`, ImagePath.USERS)}
-            />
             <Stack>
               <Typography variant="subtitle1">{getValue()}</Typography>
               <Typography sx={{ color: 'text.secondary' }}>{row.original.email}</Typography>
@@ -322,12 +304,9 @@ export default function List() {
         cell: (cell) => {
           switch (cell.getValue()) {
             case 'Cancelled':
-              return <Chip color="error" label="Cancelled" size="small" variant="light" />;
             case 'Paid':
-              return <Chip color="success" label="Paid" size="small" variant="light" />;
             case 'Unpaid':
             default:
-              return <Chip color="info" label="Unpaid" size="small" variant="light" />;
           }
         },
         meta: { filterComponent: ExactValueFilter }
@@ -347,7 +326,6 @@ export default function List() {
                     navigation(`/apps/invoice/details/${row?.original?.id}`);
                   }}
                 >
-                  <Eye />
                 </IconButton>
               </Tooltip>
               <Tooltip title="Edit">
@@ -358,7 +336,6 @@ export default function List() {
                     navigation(`/apps/invoice/edit/${row?.original?.id}`);
                   }}
                 >
-                  <Edit />
                 </IconButton>
               </Tooltip>
               <Tooltip title="Delete">
@@ -370,7 +347,6 @@ export default function List() {
                     handlerDelete(true);
                   }}
                 >
-                  <Trash />
                 </IconButton>
               </Tooltip>
             </Stack>
@@ -411,13 +387,10 @@ export default function List() {
       color: theme.palette.error,
       chartData: [100, 550, 200, 300, 100, 200, 300]
     }
-  ];
 
-  const breadcrumbLinks = [{ title: 'home', to: APP_DEFAULT_PATH }, { title: 'invoice', to: '/apps/invoice/dashboard' }, { title: 'list' }];
 
   return (
     <>
-      <Breadcrumbs custom heading="invoice-list" links={breadcrumbLinks} />
       <Grid container spacing={GRID_COMMON_SPACING} sx={{ pb: 2 }}>
         <Grid size={{ xs: 12, md: 8 }}>
           <Grid container direction="row" spacing={GRID_COMMON_SPACING}>
@@ -432,7 +405,6 @@ export default function List() {
                     invoice={widget.invoice}
                     color={widget.color.main}
                   >
-                    <InvoiceChart color={widget.color} data={widget.chartData} />
                   </InvoiceCard>
                 </MainCard>
               </Grid>
@@ -452,12 +424,10 @@ export default function List() {
             <Stack direction="row" sx={{ gap: 1, alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap' }}>
               <Stack direction="row" sx={{ gap: 1, alignItems: 'center' }}>
                 <Avatar alt="Natasha" variant="rounded" type="filled" sx={{ color: 'inherit' }}>
-                  <ProfileTick style={{ fontSize: '20px' }} />
                 </Avatar>
                 <Box>
                   <Stack direction="row" sx={{ gap: 1, alignItems: 'center' }}>
                     <Typography variant="body1">Total Receivables</Typography>
-                    <InfoCircle />
                   </Stack>
                   <Stack direction="row" sx={{ gap: 1 }}>
                     <Typography variant="body2">Current</Typography>
@@ -474,20 +444,16 @@ export default function List() {
               $43,078
             </Typography>
             <Box sx={{ maxWidth: '100%', '& .MuiTypography-root': { color: 'inherit' } }}>
-              <LinearWithLabel value={90} />
             </Box>
           </Box>
         </Grid>
         <Grid size={12}>
-          {invoiceLoading ? <EmptyReactTable /> : <ReactTable {...{ data: list, columns }} />}
           <AlertProductDelete
             title={invoiceId.toString()}
             open={invoiceMaster ? invoiceMaster.alertPopup : false}
             handleClose={handleClose}
-          />
         </Grid>
       </Grid>
-    </>
   );
 }
 
@@ -495,7 +461,6 @@ function LinearWithLabel({ value, ...others }) {
   return (
     <Box sx={{ display: 'flex', alignItems: 'center' }}>
       <Box sx={{ width: '100%', mr: 1 }}>
-        <LinearProgress color="warning" variant="determinate" value={value} {...others} />
       </Box>
       <Box sx={{ minWidth: 35 }}>
         <Typography variant="body2" color="white">{`${Math.round(value)}%`}</Typography>

@@ -8,7 +8,6 @@ import StepLabel from '@mui/material/StepLabel';
 import Stepper from '@mui/material/Stepper';
 
 // project-imports
-import Breadcrumbs from 'components/@extended/Breadcrumbs';
 import MainCard from 'components/MainCard';
 import { APP_DEFAULT_PATH } from 'config';
 
@@ -22,11 +21,6 @@ import SitePage from 'sections/admin-panel/online-courses/site/SitePage';
 import { Add, ArrowLeft2, ArrowRight2, Save2 } from 'iconsax-reactjs';
 
 const steps = [
-  { label: 'Theme', section: <SiteTheme /> },
-  { label: 'Domain', section: <SiteDomain /> },
-  { label: 'Bio', section: <SiteBio /> },
-  { label: 'Page', section: <SitePage /> }
-];
 
 // ==============================|| SITE ||============================== //
 
@@ -38,7 +32,6 @@ export default function OnlineSitePage() {
     setActiveStep(index);
   };
 
-  const breadcrumbLinks = [{ title: 'home', to: APP_DEFAULT_PATH }, { title: 'online-courses' }, { title: 'site' }];
   const commonIconStyle = { svg: { width: 14, height: 14, path: { strokeWidth: 2 } } };
   const stepIconSize = 32;
 
@@ -46,7 +39,6 @@ export default function OnlineSitePage() {
     switch (activeStep) {
       case 0:
         return (
-          <Button size="small" endIcon={<Save2 />} sx={{ '.MuiButton-endIcon svg path': { strokeWidth: 2 } }}>
             Save
           </Button>
         );
@@ -55,7 +47,6 @@ export default function OnlineSitePage() {
           <Button
             size="small"
             variant="contained"
-            startIcon={<Add />}
             sx={{ '.MuiButton-startIcon svg path': { strokeWidth: 2 } }}
             onClick={() => setOpenAddBioModal(true)}
           >
@@ -64,7 +55,6 @@ export default function OnlineSitePage() {
         );
       case 3:
         return (
-          <Button size="small" variant="contained" startIcon={<Add />} sx={{ '.MuiButton-startIcon svg path': { strokeWidth: 2 } }}>
             Add Page
           </Button>
         );
@@ -75,18 +65,15 @@ export default function OnlineSitePage() {
 
   return (
     <>
-      <Breadcrumbs custom heading="site" links={breadcrumbLinks} />
       <MainCard
         title={steps[activeStep].label}
         contentSX={{ p: 2.5 }}
         secondary={
           <Stack direction="row" sx={{ gap: 1 }}>
-            <TabActions />
             {activeStep !== 0 && (
               <Button
                 size="small"
                 variant="contained"
-                startIcon={<ArrowLeft2 />}
                 sx={{ '.MuiButton-startIcon': { mr: 0.5, ...commonIconStyle } }}
                 onClick={() => handleStepChange(activeStep - 1)}
               >
@@ -97,7 +84,6 @@ export default function OnlineSitePage() {
               <Button
                 size="small"
                 variant="contained"
-                endIcon={<ArrowRight2 />}
                 sx={{ '.MuiButton-endIcon': { ml: 0.5, ...commonIconStyle } }}
                 onClick={() => handleStepChange(activeStep + 1)}
               >
@@ -132,7 +118,5 @@ export default function OnlineSitePage() {
         </Stack>
         {steps[activeStep]?.section}
       </MainCard>
-      <AddBio open={openAddBioModal} modalToggler={setOpenAddBioModal} />
-    </>
   );
 }

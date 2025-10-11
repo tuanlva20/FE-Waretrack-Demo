@@ -33,7 +33,6 @@ import { FieldArray, Form, Formik } from 'formik';
 import * as yup from 'yup';
 
 // project-imports
-import Breadcrumbs from 'components/@extended/Breadcrumbs';
 import CircularLoader from 'components/CircularLoader';
 import MainCard from 'components/MainCard';
 import InvoiceItem from 'sections/apps/invoice/InvoiceItem';
@@ -99,7 +98,6 @@ function ItemAdd({ push }) {
   };
 
   return (
-    <Button color="primary" startIcon={<Add />} onClick={handleAddItem} variant="dashed" sx={{ bgcolor: 'transparent !important' }}>
       Add Item
     </Button>
   );
@@ -213,7 +211,6 @@ function CreateForm({ lists, invoiceMaster }) {
                       id="invoice_id"
                       value={values.invoice_id}
                       onChange={handleChange}
-                    />
                   </FormControl>
                 </Stack>
               </Grid>
@@ -251,7 +248,6 @@ function CreateForm({ lists, invoiceMaster }) {
                   <InputLabel>Date</InputLabel>
                   <FormControl sx={{ width: '100%' }} error={Boolean(touched.date && errors.date)}>
                     <LocalizationProvider dateAdapter={AdapterDateFns}>
-                      <DatePicker format="dd/MM/yyyy" value={values.date} onChange={(newValue) => setFieldValue('date', newValue)} />
                     </LocalizationProvider>
                   </FormControl>
                 </Stack>
@@ -266,7 +262,6 @@ function CreateForm({ lists, invoiceMaster }) {
                         format="dd/MM/yyyy"
                         value={values.due_date}
                         onChange={(newValue) => setFieldValue('due_date', newValue)}
-                      />
                     </LocalizationProvider>
                   </FormControl>
                 </Stack>
@@ -291,7 +286,6 @@ function CreateForm({ lists, invoiceMaster }) {
                       <Box sx={{ textAlign: { xs: 'left', sm: 'right' }, color: 'grey.200' }}>
                         <Button
                           variant="outlined"
-                          startIcon={<Edit />}
                           color="secondary"
                           onClick={() => handlerCustomerFrom(true)}
                           size="small"
@@ -302,7 +296,6 @@ function CreateForm({ lists, invoiceMaster }) {
                           open={invoiceMaster.open}
                           setOpen={(value) => handlerCustomerFrom(value)}
                           handlerAddress={(address) => setFieldValue('cashierInfo', address)}
-                        />
                       </Box>
                     </Grid>
                   </Grid>
@@ -326,7 +319,6 @@ function CreateForm({ lists, invoiceMaster }) {
                       <Box sx={{ textAlign: 'right', color: 'grey.200' }}>
                         <Button
                           size="small"
-                          startIcon={<Add />}
                           color="secondary"
                           variant="outlined"
                           onClick={() => handlerCustomerTo(true)}
@@ -337,7 +329,6 @@ function CreateForm({ lists, invoiceMaster }) {
                           open={invoiceMaster.isCustomerOpen}
                           setOpen={(value) => handlerCustomerTo(value)}
                           handlerAddress={(value) => setFieldValue('customerInfo', value)}
-                        />
                       </Box>
                     </Grid>
                   </Grid>
@@ -386,13 +377,11 @@ function CreateForm({ lists, invoiceMaster }) {
                                     errors={errors}
                                     touched={touched}
                                     lastItem={values?.invoice_detail?.length === 1}
-                                  />
                                 </TableRow>
                               ))}
                             </TableBody>
                           </Table>
                         </TableContainer>
-                        <Divider />
                         {touched.invoice_detail && errors.invoice_detail && !Array.isArray(errors?.invoice_detail) && (
                           <Stack direction="row" sx={{ justifyContent: 'center', p: 1.5 }}>
                             <FormHelperText error={true}>{errors.invoice_detail}</FormHelperText>
@@ -401,7 +390,6 @@ function CreateForm({ lists, invoiceMaster }) {
                         <Grid container sx={{ justifyContent: 'space-between' }}>
                           <Grid size={{ xs: 12, md: 8 }}>
                             <Box sx={{ pt: 2.5, pr: 2.5, pb: 2.5, pl: 0 }}>
-                              <ItemAdd push={push} />
                             </Box>
                           </Grid>
                           <Grid size={{ xs: 12, md: 4 }}>
@@ -418,7 +406,6 @@ function CreateForm({ lists, invoiceMaster }) {
                                     value={values.discount}
                                     onChange={handleChange}
                                     slotProps={{ htmlInput: { step: 'any', min: 0 } }}
-                                  />
                                 </Stack>
                               </Grid>
                               <Grid size={6}>
@@ -433,7 +420,6 @@ function CreateForm({ lists, invoiceMaster }) {
                                     value={values.tax}
                                     onChange={handleChange}
                                     slotProps={{ htmlInput: { step: 'any', min: 0 } }}
-                                  />
                                 </Stack>
                               </Grid>
                             </Grid>
@@ -465,10 +451,8 @@ function CreateForm({ lists, invoiceMaster }) {
                             </Grid>
                           </Grid>
                         </Grid>
-                      </>
                     );
                   }}
-                />
               </Grid>
               <Grid size={12}>
                 <Stack sx={{ gap: 1 }}>
@@ -486,7 +470,6 @@ function CreateForm({ lists, invoiceMaster }) {
                       htmlInput: { maxLength: notesLimit },
                       formHelperText: { sx: { mr: 0, display: 'flex', justifyContent: 'flex-end' } }
                     }}
-                  />
                 </Stack>
               </Grid>
               <Grid size={{ xs: 12, sm: 6 }}>
@@ -516,7 +499,6 @@ function CreateForm({ lists, invoiceMaster }) {
                               sx={{ width: 20, height: 14 }}
                               alt={`${option.code.toLowerCase()}.png`}
                               src={`https://flagcdn.com/w20/${option.code.toLowerCase()}.png`}
-                            />
                           )}
                           {option.label}
                         </Stack>
@@ -552,16 +534,12 @@ function CreateForm({ lists, invoiceMaster }) {
                                         className="flagImg"
                                         alt={`${selected.code.toLowerCase()}.png`}
                                         src={`https://flagcdn.com/w20/${selected.code.toLowerCase()}.png`}
-                                      />
                                     )}
-                                  </>
                                 )
                               }
                             }}
-                          />
                         );
                       }}
-                    />
                   </FormControl>
                 </Stack>
               </Grid>
@@ -609,7 +587,6 @@ function CreateForm({ lists, invoiceMaster }) {
                     }}
                     items={values?.invoice_detail}
                     onAddNextInvoice={() => handlerPreview(false)}
-                  />
                 </Stack>
               </Grid>
             </Grid>
@@ -629,21 +606,15 @@ export default function Create() {
   const isLoader = invoiceMasterLoading || invoiceMaster === undefined;
   const loader = (
     <Box sx={{ height: 'calc(100vh - 310px)' }}>
-      <CircularLoader />
     </Box>
   );
 
-  let breadcrumbLinks = [
     { title: 'home', to: APP_DEFAULT_PATH },
     { title: 'invoice', to: '/apps/invoice/dashboard' },
     { title: 'create invoice' }
-  ];
 
   return (
     <>
-      <Breadcrumbs custom heading="new invoice" links={breadcrumbLinks} />
-      <MainCard>{isLoader ? loader : <CreateForm {...{ lists: invoice, invoiceMaster }} />}</MainCard>
-    </>
   );
 }
 

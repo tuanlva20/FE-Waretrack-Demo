@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 
 // material-ui
 import Avatar from '@mui/material/Avatar';
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import FormHelperText from '@mui/material/FormHelperText';
 import Grid from '@mui/material/Grid';
@@ -12,19 +13,17 @@ import OutlinedInput from '@mui/material/OutlinedInput';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import Box from '@mui/material/Box';
 
 // third-party
 import { useFormik } from 'formik';
 import * as yup from 'yup';
 
 // project-imports
-import Breadcrumbs from 'components/@extended/Breadcrumbs';
 import IconButton from 'components/@extended/IconButton';
 import MainCard from 'components/MainCard';
 
 import { openSnackbar } from 'api/snackbar';
-import { APP_DEFAULT_PATH, GRID_COMMON_SPACING } from 'config';
+import { GRID_COMMON_SPACING } from 'config';
 import { membershipPlans } from 'data/membership';
 
 // assets
@@ -46,12 +45,6 @@ export default function MembershipSetting() {
 
   const handleClickShowCurrentPassword = () => setShowCurrentPassword((show) => !show);
   const handleClickShowNewPassword = () => setShowNewPassword((show) => !show);
-
-  let breadcrumbLinks = [
-    { title: 'home', to: APP_DEFAULT_PATH },
-    { title: 'membership', to: '/admin-panel/membership/setting' },
-    { title: 'setting' }
-  ];
 
   const handleEditClick = () => {
     if (textFieldRef.current) {
@@ -75,9 +68,8 @@ export default function MembershipSetting() {
   return (
     <>
       <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
-        <Breadcrumbs custom heading="setting" links={breadcrumbLinks} />
         <IconButton size="large" shape="rounded" sx={{ color: 'secondary.500' }}>
-          <Save2 />
+          <GalleryAdd />
         </IconButton>
       </Stack>
       <form onSubmit={formik.handleSubmit}>
@@ -98,7 +90,7 @@ export default function MembershipSetting() {
                       <Typography variant="subtitle1">Maiduguri, Borno State</Typography>
                     </Stack>
                   </Stack>
-                  <Button variant="outlined" startIcon={<Edit />} color="secondary">
+                  <Button variant="outlined" startIcon={<Edit />}>
                     Edit
                   </Button>
                 </Stack>
@@ -112,7 +104,7 @@ export default function MembershipSetting() {
                       <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
                         <Typography variant="h5">Email Address</Typography>
                         <Box sx={{ textAlign: { xs: 'left', sm: 'right' } }}>
-                          <Button variant="outlined" onClick={handleEditClick} startIcon={<Edit />} color="secondary" size="small">
+                          <Button variant="outlined" startIcon={<Edit />} onClick={handleEditClick}>
                             Edit
                           </Button>
                         </Box>
@@ -147,7 +139,7 @@ export default function MembershipSetting() {
                             endAdornment={
                               <InputAdornment position="end">
                                 <IconButton size="small" onClick={handleClickShowNewPassword}>
-                                  {showNewPassword ? <Eye size={14} /> : <EyeSlash size={14} />}
+                                  {showNewPassword ? <EyeSlash /> : <Eye />}
                                 </IconButton>
                               </InputAdornment>
                             }
@@ -171,7 +163,7 @@ export default function MembershipSetting() {
                             endAdornment={
                               <InputAdornment position="end">
                                 <IconButton size="small" onClick={handleClickShowCurrentPassword}>
-                                  {showCurrentPassword ? <Eye size={14} /> : <EyeSlash size={14} />}
+                                  {showCurrentPassword ? <EyeSlash /> : <Eye />}
                                 </IconButton>
                               </InputAdornment>
                             }
@@ -192,7 +184,7 @@ export default function MembershipSetting() {
                       <Typography component="div" variant="body1">
                         Can’t Remember your current password? <Link href="#">Reset your password</Link>
                       </Typography>
-                      <Button variant="contained" type="submit">
+                      <Button variant="contained" type="submit" startIcon={<Save2 />}>
                         Save Password
                       </Button>
                     </Stack>
@@ -210,7 +202,7 @@ export default function MembershipSetting() {
                   </Typography>
                   <Typography variant="h4">{plan.plan}</Typography>
                   <Link href="#" variant="body2" sx={{ mt: 1.25, color: 'primary.main', display: 'flex', alignItems: 'center' }}>
-                    {plan.linkText} <ArrowRight2 style={{ marginLeft: 8 }} size={14} />
+                    View Details <ArrowRight2 />
                   </Link>
                 </Stack>
               </MainCard>

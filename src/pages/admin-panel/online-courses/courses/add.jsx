@@ -21,7 +21,6 @@ import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import { useDropzone } from 'react-dropzone';
 
 // project-imports
-import Breadcrumbs from 'components/@extended/Breadcrumbs';
 import MainCard from 'components/MainCard';
 import { APP_DEFAULT_PATH } from 'config';
 
@@ -58,7 +57,6 @@ export default function CoursesAddPage() {
 
   const onDrop = useCallback((acceptedFiles) => {
     if (acceptedFiles.length > 0) {
-      const file = acceptedFiles[0];
       setUploadedFile(file);
       setPreview(URL.createObjectURL(file)); // Create preview URL
     }
@@ -82,54 +80,45 @@ export default function CoursesAddPage() {
     setPreview(null);
   };
 
-  let breadcrumbLinks = [{ title: 'home', to: APP_DEFAULT_PATH }, { title: 'online-courses' }, { title: 'courses' }, { title: 'add' }];
   return (
     <>
-      <Breadcrumbs custom heading="add" links={breadcrumbLinks} />
       <MainCard title="Add Course" contentSX={{ p: 2.5 }}>
         <Grid container spacing={2.5}>
           <Grid size={{ xs: 12, sm: 6 }}>
             <Stack sx={{ gap: 1 }}>
               <InputLabel htmlFor="course-name">Course Name</InputLabel>
-              <TextField fullWidth id="course-name" placeholder="Enter course name" autoFocus />
             </Stack>
           </Grid>
           <Grid size={{ xs: 12, sm: 6 }}>
             <Stack sx={{ gap: 1 }}>
               <InputLabel htmlFor="course-code">Course Code</InputLabel>
-              <TextField fullWidth id="course-code" placeholder="Enter course code" />
             </Stack>
           </Grid>
           <Grid size={{ xs: 12, sm: 6 }}>
             <Stack sx={{ gap: 1 }}>
               <InputLabel>Start From</InputLabel>
               <LocalizationProvider dateAdapter={AdapterDateFns}>
-                <DatePicker />
               </LocalizationProvider>
             </Stack>
           </Grid>
           <Grid size={{ xs: 12, sm: 6 }}>
             <Stack sx={{ gap: 1 }}>
               <InputLabel htmlFor="course-duration">Course Duration</InputLabel>
-              <TextField fullWidth id="course-duration" placeholder="Enter course duration" />
             </Stack>
           </Grid>
           <Grid size={{ xs: 12, sm: 6 }}>
             <Stack sx={{ gap: 1 }}>
               <InputLabel htmlFor="course-price">Course Price</InputLabel>
-              <TextField fullWidth id="course-price" placeholder="Enter course price" type="number" />
             </Stack>
           </Grid>
           <Grid size={{ xs: 12, sm: 6 }}>
             <Stack sx={{ gap: 1 }}>
               <InputLabel htmlFor="teacher-name">Teacher Name</InputLabel>
-              <TextField fullWidth id="teacher-name" placeholder="Enter teacher name" />
             </Stack>
           </Grid>
           <Grid size={{ xs: 12, sm: 6 }}>
             <Stack sx={{ gap: 1 }}>
               <InputLabel htmlFor="max-student">Maximum Students</InputLabel>
-              <TextField fullWidth id="max-student" placeholder="Enter maximum students" type="number" />
             </Stack>
           </Grid>
           <Grid size={{ xs: 12, sm: 6 }}>
@@ -144,7 +133,6 @@ export default function CoursesAddPage() {
           <Grid size={{ xs: 12, sm: 6 }}>
             <Stack sx={{ gap: 1 }}>
               <InputLabel htmlFor="course-details">Course Details</InputLabel>
-              <TextField fullWidth id="course-details" placeholder="Enter course details" multiline rows={3} />
             </Stack>
           </Grid>
           <Grid size={{ xs: 12, sm: 6 }}>
@@ -155,18 +143,13 @@ export default function CoursesAddPage() {
                   alt={uploadedFile?.name}
                   src={preview}
                   sx={{ borderRadius: 8, width: 80, height: 80, objectFit: 'cover' }}
-                />
               ) : (
                 <>
-                  <input {...getInputProps()} />
-                  <DocumentUpload fontSize="large" />
                   <Typography variant="body1">Choose Photo</Typography>
-                </>
               )}
               {preview && preview.length > 0 && (
                 <Stack direction="row" sx={{ position: 'relative', top: -36 }}>
                   <IconButton color="error" onClick={onRemove}>
-                    <Trash size={20} />
                   </IconButton>
                 </Stack>
               )}
@@ -177,6 +160,5 @@ export default function CoursesAddPage() {
           </Grid>
         </Grid>
       </MainCard>
-    </>
   );
 }

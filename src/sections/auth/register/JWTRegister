@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 
 // material-ui
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import FormControl from '@mui/material/FormControl';
 import FormHelperText from '@mui/material/FormHelperText';
@@ -12,16 +13,15 @@ import Link from '@mui/material/Link';
 import OutlinedInput from '@mui/material/OutlinedInput';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import Box from '@mui/material/Box';
 
 // third-party
 import { Formik } from 'formik';
 import * as Yup from 'yup';
 
 // project-imports
+import { openSnackbar } from 'api/snackbar';
 import AnimateButton from 'components/@extended/AnimateButton';
 import IconButton from 'components/@extended/IconButton';
-import { openSnackbar } from 'api/snackbar';
 import useAuth from 'hooks/useAuth';
 import useScriptRef from 'hooks/useScriptRef';
 import { strengthColor, strengthIndicator } from 'utils/password-strength';
@@ -107,7 +107,7 @@ export default function AuthRegister() {
       {({ errors, handleBlur, handleChange, handleSubmit, isSubmitting, touched, values }) => (
         <form noValidate onSubmit={handleSubmit}>
           <Grid container spacing={3}>
-            <Grid item xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Stack sx={{ gap: 1 }}>
                 <InputLabel htmlFor="firstname-signup">First Name*</InputLabel>
                 <OutlinedInput
@@ -128,7 +128,7 @@ export default function AuthRegister() {
                 </FormHelperText>
               )}
             </Grid>
-            <Grid item xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Stack sx={{ gap: 1 }}>
                 <InputLabel htmlFor="lastname-signup">Last Name*</InputLabel>
                 <OutlinedInput
@@ -149,7 +149,7 @@ export default function AuthRegister() {
                 </FormHelperText>
               )}
             </Grid>
-            <Grid item xs={12}>
+            <Grid size={12}>
               <Stack sx={{ gap: 1 }}>
                 <InputLabel htmlFor="company-signup">Company</InputLabel>
                 <OutlinedInput
@@ -169,7 +169,7 @@ export default function AuthRegister() {
                 </FormHelperText>
               )}
             </Grid>
-            <Grid item xs={12}>
+            <Grid size={12}>
               <Stack sx={{ gap: 1 }}>
                 <InputLabel htmlFor="email-signup">Email Address*</InputLabel>
                 <OutlinedInput
@@ -190,7 +190,7 @@ export default function AuthRegister() {
                 </FormHelperText>
               )}
             </Grid>
-            <Grid item xs={12}>
+            <Grid size={12}>
               <Stack sx={{ gap: 1 }}>
                 <InputLabel htmlFor="password-signup">Password</InputLabel>
                 <OutlinedInput
@@ -239,7 +239,7 @@ export default function AuthRegister() {
                 </Grid>
               </FormControl>
             </Grid>
-            <Grid item xs={12}>
+            <Grid size={12}>
               <Typography variant="body2">
                 By Signing up, you agree to our &nbsp;
                 <Link variant="subtitle2" component={RouterLink} to="#">
@@ -252,11 +252,11 @@ export default function AuthRegister() {
               </Typography>
             </Grid>
             {errors.submit && (
-              <Grid item xs={12}>
+              <Grid size={12}>
                 <FormHelperText error>{errors.submit}</FormHelperText>
               </Grid>
             )}
-            <Grid item xs={12}>
+            <Grid size={12}>
               <AnimateButton>
                 <Button disableElevation disabled={isSubmitting} fullWidth size="large" type="submit" variant="contained" color="primary">
                   Create Account

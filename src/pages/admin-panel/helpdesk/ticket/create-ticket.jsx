@@ -16,7 +16,6 @@ import { Formik } from 'formik';
 import * as yup from 'yup';
 
 // project-imports
-import Breadcrumbs from 'components/@extended/Breadcrumbs';
 import MainCard from 'components/MainCard';
 import ReactQuillDemo from 'components/third-party/ReactQuill';
 import UploadMultiFile from 'components/third-party/dropzone/MultiFile';
@@ -34,7 +33,6 @@ const names = [
   'Bradley Wilkerson',
   'Virginia Andrews',
   'Kelly Snyder'
-];
 
 // ==============================|| HELPDESK - CREATE TICKET ||============================== //
 
@@ -50,15 +48,12 @@ export default function CreateTicket() {
     setCategory(event.target.value);
   };
 
-  let breadcrumbLinks = [
     { title: 'home', to: APP_DEFAULT_PATH },
     { title: 'helpdesk', to: '/admin-panel/helpdesk/dashboard' },
     { title: 'create ticket' }
-  ];
 
   return (
     <>
-      <Breadcrumbs custom heading="create ticket" links={breadcrumbLinks} />
       <MainCard>
         <Grid container rowSpacing={2} columnSpacing={2.5}>
           <Grid size={{ xs: 12, sm: 6 }}>
@@ -70,7 +65,6 @@ export default function CreateTicket() {
                 value={personName}
                 displayEmpty
                 onChange={handleChange}
-                input={<OutlinedInput />}
               >
                 <MenuItem disabled defaultChecked value="" sx={{ color: 'text.secondary' }}>
                   Default select
@@ -91,7 +85,6 @@ export default function CreateTicket() {
                 displayEmpty
                 id="demo-simple-select"
                 value={category}
-                input={<OutlinedInput />}
                 onChange={handleChangeCategory}
                 slotProps={{ input: { placeholder: 'Age' } }}
               >
@@ -107,14 +100,12 @@ export default function CreateTicket() {
           <Grid size={12}>
             <Stack sx={{ gap: 1 }}>
               <InputLabel>Subject</InputLabel>
-              <TextField fullWidth id="outlined-basic" placeholder="Enter Subject" />
             </Stack>
           </Grid>
 
           <Grid size={12}>
             <Stack sx={{ gap: 1 }}>
               <InputLabel>Description</InputLabel>
-              <ReactQuillDemo borderRadius={1} placeholder="Write your description" />
             </Stack>
           </Grid>
           <Grid size={12}>
@@ -132,7 +123,6 @@ export default function CreateTicket() {
                   <Grid container spacing={3}>
                     <Grid size={12}>
                       <Stack sx={{ gap: 1.5, alignItems: 'center' }}>
-                        <UploadMultiFile setFieldValue={setFieldValue} files={values.files} error={touched.files && !!errors.files} />
                       </Stack>
                       {touched.files && errors.files && (
                         <FormHelperText error id="standard-weight-helper-text-password-login">
@@ -153,6 +143,5 @@ export default function CreateTicket() {
           <Button variant="contained">Submit</Button>
         </Stack>
       </MainCard>
-    </>
   );
 }

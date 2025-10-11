@@ -19,7 +19,6 @@ import ComponentSkeleton from 'sections/components-overview/ComponentSkeleton';
 export default function ComponentTypography() {
   const basicTypographyCodeString = `<Typography variant="h1">Inter</Typography>
 <Typography variant="h5">Font Family</Typography>
-<Breadcrumbs aria-label="breadcrumb">
   <Typography variant="h6">Regular</Typography>
   <Typography variant="h6">Medium</Typography>
   <Typography variant="h6">Bold</Typography>
@@ -130,7 +129,6 @@ export default function ComponentTypography() {
         caption="Use typography to present your design and content as clearly and efficiently as possible."
         directory="src/pages/components-overview/typography"
         link="https://mui.com/material-ui/react-typography/"
-      />
       <ComponentWrapper>
         <Grid container spacing={GRID_COMMON_SPACING}>
           <Grid size={{ xs: 12, lg: 6 }}>
@@ -139,7 +137,6 @@ export default function ComponentTypography() {
                 <Stack sx={{ gap: 0.75, mt: -1.5 }}>
                   <Typography variant="h1">Inter</Typography>
                   <Typography variant="h5">Font Family</Typography>
-                  <Breadcrumbs aria-label="breadcrumb">
                     <Typography variant="h6">Regular</Typography>
                     <Typography variant="h6">Medium</Typography>
                     <Typography variant="h6">Bold</Typography>
@@ -149,47 +146,36 @@ export default function ComponentTypography() {
               <MainCard title="Heading" codeString={headingTypographyCodeString}>
                 <Stack sx={{ gap: 2 }}>
                   <Typography variant="h1">H1 Heading</Typography>
-                  <Breadcrumbs aria-label="breadcrumb">
                     <Typography variant="h6">Size: 38px</Typography>
                     <Typography variant="h6">Weight: Bold</Typography>
                     <Typography variant="h6">Line Height: 46px</Typography>
                   </Breadcrumbs>
-                  <Divider />
 
                   <Typography variant="h2">H2 Heading</Typography>
-                  <Breadcrumbs aria-label="breadcrumb">
                     <Typography variant="h6">Size: 30px</Typography>
                     <Typography variant="h6">Weight: Bold</Typography>
                     <Typography variant="h6">Line Height: 38px</Typography>
                   </Breadcrumbs>
-                  <Divider />
 
                   <Typography variant="h3">H3 Heading</Typography>
-                  <Breadcrumbs aria-label="breadcrumb">
                     <Typography variant="h6">Size: 24px</Typography>
                     <Typography variant="h6">Weight: Regular & Bold</Typography>
                     <Typography variant="h6">Line Height: 32px</Typography>
                   </Breadcrumbs>
-                  <Divider />
 
                   <Typography variant="h4">H4 Heading</Typography>
-                  <Breadcrumbs aria-label="breadcrumb">
                     <Typography variant="h6">Size: 20px</Typography>
                     <Typography variant="h6">Weight: Bold</Typography>
                     <Typography variant="h6">Line Height: 28px</Typography>
                   </Breadcrumbs>
-                  <Divider />
 
                   <Typography variant="h5">H5 Heading</Typography>
-                  <Breadcrumbs aria-label="breadcrumb">
                     <Typography variant="h6">Size: 16px</Typography>
                     <Typography variant="h6">Weight: Regular & Medium & Bold</Typography>
                     <Typography variant="h6">Line Height: 24px</Typography>
                   </Breadcrumbs>
-                  <Divider />
 
                   <Typography variant="h6">H6 Heading / Subheading</Typography>
-                  <Breadcrumbs aria-label="breadcrumb">
                     <Typography variant="h6">Size: 14px</Typography>
                     <Typography variant="h6">Weight: Regular</Typography>
                     <Typography variant="h6">Line Height: 22px</Typography>
@@ -202,12 +188,10 @@ export default function ComponentTypography() {
                     Lorem ipsum dolor sit amet, consectetur adipisicing elit, sed do eiusmod tempor incididunt ut labore et dolore magna
                     aliqua.
                   </Typography>
-                  <Breadcrumbs aria-label="breadcrumb">
                     <Typography variant="h6">Size: 14px</Typography>
                     <Typography variant="h6">Weight: Regular</Typography>
                     <Typography variant="h6">Line Height: 22px</Typography>
                   </Breadcrumbs>
-                </>
               </MainCard>
               <MainCard title="Body 2" codeString={body2TypographyCodeString}>
                 <>
@@ -215,12 +199,10 @@ export default function ComponentTypography() {
                     Lorem ipsum dolor sit amet, consectetur adipisicing elit, sed do eiusmod tempor incididunt ut labore et dolore magna
                     aliqua.
                   </Typography>
-                  <Breadcrumbs aria-label="breadcrumb">
                     <Typography variant="h6">Size: 12px</Typography>
                     <Typography variant="h6">Weight: Regular</Typography>
                     <Typography variant="h6">Line Height: 20px</Typography>
                   </Breadcrumbs>
-                </>
               </MainCard>
               <MainCard title="Subtitle 1" codeString={subtitle1TypographyCodeString}>
                 <>
@@ -228,12 +210,10 @@ export default function ComponentTypography() {
                     Lorem ipsum dolor sit amet, consectetur adipisicing elit, sed do eiusmod tempor incididunt ut labore et dolore magna
                     aliqua.
                   </Typography>
-                  <Breadcrumbs aria-label="breadcrumb">
                     <Typography variant="h6">Size: 14px</Typography>
                     <Typography variant="h6">Weight: Medium</Typography>
                     <Typography variant="h6">Line Height: 22px</Typography>
                   </Breadcrumbs>
-                </>
               </MainCard>
               <MainCard title="Subtitle 2" codeString={subtitle2TypographyCodeString}>
                 <>
@@ -241,12 +221,10 @@ export default function ComponentTypography() {
                     Lorem ipsum dolor sit amet, consectetur adipisicing elit, sed do eiusmod tempor incididunt ut labore et dolore magna
                     aliqua.
                   </Typography>
-                  <Breadcrumbs aria-label="breadcrumb">
                     <Typography variant="h6">Size: 12px</Typography>
                     <Typography variant="h6">Weight: Medium</Typography>
                     <Typography variant="h6">Line Height: 20px</Typography>
                   </Breadcrumbs>
-                </>
               </MainCard>
               <MainCard title="Caption" codeString={captionTypographyCodeString}>
                 <Stack sx={{ gap: 1 }}>
@@ -254,7 +232,6 @@ export default function ComponentTypography() {
                     Lorem ipsum dolor sit amet, consectetur adipisicing elit, sed do eiusmod tempor incididunt ut labore et dolore magna
                     aliqua.
                   </Typography>
-                  <Breadcrumbs aria-label="breadcrumb">
                     <Typography variant="h6">Size: 12px</Typography>
                     <Typography variant="h6">Weight: Regular</Typography>
                     <Typography variant="h6">Line Height: 20px</Typography>
@@ -279,7 +256,6 @@ export default function ComponentTypography() {
                     Lorem ipsum dolor sit amet, consectetur adipisicing elit, sed do eiusmod tempor incididunt ut labore et dolore magna
                     aliqua. sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
                   </Typography>
-                </>
               </MainCard>
               <MainCard title="Gutter Bottom" codeString={gutterTypographyCodeString}>
                 <>
@@ -291,12 +267,10 @@ export default function ComponentTypography() {
                     Lorem ipsum dolor sit amet, consectetur adipisicing elit, sed do eiusmod tempor incididunt ut labore et dolore magna
                     aliqua.
                   </Typography>
-                  <Breadcrumbs aria-label="breadcrumb">
                     <Typography variant="h6">Size: 12px</Typography>
                     <Typography variant="h6">Weight: Regular</Typography>
                     <Typography variant="h6">Line Height: 20px</Typography>
                   </Breadcrumbs>
-                </>
               </MainCard>
               <MainCard title="Overline" codeString={overlineTypographyCodeString}>
                 <Stack sx={{ gap: 1.5 }}>
@@ -304,7 +278,6 @@ export default function ComponentTypography() {
                     Lorem ipsum dolor sit amet, consectetur adipisicing elit, sed do eiusmod tempor incididunt ut labore et dolore magna
                     aliqua.
                   </Typography>
-                  <Breadcrumbs aria-label="breadcrumb">
                     <Typography variant="h6">Size: 12px</Typography>
                     <Typography variant="h6">Weight: Regular</Typography>
                     <Typography variant="h6">Line Height: 20px</Typography>
@@ -314,7 +287,6 @@ export default function ComponentTypography() {
               <MainCard title="Link" codeString={lineTypographyCodeString}>
                 <Stack sx={{ gap: 1.5 }}>
                   <Link href="#">#able-pro</Link>
-                  <Breadcrumbs aria-label="breadcrumb">
                     <Typography variant="h6">Size: 12px</Typography>
                     <Typography variant="h6">Weight: Regular</Typography>
                     <Typography variant="h6">Line Height: 20px</Typography>
@@ -344,7 +316,6 @@ export default function ComponentTypography() {
                   <Typography variant="h6" color="error" gutterBottom>
                     This is error text color.
                   </Typography>
-                </>
               </MainCard>
               <MainCard title="Paragraph" codeString={parapraphyTypographyCodeString}>
                 <>
@@ -353,12 +324,10 @@ export default function ComponentTypography() {
                     aliqua. Lorem ipsum dolor sit amet, consectetur adipisicing elit, sed do eiusmod tempor incididunt ut labore et dolore
                     magna aliqua.
                   </Typography>
-                  <Breadcrumbs aria-label="breadcrumb">
                     <Typography variant="h6">Size: 14px</Typography>
                     <Typography variant="h6">Weight: Regular</Typography>
                     <Typography variant="h6">Line Height: 22px</Typography>
                   </Breadcrumbs>
-                </>
               </MainCard>
               <MainCard title="Font Style" codeString={fontTypographyCodeString}>
                 <>
@@ -370,12 +339,10 @@ export default function ComponentTypography() {
                     Lorem ipsum dolor sit amet, consectetur adipisicing elit, sed do eiusmod tempor incididunt ut labore et dolore magna
                     aliqua.
                   </Typography>
-                  <Breadcrumbs aria-label="breadcrumb">
                     <Typography variant="h6">Size: 14px</Typography>
                     <Typography variant="h6">Weight: Italic Regular & Italic Bold</Typography>
                     <Typography variant="h6">Line Height: 22px</Typography>
                   </Breadcrumbs>
-                </>
               </MainCard>
             </Stack>
           </Grid>
