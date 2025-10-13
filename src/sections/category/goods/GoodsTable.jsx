@@ -1,5 +1,5 @@
 import PropTypes from 'prop-types';
-import { Fragment, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 // material-ui
 import Avatar from '@mui/material/Avatar';
@@ -13,20 +13,17 @@ import ListItemText from '@mui/material/ListItemText';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
-import { alpha, useTheme } from '@mui/material/styles';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
-import TableCell from '@mui/material/TableCell';
 import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
-import TableRow from '@mui/material/TableRow';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
+import { useTheme } from '@mui/material/styles';
 
 // third-party
 import { rankItem } from '@tanstack/match-sorter-utils';
 import {
-  flexRender,
   getCoreRowModel,
   getFilteredRowModel,
   getPaginationRowModel,
@@ -39,7 +36,6 @@ import { NumericFormat } from 'react-number-format';
 import { getGoodsDetail } from 'api/goods';
 import MainCard from 'components/MainCard';
 import {
-  HeaderSort,
   IndeterminateCheckbox,
   TablePagination
 } from 'components/third-party/react-table';
@@ -47,6 +43,8 @@ import { getFirstGoodsImageUrl } from 'utils/getGoodsImageUrl';
 import AlertBulkDelete from './AlertBulkDelete';
 import AlertGoodsDelete from './AlertGoodsDelete';
 import GoodsFormDialog from './GoodsFormDialog';
+import GoodsFormTableHead from './GoodsFormTable/GoodsFormTableHead';
+import GoodsFormTableRow from './GoodsFormTable/GoodsFormTableRow';
 
 // assets
 import { Add, ArrowDown2, DocumentUpload, Edit, Refresh, Trash } from 'iconsax-reactjs';
@@ -64,7 +62,7 @@ const fuzzyFilter = (row, columnId, value, addMeta) => {
 
 // ==============================|| GOODS - TABLE ||============================== //
 
-export default function GoodsTable({ data, pagination, categories, brands, units, onRefresh, onImport, onPageChange, onPageSizeChange }) {
+export default function GoodsTable({ data, pagination, categories, brands, units, loading, onRefresh, onImport, onPageChange, onPageSizeChange }) {
   const theme = useTheme();
   const [sorting, setSorting] = useState([{ id: 'name', desc: false }]);
   const [rowSelection, setRowSelection] = useState({});
@@ -80,6 +78,38 @@ export default function GoodsTable({ data, pagination, categories, brands, units
   // Menu states
   const [actionsMenuAnchor, setActionsMenuAnchor] = useState(null);
 
+  // Action handlers
+  const handleAdd = () => {
+    setEditData(null);
+    setShowFormDialog(true);
+  };
+
+  const handleEdit = async (goods) => {
+    try {
+      // Load full goods detail including images
+      const fullGoodsData = await getGoodsDetail(goods.id);
+      
+      // Ensure images field is preserved from original data if not in detail response
+      if (!fullGoodsData.images && goods.images) {
+        fullGoodsData.images = goods.images;
+      }
+      
+      setEditData(fullGoodsData);
+      setShowFormDialog(true);
+    } catch (error) {
+      console.error('Error loading goods detail:', error);
+      // Fallback to using goods data from list
+      setEditData(goods);
+      setShowFormDialog(true);
+    }
+  };
+
+  const handleDelete = (goods) => {
+    setDeleteData(goods);
+    setShowDeleteDialog(true);
+  };
+
+  // Columns config đầy đủ cho table
   const columns = useMemo(() => {
     return [
       {
@@ -124,7 +154,7 @@ export default function GoodsTable({ data, pagination, categories, brands, units
         accessorKey: 'name',
         meta: { 
           align: 'left',
-          style: { minWidth: '200px', width: '250px' }
+          style: { minWidth: '300px', width: '350px' }
         },
         cell: ({ getValue, row }) => {
           const imageUrl = getFirstGoodsImageUrl(row.original.images);
@@ -169,6 +199,10 @@ export default function GoodsTable({ data, pagination, categories, brands, units
       {
         header: 'Nhóm hàng',
         accessorKey: 'categoryName',
+        meta: { 
+          align: 'left',
+          style: { minWidth: '100px', width: '120px' }
+        },
         cell: ({ getValue }) => (
           <Typography variant="body2">
             {getValue() || '-'}
@@ -177,6 +211,10 @@ export default function GoodsTable({ data, pagination, categories, brands, units
       },
       {
         header: 'Thương hiệu',
+        meta: { 
+          align: 'left',
+          style: { minWidth: '100px', width: '120px' }
+        },
         accessorKey: 'brandName',
         cell: ({ getValue }) => (
           <Typography variant="body2">
@@ -223,7 +261,7 @@ export default function GoodsTable({ data, pagination, categories, brands, units
       {
         header: 'Tồn kho',
         accessorKey: 'stock',
-        meta: { align: 'center' },
+        meta: { align: 'center'},
         cell: ({ getValue }) => {
           const stock = getValue();
           const color = stock > 0 ? 'primary' : 'error';
@@ -233,6 +271,7 @@ export default function GoodsTable({ data, pagination, categories, brands, units
               size="small" 
               color={color}
               variant="filled"
+              sx={{ fontWeight: 600 }}
             />
           );
         }
@@ -240,7 +279,10 @@ export default function GoodsTable({ data, pagination, categories, brands, units
       {
         header: 'Đơn vị tính',
         accessorKey: 'unitName',
-        meta: { align: 'center' },
+        meta: { 
+          align: 'center',
+          style: { minWidth: '100px', width: '120px' }
+        },
         cell: ({ getValue }) => (
           <Typography variant="body2">
             {getValue() || '-'}
@@ -288,7 +330,7 @@ export default function GoodsTable({ data, pagination, categories, brands, units
         )
       }
     ];
-  }, []);
+  }, [theme, handleEdit, handleDelete]);
 
   const table = useReactTable({
     data,
@@ -315,37 +357,6 @@ export default function GoodsTable({ data, pagination, categories, brands, units
     enableGlobalFilter: false,
     enableSorting: false
   });
-
-  // Action handlers
-  const handleAdd = () => {
-    setEditData(null);
-    setShowFormDialog(true);
-  };
-
-  const handleEdit = async (goods) => {
-    try {
-      // Load full goods detail including images
-      const fullGoodsData = await getGoodsDetail(goods.id);
-      
-      // Ensure images field is preserved from original data if not in detail response
-      if (!fullGoodsData.images && goods.images) {
-        fullGoodsData.images = goods.images;
-      }
-      
-      setEditData(fullGoodsData);
-      setShowFormDialog(true);
-    } catch (error) {
-      console.error('Error loading goods detail:', error);
-      // Fallback to using goods data from list
-      setEditData(goods);
-      setShowFormDialog(true);
-    }
-  };
-
-  const handleDelete = (goods) => {
-    setDeleteData(goods);
-    setShowDeleteDialog(true);
-  };
 
   const handleFormClose = (shouldRefresh) => {
     setShowFormDialog(false);
@@ -481,6 +492,7 @@ export default function GoodsTable({ data, pagination, categories, brands, units
               variant="outlined"
               startIcon={<Refresh />}
               onClick={onRefresh}
+              disabled={loading}
             >
               Làm mới
             </Button>
@@ -499,48 +511,16 @@ export default function GoodsTable({ data, pagination, categories, brands, units
         <TableContainer sx={{ maxHeight: 'calc(100vh - 300px)' }}>
           <Table stickyHeader>
             <TableHead>
-              {table.getHeaderGroups().map((headerGroup) => (
-                <TableRow key={headerGroup.id}>
-                  {headerGroup.headers.map((header) => {
-                    return (
-                      <TableCell 
-                        key={header.id} 
-                        {...header.column.columnDef.meta}
-                        sx={header.column.columnDef.meta?.style}
-                      >
-                        {header.isPlaceholder ? null : (
-                          <Stack direction="row" sx={{ gap: 1, alignItems: 'center' }}>
-                            {flexRender(header.column.columnDef.header, header.getContext())}
-                            {header.column.getCanSort() && <HeaderSort column={header.column} />}
-                          </Stack>
-                        )}
-                      </TableCell>
-                    );
-                  })}
-                </TableRow>
-              ))}
+              <GoodsFormTableHead table={table} />
             </TableHead>
             <TableBody>
               {table.getRowModel().rows.map((row) => (
-                <Fragment key={row.id}>
-                  <TableRow
-                    sx={{
-                      '&:hover': {
-                        backgroundColor: alpha(theme.palette.primary.main, 0.04)
-                      }
-                    }}
-                  >
-                    {row.getVisibleCells().map((cell) => (
-                      <TableCell 
-                        key={cell.id} 
-                        {...cell.column.columnDef.meta}
-                        sx={cell.column.columnDef.meta?.style}
-                      >
-                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                </Fragment>
+                <GoodsFormTableRow 
+                  key={row.id}
+                  row={row}
+                  onEdit={handleEdit}
+                  onDelete={handleDelete}
+                />
               ))}
             </TableBody>
           </Table>
@@ -554,12 +534,16 @@ export default function GoodsTable({ data, pagination, categories, brands, units
               {...{
                 setPageSize: onPageSizeChange ? (pageSize) => onPageSizeChange(pageSize) : table.setPageSize,
                 setPageIndex: onPageChange ? (pageIndex) => onPageChange(pageIndex) : table.setPageIndex,
-                getState: () => ({
-                  pagination: {
-                    pageIndex: pagination?.page || 0,
-                    pageSize: pagination?.pageSize || 10
-                  }
-                }),
+                getState: () => {
+                  const state = {
+                    pagination: {
+                      pageIndex: (pagination?.page || 1) - 1, // Convert 1-based to 0-based
+                      pageSize: pagination?.pageSize || 10
+                    }
+                  };
+                  console.log('TablePagination getState:', { pagination, state });
+                  return state;
+                },
                 getPageCount: () => pagination?.totalPages || 0,
                 initialPageSize: pagination?.pageSize || 10
               }}
@@ -605,6 +589,7 @@ GoodsTable.propTypes = {
   categories: PropTypes.array,
   brands: PropTypes.array,
   units: PropTypes.array,
+  loading: PropTypes.bool,
   onRefresh: PropTypes.func,
   onImport: PropTypes.func,
   onPageChange: PropTypes.func,

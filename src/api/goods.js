@@ -35,7 +35,7 @@ export async function uploadGoodsImage(file) {
  */
 export async function goodsLoader() {
   try {
-    const response = await getGoodsList({ page: 0, pageSize: 10 });
+    const response = await getGoodsList({ page: 1, pageSize: 10 });
     return response.goods;
   } catch (error) {
     const parsedError = parseApiError(error);
@@ -52,7 +52,7 @@ export async function goodsLoader() {
 export async function getGoodsList(filters = {}) {
   try {
     const params = {
-      page: filters.page || 0,
+      page: (filters.page || 1) - 1, // Convert 1-based to 0-based for backend
       pageSize: filters.pageSize || 10,
       sortBy: filters.sortBy || 'createdAt',
       sortDirection: filters.sortDirection || 'desc'

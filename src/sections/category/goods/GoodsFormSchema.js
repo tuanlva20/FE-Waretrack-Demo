@@ -94,7 +94,7 @@ export const goodsBasicInfoSchema = yup.object({
       return true;
     }),
 
-  stock: yup.number().nullable().max(999999999, 'Tồn kho không được quá 999,999,999').integer('Tồn kho phải là số nguyên'),
+  stock: yup.number().nullable().max(999999999, 'Tồn kho không được quá 999,999,999'),
 
   weight: yup.number().nullable().min(0, 'Trọng lượng phải lớn hơn hoặc bằng 0').max(999999, 'Trọng lượng không được quá 999,999'),
 
@@ -162,11 +162,7 @@ export const goodsImportRowSchema = yup.object({
     .min(0, 'Giá bán phải lớn hơn hoặc bằng 0')
     .max(999999999, 'Giá bán không được quá 999,999,999'),
 
-  stock: yup
-    .number()
-    .required('Tồn kho là bắt buộc')
-    .integer('Tồn kho phải là số nguyên')
-    .max(999999999, 'Tồn kho không được quá 999,999,999'),
+  stock: yup.number().required('Tồn kho là bắt buộc').max(999999999, 'Tồn kho không được quá 999,999,999'),
 
   unit: yup
     .string()

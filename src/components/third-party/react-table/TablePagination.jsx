@@ -8,14 +8,13 @@ import MenuItem from '@mui/material/MenuItem';
 import Pagination from '@mui/material/Pagination';
 import Select from '@mui/material/Select';
 import Stack from '@mui/material/Stack';
-import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 
 // ==============================|| TABLE PAGINATION ||============================== //
 
 export default function TablePagination({ getPageCount, setPageIndex, setPageSize, getState, initialPageSize }) {
   const [open, setOpen] = useState(false);
-  let options = [10, 25, 50, 100];
+  let options = [10, 50, 100, 1000, 10000];
 
   if (initialPageSize) {
     options = [...options, initialPageSize]
@@ -26,7 +25,14 @@ export default function TablePagination({ getPageCount, setPageIndex, setPageSiz
   }
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => setPageSize(initialPageSize || 10), []);
+  useEffect(() => {
+    // Chỉ set pageSize nếu nó khác với giá trị hiện tại để tránh vòng lặp
+    const currentPageSize = getState().pagination.pageSize;
+    const newPageSize = initialPageSize || 10;
+    if (currentPageSize !== newPageSize) {
+      setPageSize(newPageSize);
+    }
+  }, []);
 
   const handleClose = () => {
     setOpen(false);
@@ -50,7 +56,7 @@ export default function TablePagination({ getPageCount, setPageIndex, setPageSiz
         <Stack direction="row" sx={{ gap: 1, alignItems: 'center' }}>
           <Stack direction="row" sx={{ gap: 1, alignItems: 'center' }}>
             <Typography variant="caption" color="secondary">
-              Row per page
+              Số hàng hiển thị
             </Typography>
             <FormControl sx={{ m: 1 }}>
               <Select
@@ -71,19 +77,6 @@ export default function TablePagination({ getPageCount, setPageIndex, setPageSiz
               </Select>
             </FormControl>
           </Stack>
-          <Typography variant="caption" color="secondary">
-            Go to
-          </Typography>
-          <TextField
-            size="small"
-            type="number"
-            value={getState().pagination.pageIndex + 1}
-            onChange={(e) => {
-              const page = e.target.value ? Number(e.target.value) - 1 : 0;
-              setPageIndex(page);
-            }}
-            slotProps={{ htmlInput: { sx: { py: 0.75, px: 1.25, width: 36 } } }}
-          />
         </Stack>
       </Grid>
       <Grid sx={{ mt: { xs: 2, sm: 0 } }}>

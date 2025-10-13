@@ -32,9 +32,11 @@ export default function GoodsListPage() {
   const [brands, setBrands] = useState([]);
   const [units, setUnits] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [tableLoading, setTableLoading] = useState(false);
   const [showImportDialog, setShowImportDialog] = useState(false);
+  const [hasInitialLoaded, setHasInitialLoaded] = useState(false);
   const [pagination, setPagination] = useState({
-    page: 0,
+    page: 1,
     pageSize: 10,
     total: 0,
     totalPages: 0
@@ -45,7 +47,7 @@ export default function GoodsListPage() {
     search: '',
     categoryId: 'all',
     brandId: 'all',
-    page: 0,
+    page: 1,
     pageSize: 10,
     sortBy: 'createdAt',
     sortDirection: 'desc'
@@ -64,15 +66,16 @@ export default function GoodsListPage() {
         ]);
         
         setGoods(goodsResponse.goods || []);
-        setPagination(goodsResponse.pagination || {
-          page: 0,
-          pageSize: 10,
-          total: 0,
-          totalPages: 0
+        setPagination({
+          page: filters.page, // Giữ nguyên page từ filters (1-based)
+          pageSize: filters.pageSize,
+          total: goodsResponse.pagination?.total || 0,
+          totalPages: goodsResponse.pagination?.totalPages || 0
         });
         setCategories(categoriesData);
         setBrands(brandsData);
         setUnits(unitsData);
+        setHasInitialLoaded(true);
       } catch (error) {
         const parsedError = parseApiError(error);
         const friendlyMessage = getFriendlyErrorMessage(parsedError);
@@ -93,16 +96,20 @@ export default function GoodsListPage() {
   }, []);
 
   const loadGoods = useCallback(async () => {
-    setLoading(true);
+    console.log('loadGoods called with filters:', filters);
+    setTableLoading(true);
     try {
       const response = await getGoodsList(filters);
+      console.log('API response pagination:', response.pagination);
       setGoods(response.goods || []);
-      setPagination(response.pagination || {
-        page: 0,
-        pageSize: 10,
-        total: 0,
-        totalPages: 0
-      });
+      const newPagination = {
+        page: filters.page, // Giữ nguyên page từ filters (1-based)
+        pageSize: filters.pageSize,
+        total: response.pagination?.total || 0,
+        totalPages: response.pagination?.totalPages || 0
+      };
+      console.log('Setting pagination to:', newPagination);
+      setPagination(newPagination);
     } catch (error) {
       const parsedError = parseApiError(error);
       const friendlyMessage = getFriendlyErrorMessage(parsedError);
@@ -116,31 +123,37 @@ export default function GoodsListPage() {
       
       console.error('Error loading goods:', parsedError);
     } finally {
-      setLoading(false);
+      setTableLoading(false);
     }
   }, [filters]);
 
   // Load goods when filters change (trừ lần đầu)
   useEffect(() => {
-    // Chỉ load lại goods nếu không phải lần đầu tiên
-    if (filters.page !== 0 || filters.pageSize !== 10 || filters.search || filters.categoryId !== 'all' || filters.brandId !== 'all' || filters.sortBy !== 'createdAt' || filters.sortDirection !== 'desc') {
+    // Chỉ load lại goods sau khi đã load lần đầu
+    if (hasInitialLoaded) {
       loadGoods();
     }
-  }, [loadGoods]);
+  }, [loadGoods, hasInitialLoaded]);
 
   const handleFilterChange = (field, value) => {
-    setFilters(prev => ({
-      ...prev,
-      [field]: value,
-      page: 0 // Reset to first page when filter changes
-    }));
+    console.log('handleFilterChange:', { field, value, currentPage: filters.page });
+    setFilters(prev => {
+      const newFilters = {
+        ...prev,
+        [field]: value,
+        // Chỉ reset page về 1 khi thay đổi pageSize, không reset khi thay đổi page
+        page: field === 'pageSize' ? 1 : (field === 'page' ? value + 1 : prev.page) // Convert 0-based to 1-based for backend
+      };
+      console.log('New filters:', newFilters);
+      return newFilters;
+    });
   };
 
   const handleSearchChange = (value) => {
     setFilters(prev => ({
       ...prev,
       search: value,
-      page: 0 // Reset to first page when search changes
+      page: 1 // Reset to first page when search changes (1-based)
     }));
   };
 
@@ -150,12 +163,11 @@ export default function GoodsListPage() {
       ...prev,
       sortBy,
       sortDirection,
-      page: 0 // Reset to first page when sort changes
+      page: 1 // Reset to first page when sort changes (1-based)
     }));
   };
 
   const handleRefresh = () => {
-    console.log('handleRefresh called');
     loadGoods();
   };
 
@@ -290,6 +302,7 @@ export default function GoodsListPage() {
             categories={categories}
             brands={brands}
             units={units}
+            loading={tableLoading}
             onRefresh={handleRefresh}
             onImport={handleImport}
             onPageChange={(page) => handleFilterChange('page', page)}
