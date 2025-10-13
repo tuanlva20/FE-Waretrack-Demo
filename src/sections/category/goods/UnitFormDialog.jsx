@@ -126,7 +126,7 @@ export default function UnitFormDialog({ open, onClose, onSuccess }) {
       </DialogTitle>
 
       <DialogContent>
-        <Box sx={{ p: 2 }}>
+        <Box sx={{ pt: 2 }}>
           <form onSubmit={handleSubmit(onSubmit)}>
             <Stack spacing={3}>
               {/* Tên đơn vị tính */}

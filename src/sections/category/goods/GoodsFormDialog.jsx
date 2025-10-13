@@ -14,7 +14,6 @@ import Grid from '@mui/material/Grid';
 import IconButton from '@mui/material/IconButton';
 import InputAdornment from '@mui/material/InputAdornment';
 import MenuItem from '@mui/material/MenuItem';
-import Paper from '@mui/material/Paper';
 import Select from '@mui/material/Select';
 import Stack from '@mui/material/Stack';
 import { useTheme } from '@mui/material/styles';
@@ -33,6 +32,8 @@ import { Controller, useForm } from 'react-hook-form';
 import { createGoods, getAllUnits, getBrandsList, getCategoriesList, updateGoods, uploadGoodsImage } from 'api/goods';
 import { openSnackbar } from 'api/snackbar';
 import { getFriendlyErrorMessage, parseApiError } from 'utils/errorHandler';
+import { getGoodsImageUrl } from 'utils/getGoodsImageUrl';
+import ProductImageUpload from '../../../components/ProductImageUpload';
 import BrandFormDialog from './BrandFormDialog';
 import CategoryFormDialog from './CategoryFormDialog';
 import { defaultGoodsFormValues, goodsFormSchema } from './GoodsFormSchema';
@@ -87,11 +88,11 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
     reset,
     setValue,
     watch,
-    formState: { errors, isValid }
+    formState: { errors, isValid, isDirty, isSubmitted, touchedFields, dirtyFields }
   } = useForm({
     resolver: yupResolver(goodsFormSchema),
     defaultValues: defaultGoodsFormValues,
-    mode: 'onChange' // Validate on change for better UX
+    mode: 'onBlur' // Validate on blur for better UX
   });
 
 
@@ -126,15 +127,79 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
   useEffect(() => {
     if (open) {
       if (isEdit && editData) {
+        
         // Populate form with edit data
         Object.keys(editData).forEach(key => {
           if (key in defaultGoodsFormValues) {
-            setValue(key, editData[key]);
+            setValue(key, editData[key], { shouldValidate: true, shouldDirty: true });
           }
         });
+        
+        // Trigger validation after setting all values
+        setTimeout(() => {
+          // Force validation trigger
+          watch();
+        }, 100);
+        
+        // Load existing images if available
+        let imagesToProcess = [];
+        
+        // Check multiple possible image fields
+        const possibleImageFields = ['images', 'imageUrls', 'imageUrl', 'productImages'];
+        let imageData = null;
+        
+        for (const field of possibleImageFields) {
+          if (editData[field]) {
+            imageData = editData[field];
+            break;
+          }
+        }
+        
+        if (imageData) {
+          if (Array.isArray(imageData)) {
+            // Images is already an array
+            imagesToProcess = imageData;
+          } else if (typeof imageData === 'string') {
+            // Images is a string, try to parse as JSON or split by comma
+            try {
+              const parsed = JSON.parse(imageData);
+              if (Array.isArray(parsed)) {
+                imagesToProcess = parsed;
+              } else {
+                imagesToProcess = [imageData];
+              }
+            } catch {
+              // If JSON parse fails, treat as comma-separated string
+              imagesToProcess = imageData.split(',').map(img => img.trim()).filter(img => img);
+            }
+          }
+        }
+        
+        if (imagesToProcess.length > 0) {
+          const existingImages = imagesToProcess.map((imagePath, index) => {
+            // Check if imagePath is already a full URL
+            let fullImageUrl;
+            if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
+              fullImageUrl = imagePath;
+            } else {
+              fullImageUrl = getGoodsImageUrl(imagePath);
+            }
+            
+            return {
+              imageUrl: fullImageUrl,
+              preview: fullImageUrl, // Use full URL as preview
+              name: `existing-image-${index + 1}`,
+              file: null // No new file
+            };
+          });
+          setProductImages(existingImages);
+        } else {
+          setProductImages([]);
+        }
       } else {
         // Reset to default values for new goods
         reset(defaultGoodsFormValues);
+        setProductImages([]);
       }
       setTabValue(0);
     }
@@ -144,25 +209,29 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
   useEffect(() => {
     return () => {
       productImages.forEach(img => {
-        if (img && img.preview) {
+        if (img && img.preview && img.file) {
+          // Only revoke URLs that were created for new files
           URL.revokeObjectURL(img.preview);
         }
       });
     };
   }, [productImages]);
 
-  // Debug validation state
+  // Debug validation state (can be removed after testing)
   useEffect(() => {
-  }, [errors, isValid, watch]);
+    // Uncomment for debugging
+    // console.log('Form validation state:', { isValid, errors, errorsCount: Object.keys(errors).length, tabValue, isSubmitting });
+  }, [errors, isValid, watch, tabValue, isSubmitting, isDirty, isSubmitted, touchedFields, dirtyFields]);
 
   const handleClose = () => {
     reset(defaultGoodsFormValues);
     setTabValue(0);
     setIsSubmitting(false);
     
-    // Cleanup object URLs to prevent memory leaks
+    // Cleanup object URLs to prevent memory leaks (only for new files, not existing URLs)
     productImages.forEach(img => {
-      if (img && img.preview) {
+      if (img && img.preview && img.file) {
+        // Only revoke URLs that were created for new files
         URL.revokeObjectURL(img.preview);
       }
     });
@@ -217,32 +286,31 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
         formData.code = `SP${timestamp}${random}`;
       }
       
-      // Step 1: Upload images first if there are any new images to upload
+      // Step 1: Upload new images first if there are any new images to upload
       const imagesToUpload = productImages.filter(img => img && img.file && !img.imageUrl);
-      const uploadedImageUrls = [];
-      
+      let finalImages = [...productImages]; // Create a copy to work with
       
       if (imagesToUpload.length > 0) {
         try {
-          // Upload all images
+          // Upload all new images
           for (const imageData of imagesToUpload) {
             const uploadResult = await uploadGoodsImage(imageData.file);
-            uploadedImageUrls.push(uploadResult.imageUrl);
+            
+            // Find and update the corresponding image in finalImages
+            const imageIndex = finalImages.findIndex(img => 
+              img && img.file && img.file === imageData.file && !img.imageUrl
+            );
+            
+            if (imageIndex !== -1) {
+              finalImages[imageIndex] = {
+                ...finalImages[imageIndex],
+                imageUrl: uploadResult.imageUrl
+              };
+            }
           }
           
-          // Update productImages with uploaded URLs
-          const updatedImages = [...productImages];
-          let uploadedIndex = 0;
-          updatedImages.forEach((img, index) => {
-            if (img && img.file && !img.imageUrl) {
-              updatedImages[index] = {
-                ...img,
-                imageUrl: uploadedImageUrls[uploadedIndex]
-              };
-              uploadedIndex++;
-            }
-          });
-          setProductImages(updatedImages);
+          // Update state with the final images
+          setProductImages(finalImages);
           
         } catch (uploadError) {
           const parsedUploadError = parseApiError(uploadError);
@@ -260,10 +328,26 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
         }
       }
       
-      // Step 2: Prepare form data with all image URLs
-      formData.images = productImages
+      // Step 2: Prepare form data with all image URLs (both existing and new)
+      formData.images = finalImages
         .filter(img => img && img.imageUrl)
-        .map(img => img.imageUrl);
+        .map(img => {
+          // If it's a new uploaded image, use the full URL
+          // If it's an existing image, extract the relative path
+          if (img.file) {
+            // New uploaded image - use full URL
+            return img.imageUrl;
+          } else {
+            // Existing image - extract relative path from full URL
+            const baseURL = import.meta.env.VITE_APP_API_URL || 'http://localhost:3010/';
+            // Handle both full URLs and relative paths
+            if (img.imageUrl.startsWith('http://') || img.imageUrl.startsWith('https://')) {
+              return img.imageUrl.replace(baseURL, '');
+            } else {
+              return img.imageUrl;
+            }
+          }
+        });
     
       let result;
       if (isEdit) {
@@ -359,7 +443,7 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
               <Box sx={{ p: 2 }}>
                 <Grid container spacing={3}>
                   <Grid size={{ xs: 12, md: 6, lg: 6 }}>
-                    <Stack spacing={2.5}>
+                    <Stack spacing={3}>
                       <Box>
                         <Typography variant="body2" fontWeight={500} sx={{ mb: 1 }}>
                           Mã hàng
@@ -589,7 +673,7 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
 
                   {/* Right Column */}
                   <Grid size={{ xs: 12, md: 6, lg: 6 }}>
-                    <Stack spacing={2.5}>
+                    <Stack spacing={3}>
                       {/* Giá vốn */}
                       <Box>
                         <Typography variant="body2" fontWeight={500} sx={{ mb: 1 }}>
@@ -811,7 +895,7 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
                       </Box>
 
                       {/* Trạng thái hoạt động */}
-                      <Box sx={{ py: 2 }}>
+                      <Box>
                         <FormControlLabel
                           control={
                             <Controller
@@ -846,7 +930,7 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
 
                   {/* Full Width Fields */}
                   <Grid size={12}>
-                    <Stack spacing={2.5}>
+                    <Stack spacing={3}>
                       {/* Mô tả chi tiết */}
                       <Box>
                         <Typography variant="body2" fontWeight={500} sx={{ mb: 1 }}>
@@ -879,83 +963,19 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
                 </Grid>
 
                 {/* Image Upload Section */}
-                <Box sx={{ mt: 4 }}>
-                  <Typography variant="body2" fontWeight={500} sx={{ mb: 2 }}>
-                    Hình ảnh sản phẩm
-                  </Typography>
-                  <Grid container spacing={2}>
-                    {[1, 2, 3, 4, 5].map((index) => (
-                      <Grid size={2.4} key={index}>
-                        <Paper
-                          variant="outlined"
-                          onClick={() => handleImageUpload(index)}
-                          sx={{
-                            aspectRatio: '1',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            border: '2px dashed',
-                            borderColor: 'divider',
-                            cursor: 'pointer',
-                            position: 'relative',
-                            overflow: 'hidden',
-                            '&:hover': {
-                              borderColor: 'primary.main',
-                              bgcolor: 'primary.lighter'
-                            }
-                          }}
-                        >
-                          {productImages[index] ? (
-                            <>
-                              <Box
-                                component="img"
-                                src={productImages[index].preview}
-                                alt={productImages[index].name}
-                                sx={{
-                                  width: '100%',
-                                  height: '100%',
-                                  objectFit: 'cover'
-                                }}
-                              />
-                              <Box
-                                sx={{
-                                  position: 'absolute',
-                                  top: 4,
-                                  right: 4,
-                                  bgcolor: 'rgba(0,0,0,0.5)',
-                                  borderRadius: '50%',
-                                  width: 24,
-                                  height: 24,
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  cursor: 'pointer',
-                                  '&:hover': {
-                                    bgcolor: 'rgba(0,0,0,0.7)'
-                                  }
-                                }}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  const newImages = [...productImages];
-                                  // Cleanup object URL to prevent memory leaks
-                                  if (newImages[index] && newImages[index].preview) {
-                                    URL.revokeObjectURL(newImages[index].preview);
-                                  }
-                                  newImages[index] = null;
-                                  setProductImages(newImages);
-                                }}
-                              >
-                                <CloseCircle size={16} color="white" />
-                              </Box>
-                            </>
-                          ) : (
-                            <DocumentUpload size={32} color={theme.palette.text.secondary} />
-                          )}
-                        </Paper>
-                      </Grid>
-                    ))}
-                  </Grid>
-                </Box>
+                <ProductImageUpload
+                  productImages={productImages}
+                  onImageUpload={handleImageUpload}
+                  onImageRemove={(index) => {
+                    const newImages = [...productImages];
+                    if (newImages[index] && newImages[index].preview && newImages[index].file) {
+                      URL.revokeObjectURL(newImages[index].preview);
+                    }
+                    newImages[index] = null;
+                    setProductImages(newImages);
+                  }}
+                  maxImages={5}
+                />
               </Box>
             </TabPanel>
 

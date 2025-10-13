@@ -156,6 +156,15 @@ export default function GoodsImportDialog({ open, onClose }) {
       return 'Giá trị không được để trống';
     }
     
+    // Handle new validation messages for cost/sale price relationship
+    if (message.includes('Giá vốn không được bằng 0 khi giá bán lớn hơn 0')) {
+      return 'Giá vốn không được bằng 0 khi giá bán lớn hơn 0';
+    }
+    
+    if (message.includes('Giá bán không được lớn hơn 0 khi giá vốn bằng 0')) {
+      return 'Giá bán không được lớn hơn 0 khi giá vốn bằng 0';
+    }
+    
     // Return original message if no transformation needed
     return message;
   };

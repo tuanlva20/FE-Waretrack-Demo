@@ -36,6 +36,7 @@ import {
 import { NumericFormat } from 'react-number-format';
 
 // project-imports
+import { getGoodsDetail } from 'api/goods';
 import MainCard from 'components/MainCard';
 import {
   HeaderSort,
@@ -225,7 +226,7 @@ export default function GoodsTable({ data, pagination, categories, brands, units
         meta: { align: 'center' },
         cell: ({ getValue }) => {
           const stock = getValue();
-          const color = stock > 10 ? 'success' : stock > 0 ? 'warning' : 'error';
+          const color = stock > 10 ? 'primary' : stock > 0 ? 'warning' : 'error';
           return (
             <Chip 
               label={stock} 
@@ -321,9 +322,24 @@ export default function GoodsTable({ data, pagination, categories, brands, units
     setShowFormDialog(true);
   };
 
-  const handleEdit = (goods) => {
-    setEditData(goods);
-    setShowFormDialog(true);
+  const handleEdit = async (goods) => {
+    try {
+      // Load full goods detail including images
+      const fullGoodsData = await getGoodsDetail(goods.id);
+      
+      // Ensure images field is preserved from original data if not in detail response
+      if (!fullGoodsData.images && goods.images) {
+        fullGoodsData.images = goods.images;
+      }
+      
+      setEditData(fullGoodsData);
+      setShowFormDialog(true);
+    } catch (error) {
+      console.error('Error loading goods detail:', error);
+      // Fallback to using goods data from list
+      setEditData(goods);
+      setShowFormDialog(true);
+    }
   };
 
   const handleDelete = (goods) => {

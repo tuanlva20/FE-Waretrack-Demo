@@ -11,7 +11,7 @@ export const goodsBasicInfoSchema = yup.object({
     .nullable()
     .min(3, 'Mã hàng phải có ít nhất 3 ký tự')
     .max(20, 'Mã hàng không được quá 20 ký tự')
-    .matches(/^[A-Z0-9-/]+$/, 'Mã hàng chỉ được chứa chữ hoa, số, dấu gạch ngang và dấu gạch chéo'),
+    .matches(/^[A-Z0-9-/.]+$/, 'Mã hàng chỉ được chứa chữ hoa, số, dấu gạch ngang, dấu gạch chéo và dấu chấm'),
 
   barcode: yup
     .string()
@@ -53,8 +53,20 @@ export const goodsBasicInfoSchema = yup.object({
       if (value === null || value === undefined || value === '') return false;
       const numValue = Number(value);
       if (isNaN(numValue)) return false;
-      if (numValue <= 0) return this.createError({ message: 'Giá vốn phải lớn hơn 0' });
+      if (numValue < 0) return this.createError({ message: 'Giá vốn phải lớn hơn hoặc bằng 0' });
       if (numValue > 999999999) return this.createError({ message: 'Giá vốn không được quá 999,999,999' });
+      return true;
+    })
+    .test('cost-price-zero-validation', 'Giá vốn không được bằng 0 khi giá bán lớn hơn 0', function (value) {
+      const { salePrice } = this.parent;
+      const numValue = Number(value);
+      const numSalePrice = Number(salePrice);
+      if (numValue === 0 && salePrice && numSalePrice > 0) {
+        return this.createError({
+          message: 'Giá vốn không được bằng 0 khi giá bán lớn hơn 0',
+          path: 'costPrice'
+        });
+      }
       return true;
     }),
 
@@ -69,18 +81,20 @@ export const goodsBasicInfoSchema = yup.object({
       if (numValue > 999999999) return this.createError({ message: 'Giá bán không được quá 999,999,999' });
       return true;
     })
-    .test('sale-price-validation', 'Giá bán nên lớn hơn giá vốn', function (value) {
+    .test('sale-price-zero-cost-validation', 'Giá bán không được lớn hơn 0 khi giá vốn bằng 0', function (value) {
       const { costPrice } = this.parent;
-      if (value && costPrice && Number(value) < Number(costPrice)) {
+      const numValue = Number(value);
+      const numCostPrice = Number(costPrice);
+      if (value && numValue > 0 && costPrice && numCostPrice === 0) {
         return this.createError({
-          message: 'Giá bán nên lớn hơn giá vốn',
+          message: 'Giá bán không được lớn hơn 0 khi giá vốn bằng 0',
           path: 'salePrice'
         });
       }
       return true;
     }),
 
-  stock: yup.number().nullable().max(999999, 'Tồn kho không được quá 999,999').integer('Tồn kho phải là số nguyên'),
+  stock: yup.number().nullable().max(999999999, 'Tồn kho không được quá 999,999,999').integer('Tồn kho phải là số nguyên'),
 
   weight: yup.number().nullable().min(0, 'Trọng lượng phải lớn hơn hoặc bằng 0').max(999999, 'Trọng lượng không được quá 999,999'),
 
@@ -97,37 +111,7 @@ export const goodsBasicInfoSchema = yup.object({
 export const goodsDetailsSchema = yup.object({
   description: yup.string().nullable().max(1000, 'Mô tả không được quá 1000 ký tự'),
 
-  images: yup
-    .array()
-    .nullable()
-    .max(5, 'Chỉ được tải lên tối đa 5 hình ảnh')
-    .test('file-size', 'Kích thước file không được quá 5MB', function (files) {
-      if (!files || files.length === 0) return true;
-
-      for (const file of files) {
-        if (file && file.size && file.size > 5 * 1024 * 1024) {
-          return this.createError({
-            message: `File "${file.name}" có kích thước quá lớn (tối đa 5MB)`,
-            path: 'images'
-          });
-        }
-      }
-      return true;
-    })
-    .test('file-type', 'Chỉ chấp nhận file hình ảnh (JPG, PNG, GIF)', function (files) {
-      if (!files || files.length === 0) return true;
-
-      const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif'];
-      for (const file of files) {
-        if (file && file.type && !allowedTypes.includes(file.type)) {
-          return this.createError({
-            message: `File "${file.name}" không phải là định dạng hình ảnh hợp lệ`,
-            path: 'images'
-          });
-        }
-      }
-      return true;
-    }),
+  images: yup.array().nullable().max(5, 'Chỉ được tải lên tối đa 5 hình ảnh'),
 
   isActive: yup.boolean().required('Trạng thái hoạt động là bắt buộc')
 });
@@ -145,7 +129,7 @@ export const goodsImportRowSchema = yup.object({
     .required('Mã hàng là bắt buộc')
     .min(3, 'Mã hàng phải có ít nhất 3 ký tự')
     .max(20, 'Mã hàng không được quá 20 ký tự')
-    .matches(/^[A-Z0-9-/]+$/, 'Mã hàng chỉ được chứa chữ hoa, số, dấu gạch ngang và dấu gạch chéo'),
+    .matches(/^[A-Z0-9-/.]+$/, 'Mã hàng chỉ được chứa chữ hoa, số, dấu gạch ngang, dấu gạch chéo và dấu chấm'),
 
   name: yup
     .string()
@@ -178,7 +162,11 @@ export const goodsImportRowSchema = yup.object({
     .min(0, 'Giá bán phải lớn hơn hoặc bằng 0')
     .max(999999999, 'Giá bán không được quá 999,999,999'),
 
-  stock: yup.number().required('Tồn kho là bắt buộc').integer('Tồn kho phải là số nguyên').max(999999, 'Tồn kho không được quá 999,999'),
+  stock: yup
+    .number()
+    .required('Tồn kho là bắt buộc')
+    .integer('Tồn kho phải là số nguyên')
+    .max(999999999, 'Tồn kho không được quá 999,999,999'),
 
   unit: yup
     .string()
