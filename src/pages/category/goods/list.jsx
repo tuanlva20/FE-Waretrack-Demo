@@ -12,7 +12,7 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 
 // project-imports
-import { getBrandsList, getCategoriesList, getGoodsList } from 'api/goods';
+import { getAllUnits, getBrandsList, getCategoriesList, getGoodsList } from 'api/goods';
 import { openSnackbar } from 'api/snackbar';
 // Breadcrumbs đã được xóa
 import { GRID_COMMON_SPACING } from 'config';
@@ -30,6 +30,7 @@ export default function GoodsListPage() {
   const [goods, setGoods] = useState([]);
   const [categories, setCategories] = useState([]);
   const [brands, setBrands] = useState([]);
+  const [units, setUnits] = useState([]);
   const [loading, setLoading] = useState(false);
   const [showImportDialog, setShowImportDialog] = useState(false);
   const [pagination, setPagination] = useState({
@@ -55,10 +56,11 @@ export default function GoodsListPage() {
     const loadInitialData = async () => {
       setLoading(true);
       try {
-        const [goodsResponse, categoriesData, brandsData] = await Promise.all([
+        const [goodsResponse, categoriesData, brandsData, unitsData] = await Promise.all([
           getGoodsList(filters),
           getCategoriesList(),
-          getBrandsList()
+          getBrandsList(),
+          getAllUnits()
         ]);
         
         setGoods(goodsResponse.goods || []);
@@ -70,6 +72,7 @@ export default function GoodsListPage() {
         });
         setCategories(categoriesData);
         setBrands(brandsData);
+        setUnits(unitsData);
       } catch (error) {
         const parsedError = parseApiError(error);
         const friendlyMessage = getFriendlyErrorMessage(parsedError);
@@ -289,6 +292,7 @@ export default function GoodsListPage() {
             pagination={pagination}
             categories={categories}
             brands={brands}
+            units={units}
             onRefresh={handleRefresh}
             onImport={handleImport}
             onPageChange={(page) => handleFilterChange('page', page)}

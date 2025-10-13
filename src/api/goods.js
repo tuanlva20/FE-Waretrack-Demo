@@ -222,3 +222,52 @@ export async function getBrandsList(search = '') {
     throw parsedError;
   }
 }
+
+/**
+ * Get all active units for dropdown
+ * @returns {Promise<import('../types/goods').Unit[]>}
+ */
+export async function getAllUnits() {
+  try {
+    const response = await axiosServices.get('/api/units/all');
+    return response.data.data;
+  } catch (error) {
+    const parsedError = parseApiError(error);
+    console.error('Error fetching units:', parsedError);
+    throw parsedError;
+  }
+}
+
+/**
+ * Delete multiple goods
+ * @param {number[]} goodsIds - Array of goods IDs to delete
+ * @returns {Promise<{successfullyDeleted: number[], notFound: number[], totalRequested: number, totalDeleted: number, totalNotFound: number}>}
+ */
+export async function deleteMultipleGoods(goodsIds) {
+  try {
+    const response = await axiosServices.post('/api/goods/delete-multiple', {
+      goodsIds
+    });
+    return response.data.data;
+  } catch (error) {
+    const parsedError = parseApiError(error);
+    console.error('Error deleting multiple goods:', parsedError);
+    throw parsedError;
+  }
+}
+
+/**
+ * Create new unit
+ * @param {import('../types/goods').UnitFormData} data
+ * @returns {Promise<import('../types/goods').Unit>}
+ */
+export async function createUnit(data) {
+  try {
+    const response = await axiosServices.post('/api/units', data);
+    return response.data.data;
+  } catch (error) {
+    const parsedError = parseApiError(error);
+    console.error('Error creating unit:', parsedError);
+    throw parsedError;
+  }
+}

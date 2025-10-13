@@ -21,6 +21,11 @@ export const parseApiError = (error) => {
     return new ErrorCode(error.code, error.errorMessage);
   }
 
+  // Nếu error có cấu trúc với errorCode (từ BE)
+  if (error?.errorCode && error?.errorMessage) {
+    return new ErrorCode(error.errorCode, error.errorMessage);
+  }
+
   // Nếu error có status và message
   if (error?.status && error?.message) {
     return new ErrorCode(error.status, error.message);
@@ -134,11 +139,6 @@ export const getFriendlyErrorMessage = (errorCode) => {
   const code = errorCode.getCode();
   const message = errorCode.getErrorMessage();
 
-  // Nếu đã có thông báo thân thiện từ BE, sử dụng nó
-  if (message && !message.includes('Error') && !message.includes('Exception')) {
-    return message;
-  }
-
   // Tạo thông báo thân thiện dựa trên mã lỗi
   const friendlyMessages = {
     // HTTP Status Codes
@@ -162,6 +162,7 @@ export const getFriendlyErrorMessage = (errorCode) => {
     VAL_003: 'Định dạng email không hợp lệ',
     VAL_004: 'Mật khẩu phải có ít nhất 6 ký tự',
     VAL_005: 'Trường bắt buộc không được để trống',
+    VAL_006: 'Tên hàng hóa đã tồn tại.',
 
     // Resource Errors
     RES_001: 'Không tìm thấy tài nguyên',
@@ -176,7 +177,17 @@ export const getFriendlyErrorMessage = (errorCode) => {
     SYS_005: 'Lỗi cấu hình hệ thống'
   };
 
-  return friendlyMessages[code] || message || 'Đã xảy ra lỗi. Vui lòng thử lại.';
+  // Ưu tiên friendly message từ mapping nếu có
+  if (friendlyMessages[code]) {
+    return friendlyMessages[code];
+  }
+
+  // Nếu đã có thông báo thân thiện từ BE, sử dụng nó
+  if (message && !message.includes('Error') && !message.includes('Exception')) {
+    return message;
+  }
+
+  return message || 'Đã xảy ra lỗi. Vui lòng thử lại.';
 };
 
 /**

@@ -53,7 +53,7 @@ export const goodsBasicInfoSchema = yup.object({
       if (value === null || value === undefined || value === '') return false;
       const numValue = Number(value);
       if (isNaN(numValue)) return false;
-      if (numValue < 0) return this.createError({ message: 'Giá vốn phải lớn hơn hoặc bằng 0' });
+      if (numValue <= 0) return this.createError({ message: 'Giá vốn phải lớn hơn 0' });
       if (numValue > 999999999) return this.createError({ message: 'Giá vốn không được quá 999,999,999' });
       return true;
     }),
@@ -89,7 +89,13 @@ export const goodsBasicInfoSchema = yup.object({
 
   weight: yup.number().nullable().min(0, 'Trọng lượng phải lớn hơn hoặc bằng 0').max(999999, 'Trọng lượng không được quá 999,999'),
 
-  unit: yup.string().nullable().default('Cái')
+  unitId: yup
+    .mixed()
+    .required('Đơn vị tính là bắt buộc')
+    .test('is-valid-unit', 'Vui lòng chọn đơn vị tính', function (value) {
+      if (value === null || value === undefined || value === '') return false;
+      return !isNaN(Number(value)) && Number(value) > 0;
+    })
 });
 
 // Details tab validation schema
@@ -181,7 +187,7 @@ export const goodsImportRowSchema = yup.object({
       if (value === null || value === undefined || value === '') return false;
       const numValue = Number(value);
       if (isNaN(numValue)) return false;
-      if (numValue < 0) return this.createError({ message: 'Giá vốn phải lớn hơn hoặc bằng 0' });
+      if (numValue <= 0) return this.createError({ message: 'Giá vốn phải lớn hơn 0' });
       return true;
     }),
 
@@ -200,7 +206,13 @@ export const goodsImportRowSchema = yup.object({
 
   weight: yup.number().nullable().min(0, 'Trọng lượng phải lớn hơn hoặc bằng 0').max(999999, 'Trọng lượng không được quá 999,999'),
 
-  unit: yup.string().nullable().default('Cái'),
+  unitId: yup
+    .mixed()
+    .required('Đơn vị tính là bắt buộc')
+    .test('is-valid-unit', 'Vui lòng chọn đơn vị tính', function (value) {
+      if (value === null || value === undefined || value === '') return false;
+      return !isNaN(Number(value)) && Number(value) > 0;
+    }),
 
   description: yup.string().nullable().max(1000, 'Mô tả không được quá 1000 ký tự')
 });
@@ -216,7 +228,7 @@ export const defaultGoodsFormValues = {
   salePrice: 0,
   stock: null,
   weight: null,
-  unit: 'Cái',
+  unitId: null,
   description: '',
   images: [],
   isActive: true

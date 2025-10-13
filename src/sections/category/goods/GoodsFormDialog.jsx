@@ -2,18 +2,14 @@ import PropTypes from 'prop-types';
 import { useEffect, useState } from 'react';
 
 // material-ui
-import Accordion from '@mui/material/Accordion';
-import AccordionDetails from '@mui/material/AccordionDetails';
-import AccordionSummary from '@mui/material/AccordionSummary';
+import Autocomplete from '@mui/material/Autocomplete';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
-import FormControl from '@mui/material/FormControl';
 import FormControlLabel from '@mui/material/FormControlLabel';
-import FormHelperText from '@mui/material/FormHelperText';
 import Grid from '@mui/material/Grid';
 import IconButton from '@mui/material/IconButton';
 import InputAdornment from '@mui/material/InputAdornment';
@@ -34,16 +30,17 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import { Controller, useForm } from 'react-hook-form';
 
 // project-imports
-import { createGoods, getBrandsList, getCategoriesList, updateGoods, uploadGoodsImage } from 'api/goods';
+import { createGoods, getAllUnits, getBrandsList, getCategoriesList, updateGoods, uploadGoodsImage } from 'api/goods';
 import { openSnackbar } from 'api/snackbar';
 import { getFriendlyErrorMessage, parseApiError } from 'utils/errorHandler';
 import BrandFormDialog from './BrandFormDialog';
 import CategoryFormDialog from './CategoryFormDialog';
 import { defaultGoodsFormValues, goodsFormSchema } from './GoodsFormSchema';
 import GoodsImportDialog from './GoodsImportDialog';
+import UnitFormDialog from './UnitFormDialog';
 
 // assets
-import { Add, ArrowDown2, CloseCircle, DocumentUpload, InfoCircle, Save2 } from 'iconsax-reactjs';
+import { Add, CloseCircle, DocumentUpload, InfoCircle, Save2 } from 'iconsax-reactjs';
 
 // ==============================|| GOODS - FORM DIALOG ||============================== //
 
@@ -67,15 +64,17 @@ TabPanel.propTypes = {
   value: PropTypes.number.isRequired
 };
 
-export default function GoodsFormDialog({ open, onClose, editData = null, categories = [], brands = [] }) {
+export default function GoodsFormDialog({ open, onClose, editData = null, categories = [], brands = [], units = [] }) {
   const theme = useTheme();
   const [tabValue, setTabValue] = useState(0);
   const [localCategories, setLocalCategories] = useState([]);
   const [localBrands, setLocalBrands] = useState([]);
+  const [localUnits, setLocalUnits] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showImportDialog, setShowImportDialog] = useState(false);
   const [showCategoryDialog, setShowCategoryDialog] = useState(false);
   const [showBrandDialog, setShowBrandDialog] = useState(false);
+  const [showUnitDialog, setShowUnitDialog] = useState(false);
   const [productImages, setProductImages] = useState([]);
 
   const isEdit = Boolean(editData);
@@ -96,29 +95,32 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
   });
 
 
-  // Use categories and brands from props, fallback to API if not provided
+  // Use categories, brands, and units from props, fallback to API if not provided
   useEffect(() => {
-    if (categories.length > 0 && brands.length > 0) {
+    if (categories.length > 0 && brands.length > 0 && units.length > 0) {
       // Use data from props (already loaded in parent)
       setLocalCategories(categories);
       setLocalBrands(brands);
+      setLocalUnits(units);
     } else if (open) {
       // Fallback: load data if not provided from parent
       const loadData = async () => {
         try {
-          const [categoriesData, brandsData] = await Promise.all([
+          const [categoriesData, brandsData, unitsData] = await Promise.all([
             getCategoriesList(),
-            getBrandsList()
+            getBrandsList(),
+            getAllUnits()
           ]);
           setLocalCategories(categoriesData);
           setLocalBrands(brandsData);
+          setLocalUnits(unitsData);
         } catch (error) {
-          console.error('Error loading categories/brands:', error);
+          console.error('Error loading categories/brands/units:', error);
         }
       };
       loadData();
     }
-  }, [open, categories, brands]);
+  }, [open, categories, brands, units]);
 
   // Reset form when dialog opens/closes or edit data changes
   useEffect(() => {
@@ -168,6 +170,7 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
     
     setShowCategoryDialog(false);
     setShowBrandDialog(false);
+    setShowUnitDialog(false);
     onClose();
   };
 
@@ -282,8 +285,18 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
       if (onClose) onClose(true);
       
     } catch (error) {
+      // Debug logging để kiểm tra cấu trúc error
+      console.log('🔍 Raw error object:', error);
+      console.log('🔍 Error response:', error?.response);
+      console.log('🔍 Error response data:', error?.response?.data);
+      
       const parsedError = parseApiError(error);
+      console.log('🔍 Parsed error:', parsedError);
+      console.log('🔍 Parsed error code:', parsedError.getCode());
+      console.log('🔍 Parsed error message:', parsedError.getErrorMessage());
+      
       const friendlyMessage = getFriendlyErrorMessage(parsedError);
+      console.log('🔍 Friendly message:', friendlyMessage);
       
       openSnackbar({
         open: true,
@@ -314,6 +327,11 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
   const handleBrandSuccess = (newBrand) => {
     setLocalBrands(prev => [...prev, newBrand]);
     setShowBrandDialog(false);
+  };
+
+  const handleUnitSuccess = (newUnit) => {
+    setLocalUnits(prev => [...prev, newUnit]);
+    setShowUnitDialog(false);
   };
 
   return (
@@ -363,6 +381,7 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
                             <TextField
                               {...field}
                               fullWidth
+                              size="small"
                               placeholder="Mã hàng tự động"
                               error={!!errors.code}
                               helperText={errors.code?.message}
@@ -370,6 +389,11 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
                               onChange={(e) => {
                                 const value = e.target.value.toUpperCase();
                                 field.onChange(value || null);
+                              }}
+                              sx={{
+                                '& .MuiOutlinedInput-root': {
+                                  height: '40px'
+                                }
                               }}
                             />
                           )}
@@ -388,9 +412,16 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
                             <TextField
                               {...field}
                               fullWidth
+                              size="small"
                               error={!!errors.name}
                               helperText={errors.name?.message}
+                              sx={{
+                                '& .MuiOutlinedInput-root': {
+                                  height: '40px'
+                                }
+                              }}
                               value={field.value || ''}
+                              placeholder='Nhập tên hàng'
                               onChange={(e) => {
                                 field.onChange(e.target.value);
                               }}
@@ -408,41 +439,48 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
                           name="categoryId"
                           control={control}
                           render={({ field }) => (
-                            <FormControl fullWidth error={!!errors.categoryId}>
-                              <Select
-                                {...field}
-                                displayEmpty
-                                value={field.value || ''}
-                                onChange={(e) => {
-                                  const value = e.target.value;
-                                  field.onChange(value === '' ? null : Number(value));
-                                }}
-                                renderValue={(value) => value ? localCategories.find(c => c.id === value)?.name : "---Chọn nhóm hàng---"}
-                                endAdornment={
-                                  <InputAdornment position="end" sx={{ gap: 1 }}>
-                                    <IconButton 
-                                      size="small"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        setShowCategoryDialog(true);
-                                      }}
-                                      sx={{ mr: 0.5 }}
-                                    >
-                                      <Add size={16} />
-                                    </IconButton>
-                                  </InputAdornment>
+                            <Autocomplete
+                              size="small"
+                              options={localCategories}
+                              getOptionLabel={(option) => option.name || ''}
+                              value={localCategories.find(c => c.id === field.value) || null}
+                              onChange={(event, newValue) => {
+                                field.onChange(newValue ? newValue.id : null);
+                              }}
+                              isOptionEqualToValue={(option, value) => option.id === value?.id}
+                              sx={{
+                                '& .MuiOutlinedInput-root': {
+                                  height: '40px'
                                 }
-                              >
-                                {localCategories.map((category) => (
-                                  <MenuItem key={category.id} value={category.id}>
-                                    {category.name}
-                                  </MenuItem>
-                                ))}
-                              </Select>
-                              {errors.categoryId && (
-                                <FormHelperText>{errors.categoryId.message}</FormHelperText>
+                              }}
+                              renderInput={(params) => (
+                                <TextField
+                                  {...params}
+                                  size="small"
+                                  placeholder="Chọn nhóm hàng"
+                                  error={!!errors.categoryId}
+                                  helperText={errors.categoryId?.message}
+                                  InputProps={{
+                                    ...params.InputProps,
+                                    endAdornment: (
+                                      <>
+                                        <IconButton 
+                                          size="small"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            setShowCategoryDialog(true);
+                                          }}
+                                          sx={{ mr: 0.5 }}
+                                        >
+                                          <Add size={16} />
+                                        </IconButton>
+                                        {params.InputProps.endAdornment}
+                                      </>
+                                    )
+                                  }}
+                                />
                               )}
-                            </FormControl>
+                            />
                           )}
                         />
                       </Box>
@@ -456,41 +494,103 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
                           name="brandId"
                           control={control}
                           render={({ field }) => (
-                            <FormControl fullWidth error={!!errors.brandId}>
-                              <Select
-                                {...field}
-                                displayEmpty
-                                value={field.value || ''}
-                                onChange={(e) => {
-                                  const value = e.target.value;
-                                  field.onChange(value === '' ? null : Number(value));
-                                }}
-                                renderValue={(value) => value ? localBrands.find(b => b.id === value)?.name : "---Chọn thương hiệu---"}
-                                endAdornment={
-                                  <InputAdornment position="end" sx={{ gap: 1 }}>
-                                    <IconButton 
-                                      size="small"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        setShowBrandDialog(true);
-                                      }}
-                                      sx={{ mr: 0.5 }}
-                                    >
-                                      <Add size={16} />
-                                    </IconButton>
-                                  </InputAdornment>
+                            <Autocomplete
+                              size="small"
+                              options={localBrands}
+                              getOptionLabel={(option) => option.name || ''}
+                              value={localBrands.find(b => b.id === field.value) || null}
+                              onChange={(event, newValue) => {
+                                field.onChange(newValue ? newValue.id : null);
+                              }}
+                              isOptionEqualToValue={(option, value) => option.id === value?.id}
+                              sx={{
+                                '& .MuiOutlinedInput-root': {
+                                  height: '40px'
                                 }
-                              >
-                                {localBrands.map((brand) => (
-                                  <MenuItem key={brand.id} value={brand.id}>
-                                    {brand.name}
-                                  </MenuItem>
-                                ))}
-                              </Select>
-                              {errors.brandId && (
-                                <FormHelperText>{errors.brandId.message}</FormHelperText>
+                              }}
+                              renderInput={(params) => (
+                                <TextField
+                                  {...params}
+                                  size="small"
+                                  placeholder="Chọn thương hiệu"
+                                  error={!!errors.brandId}
+                                  helperText={errors.brandId?.message}
+                                  InputProps={{
+                                    ...params.InputProps,
+                                    endAdornment: (
+                                      <>
+                                        <IconButton 
+                                          size="small"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            setShowBrandDialog(true);
+                                          }}
+                                          sx={{ mr: 0.5 }}
+                                        >
+                                          <Add size={16} />
+                                        </IconButton>
+                                        {params.InputProps.endAdornment}
+                                      </>
+                                    )
+                                  }}
+                                />
                               )}
-                            </FormControl>
+                            />
+                          )}
+                        />
+                      </Box>
+
+                      {/* Đơn vị tính */}
+                      <Box>
+                        <Typography variant="body2" fontWeight={500} sx={{ mb: 1 }}>
+                          Đơn vị tính <span style={{ color: 'red' }}>*</span>
+                        </Typography>
+                        <Controller
+                          name="unitId"
+                          control={control}
+                          render={({ field }) => (
+                            <Autocomplete
+                              size="small"
+                              options={localUnits}
+                              getOptionLabel={(option) => option.name || ''}
+                              value={localUnits.find(u => u.id === field.value) || null}
+                              onChange={(event, newValue) => {
+                                field.onChange(newValue ? newValue.id : null);
+                              }}
+                              isOptionEqualToValue={(option, value) => option.id === value?.id}
+                              sx={{
+                                '& .MuiOutlinedInput-root': {
+                                  height: '40px'
+                                }
+                              }}
+                              renderInput={(params) => (
+                                <TextField
+                                  {...params}
+                                  size="small"
+                                  placeholder="Chọn đơn vị tính"
+                                  error={!!errors.unitId}
+                                  helperText={errors.unitId?.message}
+                                  InputProps={{
+                                    ...params.InputProps,
+                                    endAdornment: (
+                                      <>
+                                        <IconButton 
+                                          size="small"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            setShowUnitDialog(true);
+                                          }}
+                                          sx={{ mr: 0.5 }}
+                                        >
+                                          <Add size={16} />
+                                        </IconButton>
+                                        {params.InputProps.endAdornment}
+                                      </>
+                                    )
+                                  }}
+                                />
+                              )}
+                            />
                           )}
                         />
                       </Box>
@@ -512,23 +612,33 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
                             <TextField
                               {...field}
                               fullWidth
-                              placeholder="Nhập giá vốn"
+                              size="small"
+                              placeholder="0"
                               error={!!errors.costPrice}
                               helperText={errors.costPrice?.message}
-                              value={field.value ? field.value.toLocaleString('vi-VN') : ''}
+                              sx={{
+                                '& .MuiOutlinedInput-root': {
+                                  height: '40px'
+                                }
+                              }}
+                              value={field.value !== null && field.value !== undefined ? field.value.toLocaleString('vi-VN') : ''}
                               onChange={(e) => {
                                 const value = e.target.value.replace(/[^\d]/g, '');
-                                const numericValue = value ? parseInt(value) : null;
-                                field.onChange(numericValue);
+                                if (value === '') {
+                                  field.onChange(null);
+                                } else {
+                                  const numericValue = parseInt(value);
+                                  field.onChange(isNaN(numericValue) ? null : numericValue);
+                                }
                               }}
                               onFocus={(e) => {
                                 if (field.value === 0 || field.value === null) {
-                                  field.onChange('');
+                                  // Không thay đổi giá trị, chỉ select text
                                   setTimeout(() => e.target.select(), 0);
                                 }
                               }}
                               onBlur={(e) => {
-                                if (e.target.value === '' || e.target.value === '0') {
+                                if (e.target.value === '') {
                                   field.onChange(null);
                                 }
                               }}
@@ -556,18 +666,28 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
                             <TextField
                               {...field}
                               fullWidth
+                              size="small"
                               placeholder="0"
                               error={!!errors.salePrice}
                               helperText={errors.salePrice?.message}
-                              value={field.value ? field.value.toLocaleString('vi-VN') : ''}
+                              sx={{
+                                '& .MuiOutlinedInput-root': {
+                                  height: '40px'
+                                }
+                              }}
+                              value={field.value !== null && field.value !== undefined ? field.value.toLocaleString('vi-VN') : ''}
                               onChange={(e) => {
                                 const value = e.target.value.replace(/[^\d]/g, '');
-                                const numericValue = value ? parseInt(value) : 0;
-                                field.onChange(numericValue);
+                                if (value === '' || value === '0') {
+                                  field.onChange(0);
+                                } else {
+                                  const numericValue = parseInt(value);
+                                  field.onChange(isNaN(numericValue) ? 0 : numericValue);
+                                }
                               }}
                               onFocus={(e) => {
                                 if (field.value === 0) {
-                                  field.onChange('');
+                                  // Không thay đổi giá trị, chỉ select text
                                   setTimeout(() => e.target.select(), 0);
                                 }
                               }}
@@ -600,19 +720,30 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
                             <TextField
                               {...field}
                               fullWidth
+                              size="small"
                               type="number"
                               placeholder="Nhập số lượng tồn kho"
                               inputProps={{ min: 0 }}
                               error={!!errors.stock}
                               helperText={errors.stock?.message}
+                              sx={{
+                                '& .MuiOutlinedInput-root': {
+                                  height: '40px'
+                                }
+                              }}
                               value={field.value || ''}
                               onChange={(e) => {
                                 const value = e.target.value;
-                                field.onChange(value ? parseInt(value) : null);
+                                if (value === '' || value === '0') {
+                                  field.onChange(null);
+                                } else {
+                                  const numValue = parseInt(value);
+                                  field.onChange(isNaN(numValue) ? null : numValue);
+                                }
                               }}
                               onFocus={(e) => {
                                 if (field.value === 0 || field.value === null) {
-                                  field.onChange('');
+                                  // Không thay đổi giá trị, chỉ select text
                                   setTimeout(() => e.target.select(), 0);
                                 }
                               }}
@@ -638,19 +769,30 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
                             <TextField
                               {...field}
                               fullWidth
+                              size="small"
                               type="number"
                               placeholder="Nhập trọng lượng"
                               inputProps={{ min: 0 }}
                               error={!!errors.weight}
                               helperText={errors.weight?.message}
+                              sx={{
+                                '& .MuiOutlinedInput-root': {
+                                  height: '40px'
+                                }
+                              }}
                               value={field.value || ''}
                               onChange={(e) => {
                                 const value = e.target.value;
-                                field.onChange(value ? parseFloat(value) : null);
+                                if (value === '' || value === '0') {
+                                  field.onChange(null);
+                                } else {
+                                  const numValue = parseFloat(value);
+                                  field.onChange(isNaN(numValue) ? null : numValue);
+                                }
                               }}
                               onFocus={(e) => {
                                 if (field.value === 0 || field.value === null) {
-                                  field.onChange('');
+                                  // Không thay đổi giá trị, chỉ select text
                                   setTimeout(() => e.target.select(), 0);
                                 }
                               }}
@@ -678,55 +820,8 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
                         />
                       </Box>
 
-                      {/* Đơn vị tính */}
-                      <Box>
-                        <Typography variant="body2" fontWeight={500} sx={{ mb: 1 }}>
-                          Đơn vị tính
-                        </Typography>
-                        <Controller
-                          name="unit"
-                          control={control}
-                          render={({ field }) => (
-                            <TextField
-                              {...field}
-                              fullWidth
-                              placeholder="Cái"
-                              error={!!errors.unit}
-                              helperText={errors.unit?.message}
-                            />
-                          )}
-                        />
-                      </Box>
-                    </Stack>
-                  </Grid>
-
-                  {/* Full Width Fields */}
-                  <Grid size={12}>
-                    <Stack spacing={2.5}>
-                      {/* Mô tả chi tiết */}
-                      <Box>
-                        <Typography variant="body2" fontWeight={500} sx={{ mb: 1 }}>
-                          Mô tả chi tiết
-                        </Typography>
-                        <Controller
-                          name="description"
-                          control={control}
-                          render={({ field }) => (
-                            <TextField
-                              {...field}
-                              fullWidth
-                              multiline
-                              rows={3}
-                              placeholder="Nhập mô tả chi tiết về sản phẩm..."
-                              error={!!errors.description}
-                              helperText={errors.description?.message}
-                            />
-                          )}
-                        />
-                      </Box>
-
                       {/* Trạng thái hoạt động */}
-                      <Box>
+                      <Box sx={{ py: 2 }}>
                         <FormControlLabel
                           control={
                             <Controller
@@ -755,6 +850,39 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
                         <Typography variant="caption" color="textSecondary" sx={{ ml: 4, mt: 0.5, display: 'block' }}>
                           {watch('isActive') ? 'Hàng hóa đang hoạt động' : 'Hàng hóa đã ngưng hoạt động'}
                         </Typography>
+                      </Box>
+                    </Stack>
+                  </Grid>
+
+                  {/* Full Width Fields */}
+                  <Grid size={12}>
+                    <Stack spacing={2.5}>
+                      {/* Mô tả chi tiết */}
+                      <Box>
+                        <Typography variant="body2" fontWeight={500} sx={{ mb: 1 }}>
+                          Mô tả chi tiết
+                        </Typography>
+                        <Controller
+                          name="description"
+                          control={control}
+                          render={({ field }) => (
+                            <TextField
+                              {...field}
+                              fullWidth
+                              size="small"
+                              multiline
+                              rows={3}
+                              placeholder="Nhập mô tả chi tiết về sản phẩm..."
+                              error={!!errors.description}
+                              helperText={errors.description?.message}
+                              sx={{
+                                '& .MuiOutlinedInput-root': {
+                                  minHeight: '80px'
+                                }
+                              }}
+                            />
+                          )}
+                        />
                       </Box>
                     </Stack>
                   </Grid>
@@ -838,38 +966,6 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
                     ))}
                   </Grid>
                 </Box>
-
-                {/* Collapsible Sections */}
-                <Box sx={{ mt: 4 }}>
-                  {/* Thuộc tính */}
-                  <Accordion>
-                    <AccordionSummary expandIcon={<ArrowDown2 size={16} />}>
-                      <Typography variant="body2" fontWeight={500}>
-                        Thuộc tính
-                      </Typography>
-                    </AccordionSummary>
-                    <AccordionDetails>
-                      <Typography variant="body2" color="textSecondary">
-                        Nội dung thuộc tính sẽ được thêm vào đây
-                      </Typography>
-                    </AccordionDetails>
-                  </Accordion>
-
-                  {/* Đơn vị tính */}
-                  <Accordion>
-                    <AccordionSummary expandIcon={<ArrowDown2 size={16} />}>
-                      <Typography variant="body2" fontWeight={500}>
-                        Đơn vị tính
-                      </Typography>
-                    </AccordionSummary>
-                    <AccordionDetails>
-                      <Typography variant="body2" color="textSecondary">
-                        Nội dung đơn vị tính sẽ được thêm vào đây
-                      </Typography>
-                    </AccordionDetails>
-                  </Accordion>
-                </Box>
-
               </Box>
             </TabPanel>
 
@@ -947,6 +1043,13 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
         onClose={() => setShowBrandDialog(false)}
         onSuccess={handleBrandSuccess}
       />
+
+      {/* Unit Dialog */}
+      <UnitFormDialog
+        open={showUnitDialog}
+        onClose={() => setShowUnitDialog(false)}
+        onSuccess={handleUnitSuccess}
+      />
     </>
   );
 }
@@ -956,5 +1059,6 @@ GoodsFormDialog.propTypes = {
   onClose: PropTypes.func.isRequired,
   editData: PropTypes.object,
   categories: PropTypes.array,
-  brands: PropTypes.array
+  brands: PropTypes.array,
+  units: PropTypes.array
 };

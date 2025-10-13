@@ -8,6 +8,10 @@ import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import Divider from '@mui/material/Divider';
 import IconButton from '@mui/material/IconButton';
+import ListItemIcon from '@mui/material/ListItemIcon';
+import ListItemText from '@mui/material/ListItemText';
+import Menu from '@mui/material/Menu';
+import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import { alpha, useTheme } from '@mui/material/styles';
 import Table from '@mui/material/Table';
@@ -36,15 +40,15 @@ import MainCard from 'components/MainCard';
 import {
   HeaderSort,
   IndeterminateCheckbox,
-  RowSelection,
   TablePagination
 } from 'components/third-party/react-table';
 import { getFirstGoodsImageUrl } from 'utils/getGoodsImageUrl';
+import AlertBulkDelete from './AlertBulkDelete';
 import AlertGoodsDelete from './AlertGoodsDelete';
 import GoodsFormDialog from './GoodsFormDialog';
 
 // assets
-import { Add, DocumentUpload, Edit, Refresh, Trash } from 'iconsax-reactjs';
+import { Add, ArrowDown2, DocumentUpload, Edit, Refresh, Trash } from 'iconsax-reactjs';
 
 const fuzzyFilter = (row, columnId, value, addMeta) => {
   // rank the item
@@ -59,7 +63,7 @@ const fuzzyFilter = (row, columnId, value, addMeta) => {
 
 // ==============================|| GOODS - TABLE ||============================== //
 
-export default function GoodsTable({ data, pagination, categories, brands, onRefresh, onImport, onPageChange, onPageSizeChange }) {
+export default function GoodsTable({ data, pagination, categories, brands, units, onRefresh, onImport, onPageChange, onPageSizeChange }) {
   const theme = useTheme();
   const [sorting, setSorting] = useState([{ id: 'name', desc: false }]);
   const [rowSelection, setRowSelection] = useState({});
@@ -68,8 +72,12 @@ export default function GoodsTable({ data, pagination, categories, brands, onRef
   // Dialog states
   const [showFormDialog, setShowFormDialog] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [showBulkDeleteDialog, setShowBulkDeleteDialog] = useState(false);
   const [editData, setEditData] = useState(null);
   const [deleteData, setDeleteData] = useState(null);
+  
+  // Menu states
+  const [actionsMenuAnchor, setActionsMenuAnchor] = useState(null);
 
   const columns = useMemo(() => {
     return [
@@ -161,12 +169,9 @@ export default function GoodsTable({ data, pagination, categories, brands, onRef
         header: 'Nhóm hàng',
         accessorKey: 'categoryName',
         cell: ({ getValue }) => (
-          <Chip 
-            label={getValue()} 
-            size="small" 
-            color="primary" 
-            variant="outlined"
-          />
+          <Typography variant="body2">
+            {getValue() || '-'}
+          </Typography>
         )
       },
       {
@@ -206,9 +211,9 @@ export default function GoodsTable({ data, pagination, categories, brands, onRef
               value={getValue()}
               displayType="text"
               thousandSeparator=","
-              style={{ fontWeight: 600, color: theme.palette.success.main }}
+              style={{ fontWeight: 600, color: theme.palette.primary.main }}
             />
-            <Typography variant="body2" sx={{ fontWeight: 600, color: theme.palette.success.main }}>
+            <Typography variant="body2" sx={{ fontWeight: 600, color: theme.palette.primary.main }}>
               ₫
             </Typography>
           </Box>
@@ -232,12 +237,12 @@ export default function GoodsTable({ data, pagination, categories, brands, onRef
         }
       },
       {
-        header: 'Đơn vị',
-        accessorKey: 'unit',
+        header: 'Đơn vị tính',
+        accessorKey: 'unitName',
         meta: { align: 'center' },
         cell: ({ getValue }) => (
           <Typography variant="body2">
-            {getValue()}
+            {getValue() || '-'}
           </Typography>
         )
       },
@@ -342,6 +347,32 @@ export default function GoodsTable({ data, pagination, categories, brands, onRef
     }
   };
 
+  const handleBulkDeleteClose = (shouldRefresh) => {
+    setShowBulkDeleteDialog(false);
+    setRowSelection({}); // Clear selection
+    if (shouldRefresh && onRefresh) {
+      onRefresh();
+    }
+  };
+
+  const handleActionsMenuOpen = (event) => {
+    setActionsMenuAnchor(event.currentTarget);
+  };
+
+  const handleActionsMenuClose = () => {
+    setActionsMenuAnchor(null);
+  };
+
+  const handleBulkDelete = () => {
+    setActionsMenuAnchor(null); // Close menu
+    setShowBulkDeleteDialog(true);
+  };
+
+  // Get selected rows data
+  const selectedRows = table.getFilteredSelectedRowModel().rows;
+  const selectedIds = selectedRows.map(row => row.original.id);
+  const selectedCount = selectedIds.length;
+
   return (
     <>
       <MainCard content={false}>
@@ -350,11 +381,79 @@ export default function GoodsTable({ data, pagination, categories, brands, onRef
           direction={{ xs: 'column', sm: 'row' }} 
           sx={{ gap: 2, alignItems: 'center', justifyContent: 'space-between', p: 3 }}
         >
-          <Typography variant="body2" color="textSecondary">
-            Hiển thị {data.length} / {pagination?.total || 0} hàng hóa
-          </Typography>
+          <Stack direction="row" sx={{ gap: 2, alignItems: 'center' }}>
+            <Typography variant="body2" color="textSecondary">
+              Hiển thị {data.length} / {pagination?.total || 0} hàng hóa
+            </Typography>
+            
+            {/* Row Selection Info - Improved position */}
+            {selectedCount > 0 && (
+              <Box
+                sx={{
+                  px: 2,
+                  py: 0.5,
+                  borderRadius: 1,
+                  bgcolor: 'primary.lighter',
+                  border: 1,
+                  borderColor: 'primary.200'
+                }}
+              >
+                <Typography variant="body2" color="primary.main" sx={{ fontWeight: 500 }}>
+                  {selectedCount} hàng được chọn
+                </Typography>
+              </Box>
+            )}
+          </Stack>
 
           <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 1, alignItems: 'center' }}>
+            {/* Bulk Actions Button */}
+            {selectedCount > 0 && (
+              <Button
+                variant="outlined"
+                color="primary"
+                endIcon={<ArrowDown2 size={16} />}
+                onClick={handleActionsMenuOpen}
+                sx={{ mr: 1 }}
+              >
+                Hành động ({selectedCount})
+              </Button>
+            )}
+            
+            {/* Actions Menu */}
+            <Menu
+              anchorEl={actionsMenuAnchor}
+              open={Boolean(actionsMenuAnchor)}
+              onClose={handleActionsMenuClose}
+              anchorOrigin={{
+                vertical: 'bottom',
+                horizontal: 'left',
+              }}
+              transformOrigin={{
+                vertical: 'top',
+                horizontal: 'left',
+              }}
+              slotProps={{
+                paper: {
+                  sx: {
+                    mt: 1,
+                    minWidth: 200,
+                    '& .MuiMenuItem-root': {
+                      px: 2,
+                      py: 1,
+                    },
+                  },
+                },
+              }}
+            >
+              <MenuItem onClick={handleBulkDelete} sx={{ color: 'error.main' }}>
+                <ListItemIcon>
+                  <Trash size={18} color="currentColor" />
+                </ListItemIcon>
+                <ListItemText primary="Xóa hàng loạt" />
+              </MenuItem>
+              {/* Có thể thêm các hành động khác ở đây trong tương lai */}
+            </Menu>
+            
             <Button
               variant="contained"
               startIcon={<Add />}
@@ -379,9 +478,6 @@ export default function GoodsTable({ data, pagination, categories, brands, onRef
             </Button>
           </Stack>
         </Stack>
-
-        {/* Row Selection Info */}
-        <RowSelection selected={Object.keys(rowSelection).length} />
 
         {/* Table */}
         <TableContainer>
@@ -463,6 +559,7 @@ export default function GoodsTable({ data, pagination, categories, brands, onRef
         editData={editData}
         categories={categories}
         brands={brands}
+        units={units}
       />
 
       {/* Delete Confirmation Dialog */}
@@ -474,6 +571,14 @@ export default function GoodsTable({ data, pagination, categories, brands, onRef
           handleClose={handleDeleteClose}
         />
       )}
+
+      {/* Bulk Delete Confirmation Dialog */}
+      <AlertBulkDelete
+        selectedIds={selectedIds}
+        selectedCount={selectedCount}
+        open={showBulkDeleteDialog}
+        handleClose={handleBulkDeleteClose}
+      />
     </>
   );
 }
@@ -483,6 +588,7 @@ GoodsTable.propTypes = {
   pagination: PropTypes.object,
   categories: PropTypes.array,
   brands: PropTypes.array,
+  units: PropTypes.array,
   onRefresh: PropTypes.func,
   onImport: PropTypes.func,
   onPageChange: PropTypes.func,
