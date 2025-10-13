@@ -92,7 +92,7 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
   } = useForm({
     resolver: yupResolver(goodsFormSchema),
     defaultValues: defaultGoodsFormValues,
-    mode: 'onBlur' // Validate on blur to avoid issues with onChange
+    mode: 'onChange' // Validate on change for better UX
   });
 
 
@@ -512,24 +512,24 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
                             <TextField
                               {...field}
                               fullWidth
-                              placeholder="0"
+                              placeholder="Nhập giá vốn"
                               error={!!errors.costPrice}
                               helperText={errors.costPrice?.message}
                               value={field.value ? field.value.toLocaleString('vi-VN') : ''}
                               onChange={(e) => {
                                 const value = e.target.value.replace(/[^\d]/g, '');
-                                const numericValue = value ? parseInt(value) : 0;
+                                const numericValue = value ? parseInt(value) : null;
                                 field.onChange(numericValue);
                               }}
                               onFocus={(e) => {
-                                if (field.value === 0) {
+                                if (field.value === 0 || field.value === null) {
                                   field.onChange('');
                                   setTimeout(() => e.target.select(), 0);
                                 }
                               }}
                               onBlur={(e) => {
                                 if (e.target.value === '' || e.target.value === '0') {
-                                  field.onChange(0);
+                                  field.onChange(null);
                                 }
                               }}
                               slotProps={{ 
@@ -601,19 +601,24 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
                               {...field}
                               fullWidth
                               type="number"
+                              placeholder="Nhập số lượng tồn kho"
                               inputProps={{ min: 0 }}
                               error={!!errors.stock}
                               helperText={errors.stock?.message}
-                              onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
+                              value={field.value || ''}
+                              onChange={(e) => {
+                                const value = e.target.value;
+                                field.onChange(value ? parseInt(value) : null);
+                              }}
                               onFocus={(e) => {
-                                if (field.value === 0) {
+                                if (field.value === 0 || field.value === null) {
                                   field.onChange('');
                                   setTimeout(() => e.target.select(), 0);
                                 }
                               }}
                               onBlur={(e) => {
                                 if (e.target.value === '' || e.target.value === '0') {
-                                  field.onChange(0);
+                                  field.onChange(null);
                                 }
                               }}
                             />
@@ -634,18 +639,24 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
                               {...field}
                               fullWidth
                               type="number"
+                              placeholder="Nhập trọng lượng"
                               inputProps={{ min: 0 }}
                               error={!!errors.weight}
                               helperText={errors.weight?.message}
+                              value={field.value || ''}
+                              onChange={(e) => {
+                                const value = e.target.value;
+                                field.onChange(value ? parseFloat(value) : null);
+                              }}
                               onFocus={(e) => {
-                                if (field.value === 0) {
+                                if (field.value === 0 || field.value === null) {
                                   field.onChange('');
                                   setTimeout(() => e.target.select(), 0);
                                 }
                               }}
                               onBlur={(e) => {
                                 if (e.target.value === '' || e.target.value === '0') {
-                                  field.onChange(0);
+                                  field.onChange(null);
                                 }
                               }}
                               InputProps={{
@@ -901,7 +912,7 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
               
               handleSubmit(onSubmit)();
             }}
-            disabled={isSubmitting || tabValue === 1}
+            disabled={isSubmitting || tabValue === 1 || !isValid}
           >
             Lưu
           </Button>

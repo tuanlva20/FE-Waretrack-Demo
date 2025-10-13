@@ -14,7 +14,8 @@ import widget from './widget';
 // ==============================|| MENU ITEMS ||============================== //
 
 const menuItems = {
-  items: [widget, category, transaction, partner, adminPanel, applications, formsTables, chartsMap, samplePage, pages, support]
+  // items: [widget, category, transaction, partner, adminPanel, applications, formsTables, chartsMap, samplePage, pages, support]
+  items: [category, transaction, partner]
 };
 
 export default menuItems;

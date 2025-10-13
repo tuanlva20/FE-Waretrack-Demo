@@ -82,7 +82,7 @@ export const goodsBasicInfoSchema = yup.object({
 
   stock: yup
     .number()
-    .required('Tồn kho là bắt buộc')
+    .nullable()
     .min(0, 'Tồn kho phải lớn hơn hoặc bằng 0')
     .max(999999, 'Tồn kho không được quá 999,999')
     .integer('Tồn kho phải là số nguyên'),
@@ -196,7 +196,7 @@ export const goodsImportRowSchema = yup.object({
       return true;
     }),
 
-  stock: yup.number().required('Tồn kho là bắt buộc').min(0, 'Tồn kho phải lớn hơn hoặc bằng 0').integer('Tồn kho phải là số nguyên'),
+  stock: yup.number().nullable().min(0, 'Tồn kho phải lớn hơn hoặc bằng 0').integer('Tồn kho phải là số nguyên'),
 
   weight: yup.number().nullable().min(0, 'Trọng lượng phải lớn hơn hoặc bằng 0').max(999999, 'Trọng lượng không được quá 999,999'),
 
@@ -212,10 +212,10 @@ export const defaultGoodsFormValues = {
   name: '',
   categoryId: null, // null thay vì empty string
   brandId: null, // null để không bắt buộc
-  costPrice: 0,
+  costPrice: null,
   salePrice: 0,
-  stock: 0,
-  weight: 0,
+  stock: null,
+  weight: null,
   unit: 'Cái',
   description: '',
   images: [],
