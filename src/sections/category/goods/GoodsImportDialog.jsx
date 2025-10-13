@@ -34,7 +34,7 @@ import { getFriendlyErrorMessage, parseApiError } from 'utils/errorHandler';
 import { goodsImportRowSchema } from './GoodsFormSchema';
 
 // assets
-import { CloseCircle, DocumentDownload, DocumentUpload } from 'iconsax-reactjs';
+import { CloseCircle, CloseSquare, DocumentDownload, DocumentUpload } from 'iconsax-reactjs';
 
 // ==============================|| GOODS - IMPORT DIALOG ||============================== //
 
@@ -75,6 +75,26 @@ export default function GoodsImportDialog({ open, onClose }) {
     maxFiles: 1
   });
 
+  // Parse Vietnamese number format (1.000,5 -> 1000.5)
+  const parseVietnameseNumber = (value) => {
+    if (!value || value === '') return 0;
+    
+    // Convert to string and clean up
+    let str = String(value).trim();
+    
+    // If it's already a valid number, return it
+    if (!isNaN(str) && !isNaN(parseFloat(str))) {
+      return parseFloat(str);
+    }
+    
+    // Handle Vietnamese format: 1.000,5 -> 1000.5
+    // Remove dots (thousands separator) and replace comma with dot (decimal separator)
+    str = str.replace(/\./g, '').replace(',', '.');
+    
+    const parsed = parseFloat(str);
+    return isNaN(parsed) ? 0 : parsed;
+  };
+
   // Parse Excel/CSV file
   const parseExcelFile = (file) => {
     const reader = new FileReader();
@@ -86,19 +106,18 @@ export default function GoodsImportDialog({ open, onClose }) {
         const worksheet = workbook.Sheets[sheetName];
         const jsonData = XLSX.utils.sheet_to_json(worksheet);
 
-        // Map Excel columns to our data structure
+        // Map Excel columns to our data structure (new format)
         const mappedData = jsonData.map((row, index) => ({
           rowIndex: index + 2, // +2 because Excel starts from 1 and we have header
           code: row['Mã hàng'] || '',
-          barcode: row['Mã vạch'] || '',
           name: row['Tên hàng'] || '',
-          categoryId: parseInt(row['Nhóm hàng ID']) || '',
-          brandId: parseInt(row['Thương hiệu ID']) || '',
-          costPrice: parseFloat(row['Giá vốn']) || '',
-          salePrice: parseFloat(row['Giá bán']) || '',
-          stock: parseInt(row['Tồn kho']) || '',
-          unit: row['Đơn vị'] || '',
-          description: row['Mô tả'] || ''
+          categoryName: row['Nhóm hàng'] || '', // Text category name
+          brandName: row['Thương hiệu'] || null, // Can be null
+          costPrice: parseVietnameseNumber(row['Giá vốn']),
+          salePrice: parseVietnameseNumber(row['Giá bán']),
+          stock: Math.floor(parseVietnameseNumber(row['Tồn kho'])), // Integer for stock
+          unit: row['ĐVT'] || '',
+          isActive: parseInt(row['isActive']) === 1
         }));
 
         setPreviewData(mappedData);
@@ -116,6 +135,31 @@ export default function GoodsImportDialog({ open, onClose }) {
     reader.readAsArrayBuffer(file);
   };
 
+  // Transform error messages to be more user-friendly
+  const transformErrorMessage = (message, field) => {
+    // Transform technical error messages to user-friendly ones
+    if (message.includes('must be a `number` type')) {
+      if (field === 'costPrice') return 'Giá vốn phải là số hợp lệ';
+      if (field === 'salePrice') return 'Giá bán phải là số hợp lệ';
+      if (field === 'stock') return 'Tồn kho phải là số nguyên';
+      return 'Giá trị phải là số hợp lệ';
+    }
+    
+    if (message.includes('must be a `boolean` type')) {
+      return 'Trạng thái hoạt động phải là 1 (hoạt động) hoặc 0 (không hoạt động)';
+    }
+    
+    if (message.includes('cast from the value')) {
+      if (field === 'costPrice') return 'Giá vốn không được để trống';
+      if (field === 'salePrice') return 'Giá bán không được để trống';
+      if (field === 'stock') return 'Tồn kho không được để trống';
+      return 'Giá trị không được để trống';
+    }
+    
+    // Return original message if no transformation needed
+    return message;
+  };
+
   // Validate import data
   const validateImportData = async (data) => {
     const errors = [];
@@ -125,11 +169,12 @@ export default function GoodsImportDialog({ open, onClose }) {
       try {
         await goodsImportRowSchema.validate(row, { abortEarly: false });
       } catch (validationError) {
-        validationError.errors.forEach(errorMessage => {
+        validationError.inner.forEach(error => {
+          const friendlyMessage = transformErrorMessage(error.message, error.path);
           errors.push({
             row: row.rowIndex,
-            field: validationError.path || 'unknown',
-            message: errorMessage
+            field: error.path || 'unknown',
+            message: friendlyMessage
           });
         });
       }
@@ -145,7 +190,7 @@ export default function GoodsImportDialog({ open, onClose }) {
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = 'goods_import_template.csv';
+      link.download = 'import-excel-hang-hoa.xlsx';
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -242,7 +287,7 @@ export default function GoodsImportDialog({ open, onClose }) {
       <DialogTitle id="import-dialog-title">
         <Grid container spacing={2} justifyContent="space-between" alignItems="center">
           <Grid>
-            <Typography variant="h6">Import Hàng Hóa</Typography>
+            <Typography variant="h5">Import Hàng Hóa</Typography>
           </Grid>
           <Grid>
           <IconButton color="secondary" onClick={handleClose}>
@@ -333,11 +378,11 @@ export default function GoodsImportDialog({ open, onClose }) {
             </Alert>
           )}
 
-          {/* Preview data */}
-          {previewData.length > 0 && (
+          {/* Preview data - only show rows with errors */}
+          {previewData.length > 0 && validationErrors.length > 0 && (
             <Box>
               <Typography variant="subtitle1" gutterBottom>
-                Bước 3: Xem trước dữ liệu ({previewData.length} hàng)
+                Bước 3: Xem trước dữ liệu có lỗi ({validationErrors.length} lỗi trong {previewData.length} hàng)
               </Typography>
               <TableContainer sx={{ maxHeight: 400 }}>
                 <Table stickyHeader size="small">
@@ -347,42 +392,68 @@ export default function GoodsImportDialog({ open, onClose }) {
                       <TableCell>Mã hàng</TableCell>
                       <TableCell>Tên hàng</TableCell>
                       <TableCell>Nhóm hàng</TableCell>
+                      <TableCell>Thương hiệu</TableCell>
                       <TableCell>Giá bán</TableCell>
+                      <TableCell>Giá vốn</TableCell>
                       <TableCell>Tồn kho</TableCell>
-                      <TableCell>Trạng thái</TableCell>
+                      <TableCell>ĐVT</TableCell>
+                      <TableCell>Lỗi</TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {previewData.slice(0, 20).map((row, index) => {
-                      const rowErrors = validationErrors.filter(e => e.row === row.rowIndex);
-                      const hasRowError = rowErrors.length > 0;
-                      
-                      return (
-                        <TableRow key={index} sx={{ backgroundColor: hasRowError ? 'error.lighter' : 'inherit' }}>
-                          <TableCell>{row.rowIndex}</TableCell>
-                          <TableCell>{row.code}</TableCell>
-                          <TableCell>{row.name}</TableCell>
-                          <TableCell>{row.categoryId}</TableCell>
-                          <TableCell>{row.salePrice?.toLocaleString()}</TableCell>
-                          <TableCell>{row.stock}</TableCell>
-                          <TableCell>
-                            <Chip
-                              label={hasRowError ? 'Lỗi' : 'OK'}
-                              color={hasRowError ? 'error' : 'success'}
-                              size="small"
-                            />
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
+                    {previewData
+                      .filter(row => {
+                        const rowErrors = validationErrors.filter(e => e.row === row.rowIndex);
+                        return rowErrors.length > 0;
+                      })
+                      .map((row, index) => {
+                        const rowErrors = validationErrors.filter(e => e.row === row.rowIndex);
+                        
+                        return (
+                          <TableRow key={index} sx={{ backgroundColor: 'error.lighter' }}>
+                            <TableCell>{row.rowIndex}</TableCell>
+                            <TableCell>{row.code}</TableCell>
+                            <TableCell>{row.name}</TableCell>
+                            <TableCell>{row.categoryName}</TableCell>
+                            <TableCell>{row.brandName || '-'}</TableCell>
+                            <TableCell>{row.salePrice?.toLocaleString('vi-VN')}</TableCell>
+                            <TableCell>{row.costPrice?.toLocaleString('vi-VN')}</TableCell>
+                            <TableCell>{row.stock}</TableCell>
+                            <TableCell>{row.unit}</TableCell>
+                            <TableCell>
+                              <Box>
+                                {rowErrors.slice(0, 2).map((error, errorIndex) => (
+                                  <Typography key={errorIndex} variant="caption" display="block" color="error">
+                                    • {error.message}
+                                  </Typography>
+                                ))}
+                                {rowErrors.length > 2 && (
+                                  <Typography variant="caption" color="textSecondary">
+                                    ... và {rowErrors.length - 2} lỗi khác
+                                  </Typography>
+                                )}
+                              </Box>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
                   </TableBody>
                 </Table>
               </TableContainer>
-              {previewData.length > 20 && (
-                <Typography variant="body2" color="textSecondary" sx={{ mt: 1 }}>
-                  Hiển thị 20/{previewData.length} hàng đầu tiên
+            </Box>
+          )}
+
+          {/* Show success message if no errors */}
+          {previewData.length > 0 && validationErrors.length === 0 && (
+            <Box>
+              <Typography variant="subtitle1" gutterBottom>
+                Bước 3: Xem trước dữ liệu ({previewData.length} hàng)
+              </Typography>
+              <Alert severity="success">
+                <Typography variant="body2">
+                Tất cả {previewData.length} hàng dữ liệu đều hợp lệ và sẵn sàng để import!
                 </Typography>
-              )}
+              </Alert>
             </Box>
           )}
 
@@ -399,7 +470,12 @@ export default function GoodsImportDialog({ open, onClose }) {
       </DialogContent>
 
       <DialogActions>
-        <Button onClick={handleClose} disabled={isImporting}>
+        <Button 
+          variant="outlined" 
+          onClick={handleClose} 
+          disabled={isImporting}
+          startIcon={<CloseSquare />}
+        >
           Hủy bỏ
         </Button>
         <Button

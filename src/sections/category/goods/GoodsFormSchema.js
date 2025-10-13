@@ -11,7 +11,7 @@ export const goodsBasicInfoSchema = yup.object({
     .nullable()
     .min(3, 'Mã hàng phải có ít nhất 3 ký tự')
     .max(20, 'Mã hàng không được quá 20 ký tự')
-    .matches(/^[A-Z0-9]*$/, 'Mã hàng chỉ được chứa chữ hoa và số'),
+    .matches(/^[A-Z0-9-/]+$/, 'Mã hàng chỉ được chứa chữ hoa, số, dấu gạch ngang và dấu gạch chéo'),
 
   barcode: yup
     .string()
@@ -80,12 +80,7 @@ export const goodsBasicInfoSchema = yup.object({
       return true;
     }),
 
-  stock: yup
-    .number()
-    .nullable()
-    .min(0, 'Tồn kho phải lớn hơn hoặc bằng 0')
-    .max(999999, 'Tồn kho không được quá 999,999')
-    .integer('Tồn kho phải là số nguyên'),
+  stock: yup.number().nullable().max(999999, 'Tồn kho không được quá 999,999').integer('Tồn kho phải là số nguyên'),
 
   weight: yup.number().nullable().min(0, 'Trọng lượng phải lớn hơn hoặc bằng 0').max(999999, 'Trọng lượng không được quá 999,999'),
 
@@ -143,20 +138,14 @@ export const goodsFormSchema = yup.object().shape({
   ...goodsDetailsSchema.fields
 });
 
-// Import validation schema for single row
+// Import validation schema for single row (new Excel format)
 export const goodsImportRowSchema = yup.object({
-  code: yup.string().nullable().min(3, 'Mã hàng phải có ít nhất 3 ký tự').max(20, 'Mã hàng không được quá 20 ký tự'),
-
-  barcode: yup
+  code: yup
     .string()
-    .nullable()
-    .test('barcode-validation', 'Mã vạch phải có ít nhất 8 số', function (value) {
-      if (!value || value === '') return true; // Optional field
-      if (!/^\d*$/.test(value)) return this.createError({ message: 'Mã vạch chỉ được chứa số' });
-      if (value.length < 8) return this.createError({ message: 'Mã vạch phải có ít nhất 8 số' });
-      if (value.length > 20) return this.createError({ message: 'Mã vạch không được quá 20 số' });
-      return true;
-    }),
+    .required('Mã hàng là bắt buộc')
+    .min(3, 'Mã hàng phải có ít nhất 3 ký tự')
+    .max(20, 'Mã hàng không được quá 20 ký tự')
+    .matches(/^[A-Z0-9-/]+$/, 'Mã hàng chỉ được chứa chữ hoa, số, dấu gạch ngang và dấu gạch chéo'),
 
   name: yup
     .string()
@@ -164,57 +153,40 @@ export const goodsImportRowSchema = yup.object({
     .min(2, 'Tên hàng phải có ít nhất 2 ký tự')
     .max(200, 'Tên hàng không được quá 200 ký tự'),
 
-  categoryId: yup
-    .mixed()
-    .required('Nhóm hàng là bắt buộc')
-    .test('is-valid-category', 'Vui lòng chọn nhóm hàng', function (value) {
-      if (value === null || value === undefined || value === '') return false;
-      return !isNaN(Number(value)) && Number(value) > 0;
-    }),
+  categoryName: yup.string().required('Nhóm hàng là bắt buộc').min(1, 'Nhóm hàng không được để trống'),
 
-  brandId: yup
-    .mixed()
+  brandName: yup
+    .string()
     .nullable()
-    .test('is-number', 'Vui lòng chọn thương hiệu hợp lệ', function (value) {
-      if (value === null || value === undefined || value === '') return true; // Optional field
-      return !isNaN(Number(value)) && Number(value) > 0;
+    .test('brand-validation', 'Thương hiệu không hợp lệ', function (value) {
+      // Brand can be null/empty, but if provided should be valid string
+      if (!value || value === '' || value === null) return true;
+      if (typeof value !== 'string') return false;
+      if (value.length > 100) return this.createError({ message: 'Thương hiệu không được quá 100 ký tự' });
+      return true;
     }),
 
   costPrice: yup
-    .mixed()
+    .number()
     .required('Giá vốn là bắt buộc')
-    .test('is-valid-cost-price', 'Giá vốn phải là số hợp lệ', function (value) {
-      if (value === null || value === undefined || value === '') return false;
-      const numValue = Number(value);
-      if (isNaN(numValue)) return false;
-      if (numValue <= 0) return this.createError({ message: 'Giá vốn phải lớn hơn 0' });
-      return true;
-    }),
+    .min(0, 'Giá vốn phải lớn hơn hoặc bằng 0')
+    .max(999999999, 'Giá vốn không được quá 999,999,999'),
 
   salePrice: yup
-    .mixed()
-    .nullable()
-    .test('is-valid-sale-price', 'Giá bán phải là số hợp lệ', function (value) {
-      if (value === null || value === undefined || value === '') return true; // Optional field
-      const numValue = Number(value);
-      if (isNaN(numValue)) return false;
-      if (numValue < 0) return this.createError({ message: 'Giá bán phải lớn hơn hoặc bằng 0' });
-      return true;
-    }),
+    .number()
+    .required('Giá bán là bắt buộc')
+    .min(0, 'Giá bán phải lớn hơn hoặc bằng 0')
+    .max(999999999, 'Giá bán không được quá 999,999,999'),
 
-  stock: yup.number().nullable().min(0, 'Tồn kho phải lớn hơn hoặc bằng 0').integer('Tồn kho phải là số nguyên'),
+  stock: yup.number().required('Tồn kho là bắt buộc').integer('Tồn kho phải là số nguyên').max(999999, 'Tồn kho không được quá 999,999'),
 
-  weight: yup.number().nullable().min(0, 'Trọng lượng phải lớn hơn hoặc bằng 0').max(999999, 'Trọng lượng không được quá 999,999'),
-
-  unitId: yup
-    .mixed()
+  unit: yup
+    .string()
     .required('Đơn vị tính là bắt buộc')
-    .test('is-valid-unit', 'Vui lòng chọn đơn vị tính', function (value) {
-      if (value === null || value === undefined || value === '') return false;
-      return !isNaN(Number(value)) && Number(value) > 0;
-    }),
+    .min(1, 'Đơn vị tính không được để trống')
+    .max(20, 'Đơn vị tính không được quá 20 ký tự'),
 
-  description: yup.string().nullable().max(1000, 'Mô tả không được quá 1000 ký tự')
+  isActive: yup.boolean().required('Trạng thái hoạt động là bắt buộc')
 });
 
 // Default form values

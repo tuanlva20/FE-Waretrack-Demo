@@ -285,18 +285,8 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
       if (onClose) onClose(true);
       
     } catch (error) {
-      // Debug logging để kiểm tra cấu trúc error
-      console.log('🔍 Raw error object:', error);
-      console.log('🔍 Error response:', error?.response);
-      console.log('🔍 Error response data:', error?.response?.data);
-      
       const parsedError = parseApiError(error);
-      console.log('🔍 Parsed error:', parsedError);
-      console.log('🔍 Parsed error code:', parsedError.getCode());
-      console.log('🔍 Parsed error message:', parsedError.getErrorMessage());
-      
       const friendlyMessage = getFriendlyErrorMessage(parsedError);
-      console.log('🔍 Friendly message:', friendlyMessage);
       
       openSnackbar({
         open: true,

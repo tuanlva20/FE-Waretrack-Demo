@@ -83,7 +83,6 @@ export default function GoodsListPage() {
           variant: 'alert',
           alert: { color: 'error' }
         });
-        
         console.error('Error loading initial data:', parsedError);
       } finally {
         setLoading(false);
@@ -91,7 +90,7 @@ export default function GoodsListPage() {
     };
     
     loadInitialData();
-  }, []); // Chỉ chạy một lần khi mount
+  }, []);
 
   // Load goods when filters change (trừ lần đầu)
   useEffect(() => {
@@ -102,11 +101,9 @@ export default function GoodsListPage() {
   }, [filters]);
 
   const loadGoods = async () => {
-    console.log('loadGoods called with filters:', filters);
     setLoading(true);
     try {
       const response = await getGoodsList(filters);
-      console.log('loadGoods response:', response);
       setGoods(response.goods || []);
       setPagination(response.pagination || {
         page: 0,

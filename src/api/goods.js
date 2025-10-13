@@ -175,9 +175,16 @@ export async function importGoods(file) {
 export async function downloadTemplate() {
   try {
     const response = await axiosServices.get('/api/goods/template', {
-      responseType: 'blob'
+      responseType: 'blob',
+      headers: {
+        Accept: 'application/octet-stream'
+      }
     });
-    return response.data;
+
+    // Return the blob with proper filename
+    return new Blob([response.data], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    });
   } catch (error) {
     const parsedError = parseApiError(error);
     console.error('Error downloading template:', parsedError);
