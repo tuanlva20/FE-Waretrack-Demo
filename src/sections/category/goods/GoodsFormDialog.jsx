@@ -243,25 +243,37 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
     onClose();
   };
 
-  const handleImageUpload = (index) => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = 'image/*';
-    input.onchange = (e) => {
-      const file = e.target.files[0];
-      if (file) {
-        // Just store the file and preview, upload will happen when user clicks Save
-        const newImages = [...productImages];
-        newImages[index] = {
-          file,
-          preview: URL.createObjectURL(file),
-          name: file.name,
-          imageUrl: null // Will be set after upload
-        };
-        setProductImages(newImages);
-      }
-    };
-    input.click();
+  const handleImageUpload = (index, file = null) => {
+    if (file) {
+      // File is provided directly (from camera or file selection)
+      const newImages = [...productImages];
+      newImages[index] = {
+        file,
+        preview: URL.createObjectURL(file),
+        name: file.name,
+        imageUrl: null // Will be set after upload
+      };
+      setProductImages(newImages);
+    } else {
+      // Fallback to old method for backward compatibility
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'image/*';
+      input.onchange = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+          const newImages = [...productImages];
+          newImages[index] = {
+            file,
+            preview: URL.createObjectURL(file),
+            name: file.name,
+            imageUrl: null
+          };
+          setProductImages(newImages);
+        }
+      };
+      input.click();
+    }
   };
 
   const handleTabChange = (event, newValue) => {

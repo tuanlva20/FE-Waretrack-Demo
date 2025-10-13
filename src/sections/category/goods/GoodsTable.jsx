@@ -226,7 +226,7 @@ export default function GoodsTable({ data, pagination, categories, brands, units
         meta: { align: 'center' },
         cell: ({ getValue }) => {
           const stock = getValue();
-          const color = stock > 10 ? 'primary' : stock > 0 ? 'warning' : 'error';
+          const color = stock > 0 ? 'primary' : 'error';
           return (
             <Chip 
               label={stock} 
@@ -496,8 +496,8 @@ export default function GoodsTable({ data, pagination, categories, brands, units
         </Stack>
 
         {/* Table */}
-        <TableContainer>
-          <Table>
+        <TableContainer sx={{ maxHeight: 'calc(100vh - 300px)' }}>
+          <Table stickyHeader>
             <TableHead>
               {table.getHeaderGroups().map((headerGroup) => (
                 <TableRow key={headerGroup.id}>

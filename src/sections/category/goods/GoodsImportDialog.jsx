@@ -259,7 +259,27 @@ export default function GoodsImportDialog({ open, onClose }) {
         alert: { color: result.failed > 0 ? 'warning' : 'success' }
       });
 
-      // Close dialog after successful import
+      // If there are import errors, show detailed alert and don't close dialog
+      if (result.errors && result.errors.length > 0) {
+        // Show detailed error alert
+        const errorDetails = result.errors.map(error => 
+          `Dòng ${error.row}: ${error.error} (Mã: ${error.code})`
+        ).join('\n');
+        
+        openSnackbar({
+          open: true,
+          message: `Import hoàn thành với ${result.failed} lỗi:\n${errorDetails}`,
+          variant: 'alert',
+          alert: { color: 'error' }
+        });
+        
+        // Don't close dialog when there are errors
+        setIsImporting(false);
+        setImportProgress(0);
+        return;
+      }
+
+      // Close dialog after successful import (no errors)
       setTimeout(() => {
         handleClose();
         // Refresh parent data

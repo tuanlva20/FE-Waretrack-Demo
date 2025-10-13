@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 // material-ui
 import Box from '@mui/material/Box';
@@ -92,15 +92,7 @@ export default function GoodsListPage() {
     loadInitialData();
   }, []);
 
-  // Load goods when filters change (trừ lần đầu)
-  useEffect(() => {
-    // Chỉ load lại goods nếu không phải lần đầu tiên
-    if (filters.page !== 0 || filters.pageSize !== 10 || filters.search || filters.categoryId !== 'all' || filters.brandId !== 'all' || filters.sortBy !== 'createdAt' || filters.sortDirection !== 'desc') {
-      loadGoods();
-    }
-  }, [filters]);
-
-  const loadGoods = async () => {
+  const loadGoods = useCallback(async () => {
     setLoading(true);
     try {
       const response = await getGoodsList(filters);
@@ -126,7 +118,15 @@ export default function GoodsListPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [filters]);
+
+  // Load goods when filters change (trừ lần đầu)
+  useEffect(() => {
+    // Chỉ load lại goods nếu không phải lần đầu tiên
+    if (filters.page !== 0 || filters.pageSize !== 10 || filters.search || filters.categoryId !== 'all' || filters.brandId !== 'all' || filters.sortBy !== 'createdAt' || filters.sortDirection !== 'desc') {
+      loadGoods();
+    }
+  }, [loadGoods]);
 
   const handleFilterChange = (field, value) => {
     setFilters(prev => ({
