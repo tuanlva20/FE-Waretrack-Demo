@@ -43,6 +43,7 @@ export default function GoodsImportDialog({ open, onClose }) {
   const [file, setFile] = useState(null);
   const [previewData, setPreviewData] = useState([]);
   const [validationErrors, setValidationErrors] = useState([]);
+  const [importErrors, setImportErrors] = useState([]);
   const [isImporting, setIsImporting] = useState(false);
   const [importProgress, setImportProgress] = useState(0);
 
@@ -51,6 +52,7 @@ export default function GoodsImportDialog({ open, onClose }) {
     setFile(null);
     setPreviewData([]);
     setValidationErrors([]);
+    setImportErrors([]);
     setIsImporting(false);
     setImportProgress(0);
     onClose();
@@ -97,6 +99,9 @@ export default function GoodsImportDialog({ open, onClose }) {
 
   // Parse Excel/CSV file
   const parseExcelFile = (file) => {
+    // Clear previous import errors when parsing new file
+    setImportErrors([]);
+    
     const reader = new FileReader();
     reader.onload = (e) => {
       try {
@@ -259,18 +264,17 @@ export default function GoodsImportDialog({ open, onClose }) {
         alert: { color: result.failed > 0 ? 'warning' : 'success' }
       });
 
-      // If there are import errors, show detailed alert and don't close dialog
+      // If there are import errors, save them to state and don't close dialog
       if (result.errors && result.errors.length > 0) {
-        // Show detailed error alert
-        const errorDetails = result.errors.map(error => 
-          `Dòng ${error.row}: ${error.error} (Mã: ${error.code})`
-        ).join('\n');
+        // Save import errors to state for display in dialog
+        setImportErrors(result.errors);
         
+        // Show summary snackbar
         openSnackbar({
           open: true,
-          message: `Import hoàn thành với ${result.failed} lỗi:\n${errorDetails}`,
+          message: `Import hoàn thành với ${result.failed} lỗi. Xem chi tiết trong dialog.`,
           variant: 'alert',
-          alert: { color: 'error' }
+          alert: { color: 'warning' }
         });
         
         // Don't close dialog when there are errors
@@ -380,6 +384,7 @@ export default function GoodsImportDialog({ open, onClose }) {
                     setFile(null);
                     setPreviewData([]);
                     setValidationErrors([]);
+                    setImportErrors([]);
                   }}
                 />
               )}
@@ -403,6 +408,69 @@ export default function GoodsImportDialog({ open, onClose }) {
                     ... và {validationErrors.length - 10} lỗi khác
                   </Typography>
                 )}
+              </Box>
+            </Alert>
+          )}
+
+          {/* Import errors from server */}
+          {importErrors.length > 0 && (
+            <Alert severity="error">
+              <Typography variant="subtitle2" gutterBottom>
+                Chi tiết lỗi Import Data ({importErrors.length} lỗi)
+              </Typography>
+              <Box sx={{ 
+                maxHeight: 400, 
+                overflow: 'auto',
+                '&::-webkit-scrollbar': {
+                  width: '8px',
+                  height: '8px'
+                },
+                '&::-webkit-scrollbar-track': {
+                  backgroundColor: 'rgba(0,0,0,0.1)',
+                  borderRadius: '4px'
+                },
+                '&::-webkit-scrollbar-thumb': {
+                  backgroundColor: 'rgba(0,0,0,0.3)',
+                  borderRadius: '4px',
+                  '&:hover': {
+                    backgroundColor: 'rgba(0,0,0,0.5)'
+                  }
+                }
+              }}>
+                <Grid container spacing={1}>
+                  {importErrors.map((error, index) => (
+                    <Grid item xs={12} sm={6} md={4} lg={3} key={index}>
+                      <Box sx={{ 
+                        p: 1.5, 
+                        backgroundColor: 'error.lighter', 
+                        borderRadius: 1,
+                        border: '1px solid',
+                        borderColor: 'error.main',
+                        height: '100%',
+                        minHeight: '80px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        justifyContent: 'space-between'
+                      }}>
+                        <Typography variant="body2" fontWeight="medium" sx={{ mb: 0.5 }}>
+                          Dòng {error.row}
+                        </Typography>
+                        <Typography variant="caption" color="textSecondary" sx={{ 
+                          wordBreak: 'break-word',
+                          lineHeight: 1.3,
+                          mb: 0.5
+                        }}>
+                          {error.error}
+                        </Typography>
+                        {error.code && (
+                          <Typography variant="caption" color="error.main" fontWeight="medium">
+                            Mã: {error.code}
+                          </Typography>
+                        )}
+                      </Box>
+                    </Grid>
+                  ))}
+                </Grid>
               </Box>
             </Alert>
           )}

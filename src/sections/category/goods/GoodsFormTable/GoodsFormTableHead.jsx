@@ -16,7 +16,13 @@ export default function GoodsFormTableHead({ table }) {
               <TableCell 
                 key={header.id} 
                 {...header.column.columnDef.meta}
-                sx={header.column.columnDef.meta?.style}
+                sx={{
+                  ...header.column.columnDef.meta?.style,
+                  backgroundColor: 'grey.100',
+                  fontWeight: 600,
+                  borderBottom: '2px solid',
+                  borderBottomColor: 'grey.300'
+                }}
               >
                 {header.isPlaceholder ? null : (
                   <Stack direction="row" sx={{ gap: 1, alignItems: 'center' }}>
