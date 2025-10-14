@@ -1,5 +1,4 @@
 // project-imports
-import { APP_DEFAULT_PATH } from 'config';
 import AppliedTeacher from 'sections/admin-panel/online-courses/teachers/applied';
 
 
@@ -8,5 +7,7 @@ import AppliedTeacher from 'sections/admin-panel/online-courses/teachers/applied
 export default function AppliedTeacherPage() {
   return (
     <>
+      <AppliedTeacher />
+    </>
   );
 }

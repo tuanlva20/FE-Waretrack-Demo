@@ -1,6 +1,4 @@
 // project-imports
-import { APP_DEFAULT_PATH } from 'config';
-import AddTeacher from 'sections/admin-panel/online-courses/teachers/add';
 
 
 // ==============================|| TEACHER - ADD ||============================== //
@@ -8,5 +6,7 @@ import AddTeacher from 'sections/admin-panel/online-courses/teachers/add';
 export default function AddTeacherPage() {
   return (
     <>
+      <div>Add Teacher Page - Coming Soon</div>
+    </>
   );
 }

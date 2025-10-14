@@ -1,5 +1,4 @@
 // project-imports
-import { APP_DEFAULT_PATH } from 'config';
 import TeacherList from 'sections/admin-panel/online-courses/teachers/list';
 
 
@@ -8,5 +7,7 @@ import TeacherList from 'sections/admin-panel/online-courses/teachers/list';
 export default function TeacherListPage() {
   return (
     <>
+      <TeacherList />
+    </>
   );
 }

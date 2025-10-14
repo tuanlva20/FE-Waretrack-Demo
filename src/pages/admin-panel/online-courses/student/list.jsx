@@ -1,6 +1,4 @@
 // project-imports
-import { APP_DEFAULT_PATH } from 'config';
-import StudentList from 'sections/admin-panel/online-courses/students/list';
 
 
 // ==============================|| STUDENT - LIST ||============================== //
@@ -8,5 +6,7 @@ import StudentList from 'sections/admin-panel/online-courses/students/list';
 export default function StudentListPage() {
   return (
     <>
+      <div>Student List Page - Coming Soon</div>
+    </>
   );
 }

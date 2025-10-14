@@ -1,6 +1,4 @@
 // project-imports
-import { APP_DEFAULT_PATH } from 'config';
-import AppliedStudent from 'sections/admin-panel/online-courses/students/applied';
 
 
 // ==============================|| STUDENT - APPLIED ||============================== //
@@ -8,5 +6,7 @@ import AppliedStudent from 'sections/admin-panel/online-courses/students/applied
 export default function StudentAppliedPage() {
   return (
     <>
+      <div>Applied Student Page - Coming Soon</div>
+    </>
   );
 }

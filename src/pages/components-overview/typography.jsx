@@ -129,6 +129,7 @@ export default function ComponentTypography() {
         caption="Use typography to present your design and content as clearly and efficiently as possible."
         directory="src/pages/components-overview/typography"
         link="https://mui.com/material-ui/react-typography/"
+      />
       <ComponentWrapper>
         <Grid container spacing={GRID_COMMON_SPACING}>
           <Grid size={{ xs: 12, lg: 6 }}>

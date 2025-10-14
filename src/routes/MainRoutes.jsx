@@ -95,6 +95,7 @@ const AppMail = Loadable(lazy(() => import('pages/apps/mail')));
 
 // render - category
 const CategoryGoodsList = Loadable(lazy(() => import('pages/category/goods/list')));
+const CategoryGoodsPricing = Loadable(lazy(() => import('pages/category/goods/pricing')));
 
 // render - forms & tables
 const FormsValidation = Loadable(lazy(() => import('pages/forms/validation')));
@@ -516,6 +517,10 @@ const MainRoutes = {
                 {
                   path: 'list',
                   element: <CategoryGoodsList />
+                },
+                {
+                  path: 'pricing',
+                  element: <CategoryGoodsPricing />
                 }
               ]
             }

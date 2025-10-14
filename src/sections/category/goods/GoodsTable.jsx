@@ -1,5 +1,5 @@
 import PropTypes from 'prop-types';
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 // material-ui
 import Avatar from '@mui/material/Avatar';
@@ -109,13 +109,6 @@ export default function GoodsTable({ data, pagination, categories, brands, units
     setShowDeleteDialog(true);
   };
 
-  // Function to calculate STT based on pagination
-  const calculateSTT = useCallback((rowIndex) => {
-    const currentPage = pagination?.page || 1;
-    const pageSize = pagination?.pageSize || 10;
-    return (currentPage - 1) * pageSize + rowIndex + 1;
-  }, [pagination?.page, pagination?.pageSize]);
-
   // Columns config đầy đủ cho table
   const columns = useMemo(() => {
     return [
@@ -145,7 +138,7 @@ export default function GoodsTable({ data, pagination, categories, brands, units
         header: 'STT', 
         accessorKey: 'id', 
         meta: { align: 'center' },
-        cell: ({ row }) => calculateSTT(row.index)
+        cell: ({ row }) => row.index + 1
       },
       {
         header: 'Mã hàng',
@@ -337,17 +330,7 @@ export default function GoodsTable({ data, pagination, categories, brands, units
         )
       }
     ];
-  }, [theme, handleEdit, handleDelete, calculateSTT]);
-
-  // Debug logging
-  console.log('GoodsTable render:', { 
-    dataLength: data?.length, 
-    pagination, 
-    loading,
-    currentPage: pagination?.page,
-    pageSize: pagination?.pageSize,
-    totalPages: pagination?.totalPages
-  });
+  }, [theme, handleEdit, handleDelete]);
 
   const table = useReactTable({
     data,
