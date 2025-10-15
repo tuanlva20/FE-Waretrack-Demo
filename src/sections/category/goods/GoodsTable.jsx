@@ -313,6 +313,15 @@ export default function GoodsTable({ data, pagination, categories, brands, units
                 color="primary"
                 size="small"
                 onClick={() => handleEdit(row.original)}
+                sx={{
+                  '& svg': {
+                    shapeRendering: 'geometricPrecision',
+                    textRendering: 'geometricPrecision',
+                    imageRendering: 'crisp-edges',
+                    WebkitFontSmoothing: 'antialiased',
+                    MozOsxFontSmoothing: 'grayscale'
+                  }
+                }}
               >
                 <Edit size={16} />
               </IconButton>
@@ -322,6 +331,15 @@ export default function GoodsTable({ data, pagination, categories, brands, units
                 color="error"
                 size="small"
                 onClick={() => handleDelete(row.original)}
+                sx={{
+                  '& svg': {
+                    shapeRendering: 'geometricPrecision',
+                    textRendering: 'geometricPrecision',
+                    imageRendering: 'crisp-edges',
+                    WebkitFontSmoothing: 'antialiased',
+                    MozOsxFontSmoothing: 'grayscale'
+                  }
+                }}
               >
                 <Trash size={16} />
               </IconButton>

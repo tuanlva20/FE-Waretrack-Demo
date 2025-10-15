@@ -3,7 +3,6 @@ import { useCallback, useEffect, useState } from 'react';
 // material-ui
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
-import CircularProgress from '@mui/material/CircularProgress';
 import { useSnackbar } from 'notistack';
 
 // project-imports
@@ -205,27 +204,27 @@ export default function PricingPage() {
     );
   }
 
-  // Show loading state
-  if (isLoading) {
-    return (
-      <MainCard>
-        <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 400 }}>
-          <CircularProgress />
-        </Box>
-      </MainCard>
-    );
-  }
+  // Show loading state - only show loading in table, not in filter
+  // if (isLoading) {
+  //   return (
+  //     <MainCard>
+  //       <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 400 }}>
+  //         <CircularProgress />
+  //       </Box>
+  //     </MainCard>
+  //   );
+  // }
 
-  // Show empty state
-  if (!pricingData?.goods || pricingData.goods.length === 0) {
-    return (
-      <MainCard>
-        <Alert severity="info">
-          Không có dữ liệu hàng hóa để hiển thị
-        </Alert>
-      </MainCard>
-    );
-  }
+  // Show empty state - only show empty in table, not in filter
+  // if (!pricingData?.goods || pricingData.goods.length === 0) {
+  //   return (
+  //     <MainCard>
+  //       <Alert severity="info">
+  //         Không có dữ liệu hàng hóa để hiển thị
+  //       </Alert>
+  //     </MainCard>
+  //   );
+  // }
 
   return (
     <Box>
@@ -237,8 +236,8 @@ export default function PricingPage() {
       )}
       
       <PriceTable
-        data={pricingData.goods}
-        pagination={pricingData.pagination}
+        data={pricingData?.goods || []}
+        pagination={pricingData?.pagination || { page: 1, pageSize: 20, total: 0, totalPages: 0 }}
         loading={isLoading || updateLoading}
         onRefresh={handleRefresh}
         onPageChange={handlePageChange}

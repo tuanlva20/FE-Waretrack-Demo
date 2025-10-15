@@ -133,6 +133,15 @@ export default function PriceTableRow({
                     color="primary"
                     size="small"
                     onClick={handleEditPrice}
+                    sx={{
+                      '& svg': {
+                        shapeRendering: 'geometricPrecision',
+                        textRendering: 'geometricPrecision',
+                        imageRendering: 'crisp-edges',
+                        WebkitFontSmoothing: 'antialiased',
+                        MozOsxFontSmoothing: 'grayscale'
+                      }
+                    }}
                   >
                     <Edit2 size={16} />
                   </IconButton>

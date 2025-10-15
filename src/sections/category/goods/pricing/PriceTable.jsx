@@ -2,10 +2,12 @@ import PropTypes from 'prop-types';
 import { useCallback, useMemo, useState } from 'react';
 
 // material-ui
+import Alert from '@mui/material/Alert';
 import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
+import CircularProgress from '@mui/material/CircularProgress';
 import Divider from '@mui/material/Divider';
 import Stack from '@mui/material/Stack';
 import Table from '@mui/material/Table';
@@ -420,47 +422,61 @@ export default function PriceTable({
 
         {/* Table */}
         <TableContainer sx={{ maxHeight: 'calc(100vh - 300px)' }}>
-          <Table stickyHeader>
-            <TableHead>
-              <PriceTableHead table={table} />
-            </TableHead>
-            <TableBody>
-              {table.getRowModel().rows.map((row) => (
-                <PriceTableRow 
-                  key={row.id}
-                  row={row}
-                  onEditPrice={handleEditPrice}
-                  editedPrices={editedPrices}
-                  getEditedPrice={getEditedPrice}
-                />
-              ))}
-            </TableBody>
-          </Table>
+          {loading ? (
+            <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 200 }}>
+              <CircularProgress />
+            </Box>
+          ) : data.length === 0 ? (
+            <Box sx={{ p: 4 }}>
+              <Alert severity="info">
+                Không có dữ liệu hàng hóa để hiển thị
+              </Alert>
+            </Box>
+          ) : (
+            <Table stickyHeader>
+              <TableHead>
+                <PriceTableHead table={table} />
+              </TableHead>
+              <TableBody>
+                {table.getRowModel().rows.map((row) => (
+                  <PriceTableRow 
+                    key={row.id}
+                    row={row}
+                    onEditPrice={handleEditPrice}
+                    editedPrices={editedPrices}
+                    getEditedPrice={getEditedPrice}
+                  />
+                ))}
+              </TableBody>
+            </Table>
+          )}
         </TableContainer>
 
-        {/* Pagination */}
-        <>
-          <Divider />
-          <Box sx={{ p: 2 }}>
-            <TablePagination
-              {...{
-                setPageSize: onPageSizeChange ? (pageSize) => onPageSizeChange(pageSize) : table.setPageSize,
-                setPageIndex: onPageChange ? (pageIndex) => onPageChange(pageIndex) : table.setPageIndex,
-                getState: () => {
-                  const state = {
-                    pagination: {
-                      pageIndex: (pagination?.page || 1) - 1,
-                      pageSize: pagination?.pageSize || 10
-                    }
-                  };
-                  return state;
-                },
-                getPageCount: () => pagination?.totalPages || 0,
-                initialPageSize: pagination?.pageSize || 10
-              }}
-            />
-          </Box>
-        </>
+        {/* Pagination - only show when not loading and has data */}
+        {!loading && data.length > 0 && (
+          <>
+            <Divider />
+            <Box sx={{ p: 2 }}>
+              <TablePagination
+                {...{
+                  setPageSize: onPageSizeChange ? (pageSize) => onPageSizeChange(pageSize) : table.setPageSize,
+                  setPageIndex: onPageChange ? (pageIndex) => onPageChange(pageIndex) : table.setPageIndex,
+                  getState: () => {
+                    const state = {
+                      pagination: {
+                        pageIndex: (pagination?.page || 1) - 1,
+                        pageSize: pagination?.pageSize || 10
+                      }
+                    };
+                    return state;
+                  },
+                  getPageCount: () => pagination?.totalPages || 0,
+                  initialPageSize: pagination?.pageSize || 10
+                }}
+              />
+            </Box>
+          </>
+        )}
       </MainCard>
 
       {/* Price Edit Dialog */}

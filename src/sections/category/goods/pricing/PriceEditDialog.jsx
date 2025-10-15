@@ -28,7 +28,7 @@ import {
 import { NumericFormat } from 'react-number-format';
 
 // assets
-import { Add, CloseCircle, Minus, Save2 } from 'iconsax-reactjs';
+import { CloseCircle, Save2 } from 'iconsax-reactjs';
 
 // ==============================|| PRICE EDIT DIALOG ||============================== //
 
@@ -48,8 +48,16 @@ export default function PriceEditDialog({
 }) {
   const [currentPriceType, setCurrentPriceType] = useState('all');
   const [adjustmentValue, setAdjustmentValue] = useState(0);
-  const [adjustmentType, setAdjustmentType] = useState('percentage'); // 'amount' or 'percentage'
+  const [adjustmentType, setAdjustmentType] = useState('amount'); // 'amount' or 'percentage'
   const [applyToAll, setApplyToAll] = useState(false);
+
+  // NEW: State để kiểm soát dấu của giá trị điều chỉnh
+  const [isAdding, setIsAdding] = useState(true); // Mặc định là cộng
+
+  // NEW: Giá trị điều chỉnh thực tế (có dấu)
+  const effectiveAdjustmentValue = useMemo(() => {
+    return isAdding ? adjustmentValue : -adjustmentValue;
+  }, [adjustmentValue, isAdding]);
 
   // Reset to 'all' when dialog opens, but respect initialPriceType if provided
   useEffect(() => {
@@ -62,7 +70,8 @@ export default function PriceEditDialog({
         setCurrentPriceType('all');
       }
       setAdjustmentValue(0);
-      setAdjustmentType('percentage');
+      setAdjustmentType('amount');
+      setIsAdding(true); // NEW: Reset to adding
       setApplyToAll(false);
     }
   }, [open, initialPriceType]);
@@ -92,13 +101,13 @@ export default function PriceEditDialog({
     let newExportPrice = exportPrice;
     
     if (adjustmentType === 'percentage') {
-      newCostPrice = costPrice * (1 + adjustmentValue / 100);
-      newSalePrice = salePrice * (1 + adjustmentValue / 100);
-      newExportPrice = exportPrice * (1 + adjustmentValue / 100);
+      newCostPrice = costPrice * (1 + effectiveAdjustmentValue / 100);
+      newSalePrice = salePrice * (1 + effectiveAdjustmentValue / 100);
+      newExportPrice = exportPrice * (1 + effectiveAdjustmentValue / 100);
     } else {
-      newCostPrice = costPrice + adjustmentValue;
-      newSalePrice = salePrice + adjustmentValue;
-      newExportPrice = exportPrice + adjustmentValue;
+      newCostPrice = costPrice + effectiveAdjustmentValue;
+      newSalePrice = salePrice + effectiveAdjustmentValue;
+      newExportPrice = exportPrice + effectiveAdjustmentValue;
     }
     
     return {
@@ -106,7 +115,7 @@ export default function PriceEditDialog({
       salePrice: Math.max(0, roundToTwoDecimals(newSalePrice)),
       exportPrice: Math.max(0, roundToTwoDecimals(newExportPrice))
     };
-  }, [goods, adjustmentValue, adjustmentType]);
+  }, [goods, effectiveAdjustmentValue, adjustmentType, adjustmentValue]);
 
   // Calculate new price for single type
   const newPrice = useMemo(() => {
@@ -125,13 +134,13 @@ export default function PriceEditDialog({
     
     let calculatedPrice = currentPrice;
     if (adjustmentType === 'percentage') {
-      calculatedPrice = currentPrice * (1 + adjustmentValue / 100);
+      calculatedPrice = currentPrice * (1 + effectiveAdjustmentValue / 100);
     } else {
-      calculatedPrice = currentPrice + adjustmentValue;
+      calculatedPrice = currentPrice + effectiveAdjustmentValue;
     }
 
     return Math.max(0, roundToTwoDecimals(calculatedPrice));
-  }, [goods, currentPriceType, adjustmentValue, adjustmentType, newPrices]);
+  }, [goods, currentPriceType, effectiveAdjustmentValue, adjustmentType, adjustmentValue, newPrices]);
 
   const handleClose = () => {
     // Reset form
@@ -147,7 +156,7 @@ export default function PriceEditDialog({
       // Apply to all items
       onBulkUpdate({
         priceType: currentPriceType,
-        adjustmentValue,
+        adjustmentValue: effectiveAdjustmentValue,
         adjustmentType,
         newPrice
       });
@@ -164,13 +173,13 @@ export default function PriceEditDialog({
         let newExportPrice = exportPrice;
         
         if (adjustmentType === 'percentage') {
-          newCostPrice = costPrice * (1 + adjustmentValue / 100);
-          newSalePrice = salePrice * (1 + adjustmentValue / 100);
-          newExportPrice = exportPrice * (1 + adjustmentValue / 100);
+          newCostPrice = costPrice * (1 + effectiveAdjustmentValue / 100);
+          newSalePrice = salePrice * (1 + effectiveAdjustmentValue / 100);
+          newExportPrice = exportPrice * (1 + effectiveAdjustmentValue / 100);
         } else {
-          newCostPrice = costPrice + adjustmentValue;
-          newSalePrice = salePrice + adjustmentValue;
-          newExportPrice = exportPrice + adjustmentValue;
+          newCostPrice = costPrice + effectiveAdjustmentValue;
+          newSalePrice = salePrice + effectiveAdjustmentValue;
+          newExportPrice = exportPrice + effectiveAdjustmentValue;
         }
         
         // Update all three prices with rounding
@@ -193,45 +202,11 @@ export default function PriceEditDialog({
   };
 
   const incrementValue = () => {
-    if (!goods) return;
-    
-    let newAdjustmentValue = adjustmentValue;
-    
-    if (adjustmentType === 'percentage') {
-      // Tăng 1% so với giá hiện tại
-      newAdjustmentValue = Math.min(1000, adjustmentValue + 1);
-    } else {
-      // Tăng 1000 VND so với giá hiện tại
-      newAdjustmentValue = adjustmentValue + 1000;
-    }
-    
-    setAdjustmentValue(newAdjustmentValue);
+    setIsAdding(true);
   };
 
   const decrementValue = () => {
-    if (!goods) return;
-    
-    let newAdjustmentValue = adjustmentValue;
-    
-    if (adjustmentType === 'percentage') {
-      // Giảm 1% so với giá hiện tại
-      newAdjustmentValue = Math.max(-100, adjustmentValue - 1);
-    } else {
-      // Giảm 1000 VND so với giá hiện tại
-      if (currentPriceType === 'all') {
-        // For "all", use minimum price as reference to avoid negative values
-        const costPrice = goods.costPrice || 0;
-        const salePrice = goods.salePrice || 0;
-        const exportPrice = goods.exportPrice || 0;
-        const minPrice = Math.min(costPrice, salePrice, exportPrice);
-        newAdjustmentValue = Math.max(-minPrice, adjustmentValue - 1000);
-      } else {
-        const currentPrice = goods[currentPriceType] || 0;
-        newAdjustmentValue = Math.max(-currentPrice, adjustmentValue - 1000);
-      }
-    }
-    
-    setAdjustmentValue(newAdjustmentValue);
+    setIsAdding(false);
   };
 
   if (!goods) return null;
@@ -319,33 +294,42 @@ export default function PriceEditDialog({
                 </Select>
               </FormControl>
 
-              <IconButton 
-                color="success" 
+              <Button
+                variant={isAdding ? 'contained' : 'outlined'}
+                color="success"
                 onClick={incrementValue}
                 sx={{ 
-                  bgcolor: 'success.lighter',
-                  '&:hover': { bgcolor: 'success.light' }
+                  minWidth: 40,
+                  height: 40,
+                  borderRadius: 1,
+                  fontWeight: 600
                 }}
               >
-                <Add size={16} />
-              </IconButton>
+                +
+              </Button>
 
-              <IconButton 
-                color="error" 
+              <Button
+                variant={!isAdding ? 'contained' : 'outlined'}
+                color="error"
                 onClick={decrementValue}
                 sx={{ 
-                  bgcolor: 'error.lighter',
-                  '&:hover': { bgcolor: 'error.light' }
+                  minWidth: 40,
+                  height: 40,
+                  borderRadius: 1,
+                  fontWeight: 600
                 }}
               >
-                <Minus size={16} />
-              </IconButton>
+                -
+              </Button>
 
               <NumericFormat
                 customInput={TextField}
                 size="small"
                 value={adjustmentValue}
-                onValueChange={(values) => setAdjustmentValue(values.floatValue || 0)}
+                onValueChange={(values) => {
+                  // Đảm bảo adjustmentValue luôn là giá trị tuyệt đối từ input
+                  setAdjustmentValue(Math.abs(values.floatValue || 0));
+                }}
                 thousandSeparator=","
                 sx={{ width: 120 }}
                 InputProps={{
@@ -490,11 +474,11 @@ export default function PriceEditDialog({
                     variant="body2" 
                     sx={{ 
                       fontWeight: 600,
-                      color: adjustmentValue >= 0 ? 'success.main' : 'error.main'
+                      color: effectiveAdjustmentValue >= 0 ? 'success.main' : 'error.main'
                     }}
                   >
-                    {adjustmentValue >= 0 ? '+' : ''}
-                    {adjustmentValue === 0 ? '0' : adjustmentValue.toLocaleString()} 
+                    {effectiveAdjustmentValue >= 0 ? '+' : ''}
+                    {effectiveAdjustmentValue === 0 ? '0' : effectiveAdjustmentValue.toLocaleString()} 
                     {adjustmentType === 'percentage' ? '%' : ' ₫'}
                   </Typography>
                 </Stack>
