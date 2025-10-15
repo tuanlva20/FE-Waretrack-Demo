@@ -30,7 +30,8 @@ export default function OrderListPage() {
     startDate: '',
     endDate: '',
     sortBy: 'createdAt',
-    sortDirection: 'desc'
+    sortDirection: 'desc',
+    tabType: 'all'
   });
 
   // Handle filters change
@@ -60,125 +61,184 @@ export default function OrderListPage() {
       console.error('Error fetching order data:', err);
       
       // Fallback to mock data if API fails
-      const mockData = {
-        orders: [
-          {
+      const allOrders = [
+        {
+          id: 1,
+          code: 'DH088706',
+          status: 'Phiếu tạm',
+          createdAt: '2024-10-14T16:28:00Z',
+          expectedDeliveryDate: '2024-10-15T09:00:00Z',
+          notes: 'Trả hàng tích lũy 1 gói mini 120g.',
+          salesChannel: 'Bán Nhanh',
+          totalAmount: 822000,
+          paidAmount: 0,
+          discountAmount: 0,
+          customer: {
             id: 1,
-            code: 'DH088706',
-            status: 'Phiếu tạm',
-            createdAt: '2024-10-14T16:28:00Z',
-            expectedDeliveryDate: '2024-10-15T09:00:00Z',
-            notes: 'Trả hàng tích lũy 1 gói mini 120g.',
-            salesChannel: 'Bán Nhanh',
-            totalAmount: 822000,
-            paidAmount: 0,
-            discountAmount: 0,
-            customer: {
-              id: 1,
-              code: 'TH-HHUDD',
-              name: 'HÀ HUY - ĐẮK ĐOA',
-              phone: '0123456789',
-              email: 'hahuy@example.com',
-              address: 'Đắk Đoa, Gia Lai'
-            },
-            receiver: {
-              id: 1,
-              name: 'ĐÔNG - XE HUYỆN (81A - 012.58)',
-              code: 'DONG001',
-              phone: '0123456789'
-            },
-            creator: {
-              id: 1,
-              name: 'PHƯƠNG - ONE ONE (0972.963.844)',
-              code: 'PHUONG001',
-              phone: '0972963844'
-            },
-            priceTable: 'Bảng giá chung',
-            items: [
-              {
-                id: 1,
-                goodsCode: 'O-PM118',
-                goodsName: 'Bánh gạo phô mai ngô 118g (20g/Th) (Thùng)',
-                quantity: 1,
-                unitPrice: 442000,
-                discount: 0,
-                salePrice: 442000,
-                totalPrice: 442000,
-                unitName: 'Thùng',
-                isPromotion: false,
-                stock: 50
-              },
-              {
-                id: 2,
-                goodsCode: 'O-PM118L',
-                goodsName: 'Bánh gạo phô mai ngô 118g (20g/Th) (Gói)',
-                quantity: 2,
-                unitPrice: 22100,
-                discount: 22100,
-                salePrice: 0,
-                totalPrice: 0,
-                unitName: 'Gói',
-                isPromotion: true,
-                promotionType: 'KM',
-                stock: 100
-              }
-            ],
-            promotionNotes: 'mặc định: Mua 1 Bánh gạo Ichi mini 120g vị cay (20g/Th) (Thùng), tặng 3 Bánh gạo Ichi mini 120g vị cay (20g/Th)'
+            code: 'TH-HHUDD',
+            name: 'HÀ HUY - ĐẮK ĐOA',
+            phone: '0123456789',
+            email: 'hahuy@example.com',
+            address: 'Đắk Đoa, Gia Lai'
           },
-          {
+          receiver: {
+            id: 1,
+            name: 'ĐÔNG - XE HUYỆN (81A - 012.58)',
+            code: 'DONG001',
+            phone: '0123456789'
+          },
+          creator: {
+            id: 1,
+            name: 'PHƯƠNG - ONE ONE (0972.963.844)',
+            code: 'PHUONG001',
+            phone: '0972963844'
+          },
+          priceTable: 'Bảng giá chung',
+          items: [
+            {
+              id: 1,
+              goodsCode: 'O-PM118',
+              goodsName: 'Bánh gạo phô mai ngô 118g (20g/Th) (Thùng)',
+              quantity: 1,
+              unitPrice: 442000,
+              discount: 0,
+              salePrice: 442000,
+              totalPrice: 442000,
+              unitName: 'Thùng',
+              isPromotion: false,
+              stock: 50
+            },
+            {
+              id: 2,
+              goodsCode: 'O-PM118L',
+              goodsName: 'Bánh gạo phô mai ngô 118g (20g/Th) (Gói)',
+              quantity: 2,
+              unitPrice: 22100,
+              discount: 22100,
+              salePrice: 0,
+              totalPrice: 0,
+              unitName: 'Gói',
+              isPromotion: true,
+              promotionType: 'KM',
+              stock: 100
+            }
+          ],
+          promotionNotes: 'mặc định: Mua 1 Bánh gạo Ichi mini 120g vị cay (20g/Th) (Thùng), tặng 3 Bánh gạo Ichi mini 120g vị cay (20g/Th)'
+        },
+        {
+          id: 2,
+          code: 'DH088707',
+          status: 'Đã xác nhận',
+          createdAt: '2024-10-14T16:29:00Z',
+          expectedDeliveryDate: '2024-10-15T10:00:00Z',
+          notes: '',
+          salesChannel: 'Bán Giao Hàng',
+          totalAmount: 408000,
+          paidAmount: 0,
+          discountAmount: 0,
+          customer: {
             id: 2,
-            code: 'DH088707',
-            status: 'Đã xác nhận',
-            createdAt: '2024-10-14T16:29:00Z',
-            expectedDeliveryDate: '2024-10-15T10:00:00Z',
-            notes: '',
-            salesChannel: 'Bán Giao Hàng',
-            totalAmount: 408000,
-            paidAmount: 0,
-            discountAmount: 0,
-            customer: {
-              id: 2,
-              code: 'KIM-LOAN',
-              name: 'KIM LOAN - ĐẮK ĐOA',
-              phone: '0987654321',
-              email: 'kimloan@example.com',
-              address: 'Đắk Đoa, Gia Lai'
-            },
-            receiver: {
-              id: 2,
-              name: 'MINH - XE HUYỆN (81B - 012.59)',
-              code: 'MINH001',
-              phone: '0987654321'
-            },
-            creator: {
-              id: 2,
-              name: 'TUYẾT - NV: ONE ONE',
-              code: 'TUYET001',
-              phone: '0987654321'
-            },
-            priceTable: 'Bảng giá chung',
-            items: [
-              {
-                id: 3,
-                goodsCode: 'O-IC120',
-                goodsName: 'Bánh gạo Ichi mini 120g vị cay (20g/Th) (Thùng)',
-                quantity: 1,
-                unitPrice: 380000,
-                discount: 0,
-                salePrice: 380000,
-                totalPrice: 380000,
-                unitName: 'Thùng',
-                isPromotion: false,
-                stock: 30
-              }
-            ],
-            promotionNotes: ''
-          }
-        ],
+            code: 'KIM-LOAN',
+            name: 'KIM LOAN - ĐẮK ĐOA',
+            phone: '0987654321',
+            email: 'kimloan@example.com',
+            address: 'Đắk Đoa, Gia Lai'
+          },
+          receiver: {
+            id: 2,
+            name: 'MINH - XE HUYỆN (81B - 012.59)',
+            code: 'MINH001',
+            phone: '0987654321'
+          },
+          creator: {
+            id: 2,
+            name: 'TUYẾT - NV: ONE ONE',
+            code: 'TUYET001',
+            phone: '0987654321'
+          },
+          priceTable: 'Bảng giá chung',
+          items: [
+            {
+              id: 3,
+              goodsCode: 'O-IC120',
+              goodsName: 'Bánh gạo Ichi mini 120g vị cay (20g/Th) (Thùng)',
+              quantity: 1,
+              unitPrice: 380000,
+              discount: 0,
+              salePrice: 380000,
+              totalPrice: 380000,
+              unitName: 'Thùng',
+              isPromotion: false,
+              stock: 30
+            }
+          ],
+          promotionNotes: ''
+        },
+        {
+          id: 3,
+          code: 'DH088708',
+          status: 'Phiếu tạm',
+          createdAt: '2024-10-14T17:00:00Z',
+          expectedDeliveryDate: '2024-10-16T09:00:00Z',
+          notes: 'Đơn hàng test',
+          salesChannel: 'Bán Nhanh',
+          totalAmount: 250000,
+          paidAmount: 0,
+          discountAmount: 0,
+          customer: {
+            id: 3,
+            code: 'TEST-001',
+            name: 'KHÁCH HÀNG TEST',
+            phone: '0123456789',
+            email: 'test@example.com',
+            address: 'Test Address'
+          },
+          receiver: {
+            id: 3,
+            name: 'RECEIVER TEST',
+            code: 'REC001',
+            phone: '0123456789'
+          },
+          creator: {
+            id: 3,
+            name: 'CREATOR TEST',
+            code: 'CRE001',
+            phone: '0123456789'
+          },
+          priceTable: 'Bảng giá chung',
+          items: [
+            {
+              id: 4,
+              goodsCode: 'TEST-001',
+              goodsName: 'Sản phẩm test',
+              quantity: 1,
+              unitPrice: 250000,
+              discount: 0,
+              salePrice: 250000,
+              totalPrice: 250000,
+              unitName: 'Cái',
+              isPromotion: false,
+              stock: 100
+            }
+          ],
+          promotionNotes: ''
+        }
+      ];
+
+      // Filter orders based on tabType
+      let filteredOrders = allOrders;
+      if (filters.tabType === 'temporary') {
+        filteredOrders = allOrders.filter(order => order.status === 'Phiếu tạm');
+      } else if (filters.tabType === 'processed') {
+        filteredOrders = allOrders.filter(order => order.status !== 'Phiếu tạm');
+      }
+
+      const mockData = {
+        orders: filteredOrders,
         pagination: {
           page: 1,
           pageSize: 20,
-          total: 2,
+          total: filteredOrders.length,
           totalPages: 1
         }
       };

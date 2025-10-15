@@ -8,6 +8,13 @@ export default function DatePicker() {
     MuiDatePicker: {
       defaultProps: {
         slots: { openPickerIcon: () => <Calendar /> }
+      },
+      styleOverrides: {
+        root: {
+          '& .MuiInputBase-input': {
+            fontSize: '0.875rem' // Match other small inputs
+          }
+        }
       }
     }
   };

@@ -58,6 +58,9 @@ export default function PickersTextField(theme) {
               style: {
                 '& .MuiPickersInputBase-sectionsContainer': {
                   padding: '10px 10px 10px 0px'
+                },
+                '& .MuiPickersInputBase-input': {
+                  fontSize: '0.875rem' // Match other small inputs
                 }
               }
             }

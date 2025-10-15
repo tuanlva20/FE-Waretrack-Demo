@@ -8,8 +8,8 @@ import AccordionSummary from './AccordionSummary';
 import Alert from './Alert';
 import AlertTitle from './AlertTitle';
 import Autocomplete from './Autocomplete';
-import Badge from './Badge';
 import Backdrop from './Backdrop';
+import Badge from './Badge';
 import Body from './Body';
 import Button from './Button';
 import ButtonBase from './ButtonBase';
@@ -104,7 +104,7 @@ export default function ComponentsOverrides(theme) {
     TableHead(theme),
     TablePagination(),
     TableRow(),
-    Tabs(),
+    Tabs(theme),
     ToggleButton(theme),
     Tooltip(theme),
     TreeItem(),

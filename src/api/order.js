@@ -25,6 +25,7 @@ export async function getOrderList(filters = {}) {
     if (filters.salesChannel && filters.salesChannel !== 'all') params.salesChannel = filters.salesChannel;
     if (filters.startDate) params.startDate = filters.startDate;
     if (filters.endDate) params.endDate = filters.endDate;
+    if (filters.tabType && filters.tabType !== 'all') params.tabType = filters.tabType;
 
     const response = await axiosServices.get('/api/orders/list', { params });
     return response.data.data;

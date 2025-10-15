@@ -113,7 +113,8 @@ export default function OrderFilter({
       sortBy: 'createdAt',
       sortDirection: 'desc',
       page: 1,
-      pageSize: filters.pageSize || 20
+      pageSize: filters.pageSize || 20,
+      tabType: 'all'
     });
     
     // Refresh main data
@@ -209,7 +210,8 @@ export default function OrderFilter({
               }}
               sx={{
                 '& .MuiOutlinedInput-root': {
-                  bgcolor: 'background.paper'
+                  bgcolor: 'background.paper',
+                  height: '40px' // Match date picker height
                 },
                 width: '100%',
                 minWidth: '300px'
@@ -219,12 +221,13 @@ export default function OrderFilter({
 
           {/* Status Filter */}
           <Grid item xs={12} md={1.5}>
-            <FormControl fullWidth size="small">
+            <FormControl fullWidth size="small" sx={{ height: '40px' }}>
               <InputLabel>Trạng thái</InputLabel>
               <Select
                 value={status}
                 label="Trạng thái"
                 onChange={handleStatusChange}
+                sx={{ height: '40px' }}
               >
                 <MenuItem value="all">Tất cả trạng thái</MenuItem>
                 <MenuItem value={ORDER_STATUS.TEMPORARY}>{ORDER_STATUS.TEMPORARY}</MenuItem>
@@ -239,12 +242,13 @@ export default function OrderFilter({
 
           {/* Sales Channel Filter */}
           <Grid item xs={12} md={1.5}>
-            <FormControl fullWidth size="small">
+            <FormControl fullWidth size="small" sx={{ height: '40px' }}>
               <InputLabel>Kênh bán</InputLabel>
               <Select
                 value={salesChannel}
                 label="Kênh bán"
                 onChange={handleSalesChannelChange}
+                sx={{ height: '40px' }}
               >
                 <MenuItem value="all">Tất cả kênh</MenuItem>
                 <MenuItem value={SALES_CHANNEL.QUICK_SALE}>{SALES_CHANNEL.QUICK_SALE}</MenuItem>
@@ -268,7 +272,15 @@ export default function OrderFilter({
                       <InputAdornment position="start">
                         <Calendar1 size={16} />
                       </InputAdornment>
-                    )
+                    ),
+                    sx: {
+                      fontSize: '0.875rem' // Match other inputs font size
+                    }
+                  },
+                  sx: {
+                    '& .MuiInputBase-input': {
+                      fontSize: '0.875rem' // Ensure input text is small
+                    }
                   }
                 }
               }}
@@ -290,7 +302,15 @@ export default function OrderFilter({
                       <InputAdornment position="start">
                         <Calendar1 size={16} />
                       </InputAdornment>
-                    )
+                    ),
+                    sx: {
+                      fontSize: '0.875rem' // Match other inputs font size
+                    }
+                  },
+                  sx: {
+                    '& .MuiInputBase-input': {
+                      fontSize: '0.875rem' // Ensure input text is small
+                    }
                   }
                 }
               }}
@@ -299,12 +319,13 @@ export default function OrderFilter({
 
           {/* Sort Filter */}
           <Grid item xs={12} md={1}>
-            <FormControl fullWidth size="small">
+            <FormControl fullWidth size="small" sx={{ height: '40px' }}>
               <InputLabel>Sắp xếp</InputLabel>
               <Select
                 value={sortBy}
                 label="Sắp xếp"
                 onChange={handleSortChange}
+                sx={{ height: '40px' }}
               >
                 <MenuItem value="createdAt">Mới nhất</MenuItem>
                 <MenuItem value="createdAt_desc">Cũ nhất</MenuItem>
@@ -327,6 +348,7 @@ export default function OrderFilter({
               onClick={handleRefresh}
               disabled={loading}
               size="small"
+              sx={{ height: '40px' }}
             >
               Làm mới
             </Button>
