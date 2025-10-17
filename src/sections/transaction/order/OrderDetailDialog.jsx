@@ -341,8 +341,8 @@ export default function OrderDetailDialog({ open, onClose, order, onRefresh }) {
                       </Typography>
                     </Stack>
                     <Stack direction="row" justifyContent="space-between">
-                      <Typography variant="body2">Tổng tiền hàng:</Typography>
-                      <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                      <Typography variant="body1" sx={{ fontWeight: 600 }}>Tổng tiền hàng:</Typography>
+                      <Typography variant="body1" sx={{ fontWeight: 600 }}>
                         <NumericFormat
                           value={totalAmount}
                           displayType="text"

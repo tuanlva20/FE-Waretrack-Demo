@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react';
 
 // material-ui
 import AppBar from '@mui/material/AppBar';
-import Autocomplete from '@mui/material/Autocomplete';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
@@ -45,7 +44,6 @@ import {
   createOrder,
   formatOrderForAPI,
   getCustomersList,
-  getPriceTablesList,
   getUsersList,
   updateOrder,
   validateOrderData
@@ -54,6 +52,9 @@ import { openSnackbar } from 'api/snackbar';
 import { ORDER_STATUS, SALES_CHANNEL } from 'types/order';
 import { parseApiError } from 'utils/errorHandler';
 import CustomerFormDialog from './CustomerFormDialog';
+import DebtInfoSection from './section/DebtInfoSection';
+import DeliveryTab from './tabs/DeliveryTab';
+import QuickSaleTab from './tabs/QuickSaleTab';
 
 // assets
 import {
@@ -61,7 +62,6 @@ import {
   ArrowDown2,
   CloseCircle,
   Home2,
-  Location,
   Minus,
   Money,
   MoneyChange,
@@ -69,8 +69,7 @@ import {
   Save2,
   SearchNormal1,
   Trash,
-  TruckFast,
-  User
+  TruckFast
 } from 'iconsax-reactjs';
 
 // ==============================|| TRANSITION ||============================== //
@@ -136,6 +135,21 @@ export default function OrderDialog({ open, onClose, editData = null }) {
   const [orderItems, setOrderItems] = useState([]);
   const [goodsSearchResults, setGoodsSearchResults] = useState([]);
   const [goodsSearchLoading, setGoodsSearchLoading] = useState(false);
+  const [goodsPagination, setGoodsPagination] = useState({
+    total: 0,
+    page: 0,
+    pageSize: 20,
+    totalPages: 0
+  });
+  const [currentPage, setCurrentPage] = useState(1);
+  const [isDataLoaded, setIsDataLoaded] = useState(false);
+  
+  // Debt information
+  const [debtInfo, setDebtInfo] = useState({
+    currentDebt: 0,        // Công nợ hiện tại
+    debtLimit: 10000000,   // Công nợ cho phép (10 triệu)
+    debtType: 'store'      // 'store' hoặc 'employee'
+  });
 
   const isEdit = Boolean(editData);
   const dialogTitle = isEdit ? 'Sửa đơn hàng' : 'Tạo đơn hàng mới';
@@ -159,68 +173,77 @@ export default function OrderDialog({ open, onClose, editData = null }) {
 
   // Load data on mount
   useEffect(() => {
-    if (open) {
+    if (open && !isDataLoaded) {
       const loadData = async () => {
         try {
-          const [customersData, usersData, priceTablesData, categoriesData] = await Promise.all([
+          // Load all required data in parallel (excluding price tables for new orders)
+          const [customersData, usersData, categoriesData, goodsResponse] = await Promise.all([
             getCustomersList(),
             getUsersList(),
-            getPriceTablesList(),
-            getCategoriesList()
+            getCategoriesList(),
+            getGoodsList({ 
+              page: 1, 
+              pageSize: 20,
+              sortBy: 'createdAt',
+              sortDirection: 'desc'
+            })
           ]);
+          
           setCustomers(customersData);
           setUsers(usersData);
-          setPriceTables(priceTablesData);
           setCategories(categoriesData);
-          
-          // Load initial goods for display (20 items)
-          const goodsResponse = await getGoodsList({ 
-            page: 1, 
-            pageSize: 20,
-            sortBy: 'createdAt',
-            sortDirection: 'desc'
-          });
           setGoodsSearchResults(goodsResponse.goods || []);
+          setGoodsPagination(goodsResponse.pagination || {
+            total: 0,
+            page: 0,
+            pageSize: 20,
+            totalPages: 0
+          });
+          setCurrentPage(1);
+          setIsDataLoaded(true);
+          
+          // Set default price table for new orders
+          setPriceTables([{ id: 1, name: 'Bảng giá chung', isDefault: true }]);
+          
+          console.log('Data loaded successfully:', {
+            customers: customersData.length,
+            users: usersData.length,
+            categories: categoriesData.length,
+            goods: goodsResponse.goods?.length || 0,
+            pagination: goodsResponse.pagination
+          });
         } catch (error) {
           console.error('Error loading data:', error);
-          // Use mock data for development
-          setCustomers([
-            { id: 1, code: 'TH-HHUDD', name: 'HÀ HUY - ĐẮK ĐOA', phone: '0123456789', address: 'Đắk Đoa, Gia Lai' },
-            { id: 2, code: 'KIM-LOAN', name: 'KIM LOAN - ĐẮK ĐOA', phone: '0987654321', address: 'Đắk Đoa, Gia Lai' }
-          ]);
-          setUsers([
-            { id: 1, name: 'ĐÔNG - XE HUYỆN (81A - 012.58)', code: 'DONG001' },
-            { id: 2, name: 'PHƯƠNG - ONE ONE (0972.963.844)', code: 'PHUONG001' }
-          ]);
-          setPriceTables([
-            { id: 1, name: 'Bảng giá chung', isDefault: true }
-          ]);
-          setCategories([
-            { id: 1, name: 'Bánh kẹo' },
-            { id: 2, name: 'Nước giải khát' },
-            { id: 3, name: 'Thực phẩm khô' }
-          ]);
           
-          // Mock goods data
-          setGoodsSearchResults([
-            { id: 1, code: 'AH-TD90', name: 'Thạch dừa anh hồng 90g (16g6c/Th)', salePrice: 25500, stock: 100 },
-            { id: 2, code: 'TT-240', name: 'Đậu phộng 240g (24Hũ/Th)', salePrice: 1056000, stock: 50 },
-            { id: 3, code: 'O-PM118', name: 'Bánh gạo phô mai ngô 118g (20g/Th)', salePrice: 442000, stock: 75 },
-            { id: 4, code: 'O-IC120', name: 'Bánh gạo Ichi mini 120g vì cay (20g/Th)', salePrice: 380000, stock: 30 },
-            { id: 5, code: 'BM-120', name: 'Bánh mochi 120g (24g/Th)', salePrice: 864000, stock: 40 },
-            { id: 6, code: 'KT-120', name: 'Keo trái cây 120g (24g/Th)', salePrice: 384000, stock: 60 },
-            { id: 7, code: 'BP-200', name: 'Bánh phồng 200g (24Hộp/Th)', salePrice: 1188000, stock: 25 },
-            { id: 8, code: 'BD-180', name: 'Bánh dừa nướng 180g (12g/Th)', salePrice: 576000, stock: 35 },
-            { id: 9, code: 'PC-54', name: 'Bánh Ốc quế Pocoro 54g (20h/Th)', salePrice: 860000, stock: 45 },
-            { id: 10, code: 'ZK-264', name: 'Bánh Zeus kẹp kem 264g (12g/Th)', salePrice: 768000, stock: 55 },
-            { id: 11, code: 'TD-150', name: 'Thạch dừa anh hồng 150g (12g/Th)', salePrice: 35400, stock: 20 },
-            { id: 12, code: 'DN-100', name: 'Donut 10 vị scoola (10h/Th)', salePrice: 423000, stock: 80 }
-          ]);
+          // Show error message to user
+          openSnackbar({
+            open: true,
+            message: 'Lỗi khi tải dữ liệu. Vui lòng thử lại.',
+            variant: 'alert',
+            alert: { color: 'error' }
+          });
+          
+          // Set empty arrays instead of mock data
+          setCustomers([]);
+          setUsers([]);
+          setCategories([]);
+          setGoodsSearchResults([]);
+          setGoodsPagination({
+            total: 0,
+            page: 0,
+            pageSize: 20,
+            totalPages: 0
+          });
+          setCurrentPage(1);
+          setIsDataLoaded(true); // Mark as loaded even on error to prevent retry loop
+          
+          // Set default price table even on error
+          setPriceTables([{ id: 1, name: 'Bảng giá chung', isDefault: true }]);
         }
       };
       loadData();
     }
-  }, [open]);
+  }, [open, isDataLoaded]);
 
   // Reset form when dialog opens/closes or edit data changes
   useEffect(() => {
@@ -246,6 +269,15 @@ export default function OrderDialog({ open, onClose, editData = null }) {
     setOrderItems([]);
     setGoodsSearchResults([]);
     setGoodsSearchTerm('');
+    setSelectedCategory('all');
+    setGoodsPagination({
+      total: 0,
+      page: 0,
+      pageSize: 20,
+      totalPages: 0
+    });
+    setCurrentPage(1);
+    setIsDataLoaded(false);
     setActiveTab(0);
     setIsSubmitting(false);
     setShowCustomerDialog(false);
@@ -255,6 +287,37 @@ export default function OrderDialog({ open, onClose, editData = null }) {
   // Debounce timer ref
   const searchTimerRef = useRef(null);
 
+  // Handle pagination
+  const handlePageChange = async (newPage) => {
+    if (newPage < 1 || newPage > goodsPagination.totalPages) return;
+    
+    setCurrentPage(newPage);
+    setGoodsSearchLoading(true);
+    
+    try {
+      const goodsResponse = await getGoodsList({ 
+        page: newPage, 
+        pageSize: 20,
+        search: goodsSearchTerm || undefined,
+        categoryId: selectedCategory !== 'all' ? selectedCategory : undefined,
+        sortBy: 'createdAt',
+        sortDirection: 'desc'
+      });
+      setGoodsSearchResults(goodsResponse.goods || []);
+      setGoodsPagination(goodsResponse.pagination || {
+        total: 0,
+        page: newPage - 1,
+        pageSize: 20,
+        totalPages: 0
+      });
+    } catch (error) {
+      console.error('Error loading page:', error);
+      setGoodsSearchResults([]);
+    } finally {
+      setGoodsSearchLoading(false);
+    }
+  };
+
   // Handle goods search with debounce
   const handleGoodsSearch = async (searchTerm, categoryId = selectedCategory) => {
     // Clear previous timer
@@ -262,9 +325,12 @@ export default function OrderDialog({ open, onClose, editData = null }) {
       clearTimeout(searchTimerRef.current);
     }
 
-    if (!searchTerm || searchTerm.length === 0) {
-      // Load default goods when search is empty
-      setGoodsSearchLoading(true);
+    // Set loading immediately for UX feedback
+    setGoodsSearchLoading(true);
+    setCurrentPage(1); // Reset to first page when searching
+
+    // If search term is empty or less than 2 characters, load default goods
+    if (!searchTerm || searchTerm.length < 2) {
       try {
         const goodsResponse = await getGoodsList({ 
           page: 1, 
@@ -274,20 +340,26 @@ export default function OrderDialog({ open, onClose, editData = null }) {
           sortDirection: 'desc'
         });
         setGoodsSearchResults(goodsResponse.goods || []);
+        setGoodsPagination(goodsResponse.pagination || {
+          total: 0,
+          page: 0,
+          pageSize: 20,
+          totalPages: 0
+        });
       } catch (error) {
         console.error('Error loading goods:', error);
+        setGoodsSearchResults([]);
+        setGoodsPagination({
+          total: 0,
+          page: 0,
+          pageSize: 20,
+          totalPages: 0
+        });
       } finally {
         setGoodsSearchLoading(false);
       }
       return;
     }
-
-    if (searchTerm.length < 2) {
-      return;
-    }
-
-    // Set loading immediately for UX feedback
-    setGoodsSearchLoading(true);
 
     // Debounce the search - wait 500ms after user stops typing
     searchTimerRef.current = setTimeout(async () => {
@@ -301,14 +373,23 @@ export default function OrderDialog({ open, onClose, editData = null }) {
           sortDirection: 'desc'
         });
         setGoodsSearchResults(goodsResponse.goods || []);
+        setGoodsPagination(goodsResponse.pagination || {
+          total: 0,
+          page: 0,
+          pageSize: 20,
+          totalPages: 0
+        });
+        setCurrentPage(1); // Reset to first page after search
       } catch (error) {
         console.error('Error searching goods:', error);
-        // Filter mock data if available
-        const filtered = goodsSearchResults.filter(g => 
-          g.code?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          g.name?.toLowerCase().includes(searchTerm.toLowerCase())
-        );
-        setGoodsSearchResults(filtered);
+        setGoodsSearchResults([]);
+        setGoodsPagination({
+          total: 0,
+          page: 0,
+          pageSize: 20,
+          totalPages: 0
+        });
+        setCurrentPage(1);
       } finally {
         setGoodsSearchLoading(false);
       }
@@ -415,6 +496,25 @@ export default function OrderDialog({ open, onClose, editData = null }) {
   };
 
   const totals = calculateTotals();
+  
+  // Calculate debt information - recalculate when activeTab changes
+  const debtInfoCalculated = (() => {
+    const finalTotal = totals.finalTotal;
+    const newTotalDebt = debtInfo.currentDebt + finalTotal;
+    const isDebtExceeded = newTotalDebt > debtInfo.debtLimit;
+    
+    // Tab 0: Bán thường -> Công nợ nhân viên
+    // Tab 1: Bán giao hàng -> Công nợ cửa hàng
+    const debtType = activeTab === 0 ? 'employee' : 'store';
+    
+    return {
+      currentDebt: debtInfo.currentDebt,
+      debtLimit: debtInfo.debtLimit,
+      newTotalDebt,
+      isDebtExceeded,
+      debtType
+    };
+  })();
 
 
 
@@ -554,35 +654,76 @@ export default function OrderDialog({ open, onClose, editData = null }) {
             overflow: 'hidden',
             minHeight: isMobile ? 'auto' : '100%'
           }}>
-            {/* Search Bar */}
+            {/* Search Bar with Filter */}
             <Box sx={{ p: isMobile ? 1.5 : 2, borderBottom: 1, borderColor: 'divider' }}>
-              <TextField
-                fullWidth
-                size={isMobile ? "medium" : "small"}
-                placeholder="Tìm hàng hóa (F3)"
-                value={goodsSearchTerm}
-                onChange={(e) => {
-                  setGoodsSearchTerm(e.target.value);
-                  handleGoodsSearch(e.target.value);
-                }}
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <SearchNormal1 size={isMobile ? 24 : 20} />
-                    </InputAdornment>
-                  ),
-                  endAdornment: goodsSearchLoading ? (
-                    <InputAdornment position="end">
-                      <CircularProgress size={20} />
-                    </InputAdornment>
-                  ) : null
-                }}
-                sx={isMobile ? {
-                  '& .MuiOutlinedInput-root': {
-                    fontSize: '1rem'
-                  }
-                } : {}}
-              />
+              <Stack spacing={1} alignItems="center" direction="row">
+                {/* Search Input */}
+                <TextField
+                  fullWidth
+                  size={isMobile ? "medium" : "small"}
+                  placeholder="Tìm hàng hóa (F3)"
+                  value={goodsSearchTerm}
+                  onChange={(e) => {
+                    setGoodsSearchTerm(e.target.value);
+                    handleGoodsSearch(e.target.value, selectedCategory);
+                  }}
+                  InputProps={{
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <SearchNormal1 size={isMobile ? 24 : 20} />
+                      </InputAdornment>
+                    ),
+                    endAdornment: goodsSearchLoading ? (
+                      <InputAdornment position="end">
+                        <CircularProgress size={20} />
+                      </InputAdornment>
+                    ) : null
+                  }}
+                  sx={isMobile ? {
+                    '& .MuiOutlinedInput-root': {
+                      fontSize: '1rem'
+                    }
+                  } : {}}
+                />
+
+                {/* Category Filter */}
+                  <FormControl size={isMobile ? "medium" : "small"} sx={{ minWidth: isMobile ? 160 : 140, flex: 1 }}>
+                    <Select
+                      value={selectedCategory}
+                      onChange={(e) => {
+                        setSelectedCategory(e.target.value);
+                        handleGoodsSearch(goodsSearchTerm, e.target.value);
+                      }}
+                      displayEmpty
+                    >
+                      <MenuItem value="all">Tất cả loại hàng</MenuItem>
+                      {categories.map((cat) => (
+                        <MenuItem key={cat.id} value={cat.id}>
+                          {cat.name}
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                  <IconButton
+                    onClick={() => {
+                      setSelectedCategory('all');
+                      setGoodsSearchTerm('');
+                      handleGoodsSearch('', 'all');
+                    }}
+                    size={isMobile ? "medium" : "small"}
+                    sx={{ 
+                      border: 1,
+                      borderColor: 'divider',
+                      borderRadius: 1,
+                      '&:hover': {
+                        borderColor: 'primary.main',
+                        bgcolor: 'primary.50'
+                      }
+                    }}
+                  >
+                    <Refresh size={isMobile ? 20 : 18} />
+                  </IconButton>
+              </Stack>
             </Box>
 
             {/* Tabs */}
@@ -612,43 +753,6 @@ export default function OrderDialog({ open, onClose, editData = null }) {
               </Tabs>
             </Box>
 
-            {/* Filter Bar */}
-            <Box sx={{ p: isMobile ? 1.5 : 2, borderBottom: 1, borderColor: 'divider', bgcolor: 'grey.50' }}>
-              <Stack direction="row" spacing={1} alignItems="center">
-                <FormControl size={isMobile ? "medium" : "small"} sx={{ minWidth: isMobile ? 140 : 120 }}>
-                  <Select
-                    value={selectedCategory}
-                    onChange={(e) => {
-                      setSelectedCategory(e.target.value);
-                      handleGoodsSearch(goodsSearchTerm, e.target.value);
-                    }}
-                    displayEmpty
-                  >
-                    <MenuItem value="all">Tất cả loại hàng</MenuItem>
-                    {categories.map((cat) => (
-                      <MenuItem key={cat.id} value={cat.id}>
-                        {cat.name}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-                <IconButton
-                  size={isMobile ? "medium" : "small"}
-                  onClick={() => {
-                    setSelectedCategory('all');
-                    setGoodsSearchTerm('');
-                    handleGoodsSearch('', 'all');
-                  }}
-                  sx={{ 
-                    bgcolor: 'background.paper',
-                    '&:hover': { bgcolor: 'primary.lighter' }
-                  }}
-                  title="Làm mới"
-                >
-                  <Refresh size={isMobile ? 20 : 18} />
-                </IconButton>
-              </Stack>
-            </Box>
 
             {/* Goods Grid */}
             <Box sx={{ 
@@ -785,11 +889,25 @@ export default function OrderDialog({ open, onClose, editData = null }) {
               alignItems: 'center'
             }}>
               <Typography variant="caption" color="text.secondary">
-                1/32
+                {currentPage}/{goodsPagination.totalPages} ({goodsPagination.total} sản phẩm)
               </Typography>
               <Stack direction="row" spacing={1}>
-                <IconButton size="small"><ArrowDown2 style={{ transform: 'rotate(90deg)' }} size={16} /></IconButton>
-                <IconButton size="small"><ArrowDown2 style={{ transform: 'rotate(-90deg)' }} size={16} /></IconButton>
+                <IconButton 
+                  size="small"
+                  disabled={currentPage <= 1 || goodsSearchLoading}
+                  onClick={() => handlePageChange(currentPage - 1)}
+                  title="Trang trước"
+                >
+                  <ArrowDown2 style={{ transform: 'rotate(90deg)' }} size={16} />
+                </IconButton>
+                <IconButton 
+                  size="small"
+                  disabled={currentPage >= goodsPagination.totalPages || goodsSearchLoading}
+                  onClick={() => handlePageChange(currentPage + 1)}
+                  title="Trang sau"
+                >
+                  <ArrowDown2 style={{ transform: 'rotate(-90deg)' }} size={16} />
+                </IconButton>
               </Stack>
             </Box>
           </Box>
@@ -855,144 +973,25 @@ export default function OrderDialog({ open, onClose, editData = null }) {
                     </Box>
                   </Stack>
 
-                  {/* Tab 0: Bán thường - Nhân viên tự nhận hàng */}
-                  {activeTab === 0 && (
-                    <>
-                      <Box>
-                        <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 0.5 }}>
-                          <User size={16} />
-                          <Typography variant="caption" color="text.secondary">
-                            Nhân viên nhận hàng <span style={{ color: 'red' }}>*</span>
-                          </Typography>
-                        </Stack>
-                        <Controller
-                          name="receiverId"
-                          control={control}
-                          render={({ field }) => (
-                            <Autocomplete
-                              size={isMobile ? "medium" : "small"}
-                              options={users}
-                              getOptionLabel={(option) => option.name || ''}
-                              value={users.find(u => u.id === field.value) || null}
-                              onChange={(event, newValue) => {
-                                field.onChange(newValue ? newValue.id : null);
-                              }}
-                              isOptionEqualToValue={(option, value) => option.id === value?.id}
-                              renderInput={(params) => (
-                                <TextField
-                                  {...params}
-                                  size={isMobile ? "medium" : "small"}
-                                  placeholder="Chọn nhân viên"
-                                  error={!!errors.receiverId}
-                                />
-                              )}
-                            />
-                          )}
-                        />
-                      </Box>
-                    </>
-                  )}
-
-                  {/* Tab 1: Bán giao hàng - Có khách hàng và địa chỉ */}
-                  {activeTab === 1 && (
-                    <>
-                      {/* Customer Selection */}
-                      <Box>
-                        <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 0.5 }}>
-                          <User size={16} />
-                          <Typography variant="caption" color="text.secondary">
-                            Tên người nhận <span style={{ color: 'red' }}>*</span>
-                          </Typography>
-                        </Stack>
-                        <Controller
-                          name="customerId"
-                          control={control}
-                          render={({ field }) => (
-                            <Autocomplete
-                              size="small"
-                              options={customers}
-                              getOptionLabel={(option) => option.name || ''}
-                              value={customers.find(c => c.id === field.value) || null}
-                              onChange={(event, newValue) => {
-                                field.onChange(newValue ? newValue.id : null);
-                              }}
-                              isOptionEqualToValue={(option, value) => option.id === value?.id}
-                              renderInput={(params) => (
-                                <TextField
-                                  {...params}
-                                  size="small"
-                                  placeholder="Chọn khách hàng"
-                                  error={!!errors.customerId}
-                                />
-                              )}
-                            />
-                          )}
-                        />
-                      </Box>
-
-                      {/* Phone */}
-                      <TextField
-                        fullWidth
-                        size="small"
-                        placeholder="Số điện thoại"
-                        value={customers.find(c => c.id === watchedValues.customerId)?.phone || ''}
-                        disabled
-                      />
-
-                      {/* Delivery Address Selection */}
-                      <Box>
-                        <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 0.5 }}>
-                          <Location size={16} />
-                          <Typography variant="caption" color="text.secondary">
-                            Địa chỉ giao hàng
-                          </Typography>
-                        </Stack>
-                        <Autocomplete
-                          size="small"
-                          options={[
-                            'Lạc Long Quân, Phường Thắng Lợi, Thành phố Pleiku, Gia Lai'
-                          ]}
-                          value="Lạc Long Quân, Phường Thắng Lợi, Thành phố Pleiku, Gia Lai"
-                          renderInput={(params) => (
-                            <TextField
-                              {...params}
-                              size="small"
-                              placeholder="Chọn địa chỉ"
-                            />
-                          )}
-                        />
-                      </Box>
-
-                      {/* Address Detail */}
-                      <TextField
-                        fullWidth
-                        size="small"
-                        placeholder="Địa chỉ chi tiết (Số nhà, ngõ, đường)"
-                      />
-
-                      {/* Location Fields */}
-                      <Stack direction="row" spacing={1}>
-                        <TextField
-                          fullWidth
-                          size="small"
-                          placeholder="Tỉnh/TP - Quận/Huyện"
-                        />
-                        <TextField
-                          fullWidth
-                          size="small"
-                          placeholder="Phường/Xã"
-                        />
-                      </Stack>
-
-                      {/* Note for delivery */}
-                      <TextField
-                        fullWidth
-                        size="small"
-                        placeholder="Ghi chú cho ta"
-                        multiline
-                        rows={2}
-                      />
-                    </>
+                  {/* Tab Content */}
+                  {activeTab === 0 ? (
+                    <QuickSaleTab
+                      control={control}
+                      users={users}
+                      errors={errors}
+                      watchedValues={watchedValues}
+                      handleAmountChange={handleAmountChange}
+                      handleAmountFocus={handleAmountFocus}
+                    />
+                  ) : (
+                    <DeliveryTab
+                      control={control}
+                      customers={customers}
+                      errors={errors}
+                      watchedValues={watchedValues}
+                      handleAmountChange={handleAmountChange}
+                      handleAmountFocus={handleAmountFocus}
+                    />
                   )}
                 </Stack>
               </Box>
@@ -1118,15 +1117,15 @@ export default function OrderDialog({ open, onClose, editData = null }) {
                                     textAlign: 'center',
                                     fontSize: '0.75rem',
                                     fontWeight: 600,
-                                    padding: '2px 4px'
+                                    padding: '2px 6px'
                                   } 
                                 }}
                                 sx={{ 
-                                  width: 40,
+                                  width: 60,
                                   '& .MuiOutlinedInput-root': {
                                     height: 24,
                                     '& input': {
-                                      padding: '2px 4px'
+                                      padding: '2px 6px'
                                     }
                                   }
                                 }}
@@ -1265,10 +1264,20 @@ export default function OrderDialog({ open, onClose, editData = null }) {
                 flexShrink: 0
               }}>
                 <Stack spacing={isMobile ? 0.75 : 1}>
+                  {/* Debt Information - Chỉ hiển thị khi đã chọn người nhận */}
+                  {((activeTab === 0 && watchedValues.receiverId) || (activeTab === 1 && watchedValues.customerId)) && (
+                    <DebtInfoSection 
+                      debtInfo={debtInfoCalculated} 
+                      isMobile={isMobile} 
+                    />
+                  )}
+                  
+                  <Divider />
+                  
                   {/* Common Summary */}
                   <Stack direction="row" justifyContent="space-between">
-                    <Typography variant="body2">Tổng tiền hàng</Typography>
-                    <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                    <Typography variant="body1" sx={{ fontWeight: 600 }} textTransform={'uppercase'}>Tổng tiền hàng</Typography>
+                    <Typography variant="body1" sx={{ fontWeight: 600 }}>
                       <NumericFormat
                         value={totals.totalAmount}
                         displayType="text"
@@ -1277,186 +1286,84 @@ export default function OrderDialog({ open, onClose, editData = null }) {
                     </Typography>
                   </Stack>
 
-                  {/* Input fields for Tab 0: Bán thường */}
-                  {activeTab === 0 && (
-                    <>
-                      {/* Khuyến mãi input */}
-                      <Stack direction="row" alignItems="center" spacing={2}>
-                        <Typography variant="body2" sx={{ minWidth: 80, fontWeight: 600 }}>
-                          Khuyến mãi:
-                        </Typography>
-                        <Controller
-                          name="promotionAmount"
-                          control={control}
-                          render={({ field }) => (
-                            <NumericFormat
-                              {...field}
-                              customInput={TextField}
-                              size="small"
-                              placeholder="0"
-                              thousandSeparator=","
-                              onChange={(e) => handleAmountChange(e, field)}
-                              onFocus={(e) => handleAmountFocus(e, field)}
-                              value={field.value}
-                              sx={{ flex: 1 }}
-                            />
-                          )}
-                        />
-                      </Stack>
-
-                      {/* Khách thanh toán input */}
-                      <Stack direction="row" alignItems="center" spacing={2}>
-                        <Typography variant="body2" sx={{ minWidth: 80, fontWeight: 600 }}>
-                          Khách trả:
-                        </Typography>
-                        <Controller
-                          name="customerPaidAmount"
-                          control={control}
-                          render={({ field }) => (
-                            <NumericFormat
-                              {...field}
-                              customInput={TextField}
-                              size="small"
-                              placeholder="0"
-                              thousandSeparator=","
-                              onChange={(e) => handleAmountChange(e, field)}
-                              onFocus={(e) => handleAmountFocus(e, field)}
-                              value={field.value}
-                              sx={{ flex: 1 }}
-                            />
-                          )}
-                        />
-                      </Stack>
-                    </>
-                  )}
-
-                  {/* Input fields for Tab 1: Bán giao hàng */}
-                  {activeTab === 1 && (
-                    <>
-                      {/* Khuyến mãi input */}
-                      <Stack direction="row" alignItems="center" spacing={2}>
-                        <Typography variant="body2" sx={{ minWidth: 80, fontWeight: 600 }}>
-                          Khuyến mãi:
-                        </Typography>
-                        <Controller
-                          name="promotionAmount"
-                          control={control}
-                          render={({ field }) => (
-                            <NumericFormat
-                              {...field}
-                              customInput={TextField}
-                              size="small"
-                              placeholder="0"
-                              thousandSeparator=","
-                              onChange={(e) => handleAmountChange(e, field)}
-                              onFocus={(e) => handleAmountFocus(e, field)}
-                              value={field.value}
-                              sx={{ flex: 1 }}
-                            />
-                          )}
-                        />
-                      </Stack>
-
-                      {/* Khách thanh toán input */}
-                      <Stack direction="row" alignItems="center" spacing={2}>
-                        <Typography variant="body2" sx={{ minWidth: 80, fontWeight: 600 }}>
-                          Khách trả:
-                        </Typography>
-                        <Controller
-                          name="customerPaidAmount"
-                          control={control}
-                          render={({ field }) => (
-                            <NumericFormat
-                              {...field}
-                              customInput={TextField}
-                              size="small"
-                              placeholder="0"
-                              thousandSeparator=","
-                              onChange={(e) => handleAmountChange(e, field)}
-                              onFocus={(e) => handleAmountFocus(e, field)}
-                              value={field.value}
-                              sx={{ flex: 1 }}
-                            />
-                          )}
-                        />
-                      </Stack>
-                    </>
-                  )}
 
 
                   {/* Số tiền cần trả với alert */}
                   <Divider />
-                  <Box sx={{ 
-                    p: 1.5, 
-                    bgcolor: totals.isDebt ? 'error.lighter' : totals.changeAmount > 0 ? 'success.lighter' : totals.changeAmount === 0 ? 'success.lighter' : 'grey.100',
-                    borderRadius: 1,
-                    border: 1,
-                    borderColor: totals.isDebt ? 'error.main' : totals.changeAmount > 0 ? 'success.main' : totals.changeAmount === 0 ? 'success.main' : 'grey.300'
-                  }}>
-                    <Stack direction="row" justifyContent="space-between" alignItems="center">
-                      <Stack direction="row" alignItems="center" spacing={0.5}>
-                        {totals.isDebt ? (
-                          <>
-                            <Money size={16} />
+                  {/* Chỉ hiển thị alert khi có giao dịch thực tế (không phải trạng thái ban đầu) và không ẩn khi thanh toán đủ */}
+                  {(totals.totalAmount > 0 || totals.customerPaidAmount > 0) && !(totals.changeAmount === 0 && totals.customerPaidAmount > 0) ? (
+                    <Box sx={{ 
+                      p: 1.5, 
+                      bgcolor: totals.isDebt ? 'error.lighter' : totals.changeAmount > 0 ? 'success.lighter' : totals.changeAmount === 0 ? 'success.lighter' : 'grey.100',
+                      borderRadius: 1,
+                      border: 1,
+                      borderColor: totals.isDebt ? 'error.main' : totals.changeAmount > 0 ? 'success.main' : totals.changeAmount === 0 ? 'success.main' : 'grey.300'
+                    }}>
+                      <Stack direction="row" justifyContent="space-between" alignItems="center">
+                        <Stack direction="row" alignItems="center" spacing={0.5}>
+                          {totals.isDebt ? (
+                            <>
+                              <Money size={16} />
+                              <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                                Công nợ
+                              </Typography>
+                            </>
+                          ) : totals.changeAmount > 0 ? (
+                            <>
+                              <MoneyChange size={16} />
+                              <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                                Tiền thừa
+                              </Typography>
+                            </>
+                          ) : totals.changeAmount === 0 ? (
+                            <>
+                              <Money size={16} />
+                              <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                                Đã thanh toán đủ
+                              </Typography>
+                            </>
+                          ) : (
                             <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                              Công nợ
+                              Khách cần trả
                             </Typography>
-                          </>
-                        ) : totals.changeAmount > 0 ? (
-                          <>
-                            <MoneyChange size={16} />
-                            <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                              Tiền thừa
-                            </Typography>
-                          </>
-                        ) : totals.changeAmount === 0 ? (
-                          <>
-                            <Money size={16} />
-                            <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                              Đã thanh toán đủ
-                            </Typography>
-                          </>
-                        ) : (
-                          <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                            Khách cần trả
-                          </Typography>
-                        )}
+                          )}
+                        </Stack>
+                        <Typography 
+                          variant="h6" 
+                          sx={{ 
+                            fontWeight: 700,
+                            color: totals.isDebt ? 'error.main' : totals.changeAmount > 0 ? 'success.main' : totals.changeAmount === 0 ? 'success.main' : 'primary.main'
+                          }}
+                        >
+                          <NumericFormat
+                            value={(() => {
+                              let displayValue;
+                              
+                              if (totals.isDebt) {
+                                // Công nợ: hiển thị số tiền còn nợ
+                                displayValue = Math.abs(totals.changeAmount);
+                              } else if (totals.changeAmount > 0) {
+                                // Tiền thừa: hiển thị số tiền thừa
+                                displayValue = totals.changeAmount;
+                              } else if (totals.changeAmount === 0) {
+                                // Thanh toán đủ: hiển thị 0
+                                displayValue = 0;
+                              } else {
+                                // Trường hợp khác: hiển thị số tiền cần trả
+                                displayValue = totals.finalTotal;
+                              }
+                              
+                              
+                              return displayValue;
+                            })()}
+                            displayType="text"
+                            thousandSeparator=","
+                            decimalScale={0}
+                          />
+                        </Typography>
                       </Stack>
-                      <Typography 
-                        variant="h6" 
-                        sx={{ 
-                          fontWeight: 700,
-                          color: totals.isDebt ? 'error.main' : totals.changeAmount > 0 ? 'success.main' : totals.changeAmount === 0 ? 'success.main' : 'primary.main'
-                        }}
-                      >
-                        <NumericFormat
-                          value={(() => {
-                            let displayValue;
-                            
-                            if (totals.isDebt) {
-                              // Công nợ: hiển thị số tiền còn nợ
-                              displayValue = Math.abs(totals.changeAmount);
-                            } else if (totals.changeAmount > 0) {
-                              // Tiền thừa: hiển thị số tiền thừa
-                              displayValue = totals.changeAmount;
-                            } else if (totals.changeAmount === 0) {
-                              // Thanh toán đủ: hiển thị 0
-                              displayValue = 0;
-                            } else {
-                              // Trường hợp khác: hiển thị số tiền cần trả
-                              displayValue = totals.finalTotal;
-                            }
-                            
-                            
-                            return displayValue;
-                          })()}
-                          displayType="text"
-                          thousandSeparator=","
-                          decimalScale={0}
-                        />
-                      </Typography>
-                    </Stack>
-                  </Box>
+                    </Box>
+                  ) : null}
 
                   {/* Action Button */}
                   <Button
@@ -1470,7 +1377,7 @@ export default function OrderDialog({ open, onClose, editData = null }) {
                       fontWeight: 700
                     }}
                     onClick={handleSubmit(onSubmit)}
-                    disabled={isSubmitting || orderItems.length === 0}
+                    disabled={isSubmitting || orderItems.length === 0 || debtInfoCalculated.isDebtExceeded || !((activeTab === 0 && watchedValues.receiverId) || (activeTab === 1 && watchedValues.customerId))}
                   >
                     ĐẶT HÀNG
                   </Button>

@@ -38,7 +38,7 @@ import {
   TablePagination
 } from 'components/third-party/react-table';
 import { ORDER_STATUS_COLORS } from 'types/order';
-import OrderFilter from './OrderFilter';
+import OrderFilter from '../OrderFilter';
 import OrderTableHead from './OrderTableHead';
 import OrderTableRow from './OrderTableRow';
 

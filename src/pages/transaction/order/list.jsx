@@ -11,7 +11,7 @@ import { getOrderList } from 'api/order';
 import MainCard from 'components/MainCard';
 import OrderDetailDialog from 'sections/transaction/order/OrderDetailDialog';
 import OrderDialog from 'sections/transaction/order/OrderDialog';
-import OrderTable from 'sections/transaction/order/OrderTable';
+import OrderTable from 'sections/transaction/order/ordertable/OrderTable';
 
 // assets
 
