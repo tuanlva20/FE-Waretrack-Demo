@@ -100,6 +100,11 @@ const CategoryGoodsPricing = Loadable(lazy(() => import('pages/category/goods/pr
 // render - transaction
 const OrderList = Loadable(lazy(() => import('pages/transaction/order/list')));
 
+// render - partner
+const EmployeesPage = Loadable(lazy(() => import('pages/partner/employees')));
+const CustomersPage = Loadable(lazy(() => import('pages/partner/customers')));
+const SuppliersPage = Loadable(lazy(() => import('pages/partner/suppliers')));
+
 // render - forms & tables
 const FormsValidation = Loadable(lazy(() => import('pages/forms/validation')));
 const FormsWizard = Loadable(lazy(() => import('pages/forms/wizard')));
@@ -735,6 +740,23 @@ const MainRoutes = {
             {
               path: 'order',
               element: <OrderList />
+            }
+          ]
+        },
+        {
+          path: 'partner',
+          children: [
+            {
+              path: 'employees',
+              element: <EmployeesPage />
+            },
+            {
+              path: 'customers',
+              element: <CustomersPage />
+            },
+            {
+              path: 'suppliers',
+              element: <SuppliersPage />
             }
           ]
         }

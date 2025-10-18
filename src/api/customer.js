@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import useSWR, { mutate } from 'swr';
 
 // project-imports
-import { fetcher } from 'utils/axios';
+import axios, { fetcher } from 'utils/axios';
 
 const initialState = {
   modal: false
@@ -159,3 +159,195 @@ export function handlerCustomerDialog(modal) {
     false
   );
 }
+
+// ==============================|| ENHANCED CUSTOMER API ||============================== //
+
+const API_URL = '/customers';
+
+/**
+ * Get customers list with pagination and filters
+ * @param {Object} params - Query parameters
+ * @param {number} params.page - Page number
+ * @param {number} params.pageSize - Items per page
+ * @param {string} params.search - Search term
+ * @param {string} params.status - Status filter
+ * @param {number} params.provinceId - Province filter
+ * @param {number} params.districtId - District filter
+ * @param {string} params.sortBy - Sort field
+ * @param {string} params.sortOrder - Sort order
+ * @returns {Promise} API response
+ */
+export const getCustomersList = async (params = {}) => {
+  try {
+    const response = await axios.get(API_URL, { params });
+    return response.data;
+  } catch (error) {
+    throw error;
+  }
+};
+
+/**
+ * Get customer detail by ID
+ * @param {number} id - Customer ID
+ * @returns {Promise} API response
+ */
+export const getCustomerDetail = async (id) => {
+  try {
+    const response = await axios.get(`${API_URL}/${id}`);
+    return response.data.data;
+  } catch (error) {
+    throw error;
+  }
+};
+
+/**
+ * Create new customer
+ * @param {Object} customerData - Customer data
+ * @returns {Promise} API response
+ */
+export const createCustomer = async (customerData) => {
+  try {
+    const response = await axios.post(API_URL, customerData);
+    return response.data.data;
+  } catch (error) {
+    throw error;
+  }
+};
+
+/**
+ * Update customer
+ * @param {number} id - Customer ID
+ * @param {Object} customerData - Updated customer data
+ * @returns {Promise} API response
+ */
+export const updateCustomerData = async (id, customerData) => {
+  try {
+    const response = await axios.put(`${API_URL}/${id}`, customerData);
+    return response.data.data;
+  } catch (error) {
+    throw error;
+  }
+};
+
+/**
+ * Delete customer
+ * @param {number} id - Customer ID
+ * @returns {Promise} API response
+ */
+export const deleteCustomerData = async (id) => {
+  try {
+    const response = await axios.delete(`${API_URL}/${id}`);
+    return response.data;
+  } catch (error) {
+    throw error;
+  }
+};
+
+/**
+ * Bulk delete customers
+ * @param {number[]} ids - Array of customer IDs
+ * @returns {Promise} API response
+ */
+export const bulkDeleteCustomers = async (ids) => {
+  try {
+    const response = await axios.delete(`${API_URL}/bulk`, { data: { ids } });
+    return response.data;
+  } catch (error) {
+    throw error;
+  }
+};
+
+/**
+ * Upload customer avatar
+ * @param {number} id - Customer ID
+ * @param {File} file - Avatar file
+ * @returns {Promise} API response
+ */
+export const uploadCustomerAvatar = async (id, file) => {
+  try {
+    const formData = new FormData();
+    formData.append('avatar', file);
+
+    const response = await axios.post(`${API_URL}/${id}/avatar`, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data'
+      }
+    });
+    return response.data.data;
+  } catch (error) {
+    throw error;
+  }
+};
+
+// Mock data for development (remove when backend is ready)
+export const MOCK_CUSTOMERS = [
+  {
+    id: 1,
+    code: 'KH000001',
+    name: 'ABC Company Ltd',
+    phone: '0123456789',
+    taxCode: '0123456789',
+    email: 'contact@abc.com',
+    cccd: '123456789012',
+    address: '123 Business St',
+    wardId: 1,
+    wardName: 'Ward 1',
+    districtId: 1,
+    districtName: 'District 1',
+    provinceId: 1,
+    provinceName: 'Ho Chi Minh City',
+    currentDebt: 1000000,
+    totalSales: 50000000,
+    status: 'active',
+    avatar: '',
+    createdBy: 'admin',
+    createdAt: '2024-01-01T00:00:00Z',
+    updatedAt: '2024-01-01T00:00:00Z'
+  },
+  {
+    id: 2,
+    code: 'KH000002',
+    name: 'XYZ Trading Co.',
+    phone: '0987654321',
+    taxCode: '9876543210',
+    email: 'info@xyztrading.com',
+    cccd: '987654321098',
+    address: '456 Commerce Ave',
+    wardId: 2,
+    wardName: 'Ward 3',
+    districtId: 2,
+    districtName: 'District 3',
+    provinceId: 1,
+    provinceName: 'Ho Chi Minh City',
+    currentDebt: 2500000,
+    totalSales: 75000000,
+    status: 'active',
+    avatar: '',
+    createdBy: 'admin',
+    createdAt: '2024-01-02T00:00:00Z',
+    updatedAt: '2024-01-02T00:00:00Z'
+  },
+  {
+    id: 3,
+    code: 'KH000003',
+    name: 'Individual Customer',
+    phone: '0123987456',
+    taxCode: '',
+    email: 'customer@email.com',
+    cccd: '456789123456',
+    address: '789 Residential St',
+    wardId: 3,
+    wardName: 'Ward 5',
+    districtId: 1,
+    districtName: 'District 1',
+    provinceId: 1,
+    provinceName: 'Ho Chi Minh City',
+    currentDebt: 0,
+    totalSales: 15000000,
+    status: 'inactive',
+    avatar: '',
+    createdBy: 'admin',
+    createdAt: '2024-01-03T00:00:00Z',
+    updatedAt: '2024-01-03T00:00:00Z'
+  }
+];
