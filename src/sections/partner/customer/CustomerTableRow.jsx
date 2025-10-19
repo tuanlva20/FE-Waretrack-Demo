@@ -143,7 +143,7 @@ export default function CustomerTableRow({ row, onEdit, onDelete }) {
   useEffect(() => {
     if (expanded && customer) {
       // Populate form with customer data
-      Object.keys(customer).forEach(key => {
+      Object.keys(customer).forEach((key) => {
         if (key in defaultCustomerFormValues) {
           setValue(key, customer[key]);
         }
@@ -185,10 +185,10 @@ export default function CustomerTableRow({ row, onEdit, onDelete }) {
 
   const onSubmit = async (data) => {
     setIsSubmitting(true);
-    
+
     try {
       let avatarUrl = customer.avatar;
-      
+
       // Upload new avatar if selected
       if (selectedImage) {
         try {
@@ -207,7 +207,7 @@ export default function CustomerTableRow({ row, onEdit, onDelete }) {
       };
 
       await updateCustomerData(customer.id, formData);
-      
+
       openSnackbar({
         open: true,
         message: 'Cập nhật khách hàng thành công',
@@ -217,23 +217,22 @@ export default function CustomerTableRow({ row, onEdit, onDelete }) {
 
       setExpanded(false);
       setSelectedImage(null);
-      
+
       // Refresh parent data
       if (onEdit) {
         onEdit();
       }
-      
     } catch (error) {
       const parsedError = parseApiError(error);
       const friendlyMessage = getFriendlyErrorMessage(parsedError);
-      
+
       openSnackbar({
         open: true,
         message: `Lỗi khi cập nhật khách hàng: ${friendlyMessage}`,
         variant: 'alert',
         alert: { color: 'error' }
       });
-      
+
       console.error('Error updating customer:', parsedError);
     } finally {
       setIsSubmitting(false);
@@ -258,74 +257,80 @@ export default function CustomerTableRow({ row, onEdit, onDelete }) {
       <TableRow
         hover
         onClick={handleRowClick}
-        sx={{ 
+        sx={{
           cursor: 'pointer',
+          height: 48, // Compact row height
           '&:hover': {
             backgroundColor: theme.palette.action.hover
           }
         }}
       >
-        <TableCell align="center">{row.index + 1}</TableCell>
-        <TableCell>
-          <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+        <TableCell align="center" sx={{ py: 1 }}>
+          {row.index + 1}
+        </TableCell>
+        <TableCell sx={{ py: 1 }}>
+          <Typography variant="body2" sx={{ fontWeight: 600 }}>
             {customer.code}
           </Typography>
         </TableCell>
-        <TableCell>
-          <Stack direction="row" spacing={2} alignItems="center">
-            <Avatar
-              src={customer.avatar || defaultAvatar}
-              alt={customer.name}
-              sx={{ width: 40, height: 40 }}
-            />
-            <Stack>
-              <Typography variant="subtitle1" sx={{ fontWeight: 500 }}>
+        <TableCell sx={{ py: 1 }}>
+          <Stack direction="row" spacing={1.5} alignItems="center">
+            <Avatar src={customer.avatar || defaultAvatar} alt={customer.name} sx={{ width: 32, height: 32 }} />
+            <Stack spacing={0}>
+              <Typography variant="body2" sx={{ fontWeight: 500, lineHeight: 1.2 }}>
                 {customer.name}
               </Typography>
-              <Typography variant="caption" color="textSecondary">
+              <Typography variant="caption" color="textSecondary" sx={{ lineHeight: 1 }}>
                 {customer.taxCode || 'Không có MST'}
               </Typography>
             </Stack>
           </Stack>
         </TableCell>
-        <TableCell>{customer.phone}</TableCell>
-        <TableCell>{customer.email || '-'}</TableCell>
-        <TableCell>
-          <Chip 
-            label={customer.status === 'active' ? 'Hoạt động' : 'Ngừng hoạt động'} 
-            size="small" 
+        <TableCell sx={{ py: 1 }}>{customer.phone}</TableCell>
+        <TableCell sx={{ py: 1 }}>{customer.email || '-'}</TableCell>
+        <TableCell sx={{ py: 1 }}>
+          <Chip
+            label={customer.status === 'active' ? 'Hoạt động' : 'Ngừng hoạt động'}
+            size="small"
             color={customer.status === 'active' ? 'success' : 'default'}
             variant={customer.status === 'active' ? 'filled' : 'outlined'}
+            sx={{ height: 24, fontSize: '0.75rem' }}
           />
         </TableCell>
-        <TableCell>{customer.provinceName || '-'}</TableCell>
-        <TableCell>{customer.districtName || '-'}</TableCell>
-        <TableCell align="right">{formatCurrency(customer.currentDebt)}</TableCell>
-        <TableCell align="right">{formatCurrency(customer.totalSales)}</TableCell>
-        <TableCell align="center">
+        <TableCell sx={{ py: 1 }}>{customer.provinceName || '-'}</TableCell>
+        <TableCell sx={{ py: 1 }}>{customer.districtName || '-'}</TableCell>
+        <TableCell align="right" sx={{ py: 1 }}>
+          {formatCurrency(customer.currentDebt)}
+        </TableCell>
+        <TableCell align="right" sx={{ py: 1 }}>
+          {formatCurrency(customer.totalSales)}
+        </TableCell>
+        <TableCell align="center" sx={{ py: 1 }}>
           <Stack direction="row" spacing={0.5} justifyContent="center">
             <Tooltip title="Sửa">
               <IconButton
                 color="primary"
                 size="small"
+                sx={{ p: 0.5 }}
                 onClick={(e) => {
                   e.stopPropagation();
-                  setExpanded(true);
+                  onEdit(customer);
                 }}
               >
-                <Edit size={16} />
+                <Edit size={14} />
               </IconButton>
             </Tooltip>
             <Tooltip title="Xóa">
               <IconButton
                 color="error"
                 size="small"
+                sx={{ p: 0.5 }}
                 onClick={(e) => {
                   e.stopPropagation();
                   onDelete(customer);
                 }}
               >
-                <Trash size={16} />
+                <Trash size={14} />
               </IconButton>
             </Tooltip>
           </Stack>
@@ -525,7 +530,7 @@ export default function CustomerTableRow({ row, onEdit, onDelete }) {
                               size="small"
                               options={provinces}
                               getOptionLabel={(option) => option.name || ''}
-                              value={provinces.find(p => p.id === field.value) || null}
+                              value={provinces.find((p) => p.id === field.value) || null}
                               onChange={(event, newValue) => {
                                 field.onChange(newValue ? newValue.id : null);
                                 // Reset district and ward when province changes
@@ -554,7 +559,7 @@ export default function CustomerTableRow({ row, onEdit, onDelete }) {
                               size="small"
                               options={districts}
                               getOptionLabel={(option) => option.name || ''}
-                              value={districts.find(d => d.id === field.value) || null}
+                              value={districts.find((d) => d.id === field.value) || null}
                               onChange={(event, newValue) => {
                                 field.onChange(newValue ? newValue.id : null);
                                 // Reset ward when district changes
@@ -583,19 +588,14 @@ export default function CustomerTableRow({ row, onEdit, onDelete }) {
                               size="small"
                               options={wards}
                               getOptionLabel={(option) => option.name || ''}
-                              value={wards.find(w => w.id === field.value) || null}
+                              value={wards.find((w) => w.id === field.value) || null}
                               onChange={(event, newValue) => {
                                 field.onChange(newValue ? newValue.id : null);
                               }}
                               isOptionEqualToValue={(option, value) => option.id === value?.id}
                               disabled={!watchedDistrictId}
                               renderInput={(params) => (
-                                <TextField
-                                  {...params}
-                                  label="Phường/Xã"
-                                  error={!!errors.wardId}
-                                  helperText={errors.wardId?.message}
-                                />
+                                <TextField {...params} label="Phường/Xã" error={!!errors.wardId} helperText={errors.wardId?.message} />
                               )}
                             />
                           )}
@@ -656,20 +656,10 @@ export default function CustomerTableRow({ row, onEdit, onDelete }) {
                       {/* Action Buttons */}
                       <Grid item xs={12}>
                         <Stack direction="row" spacing={2} justifyContent="flex-end">
-                          <Button
-                            variant="outlined"
-                            color="inherit"
-                            onClick={handleCancel}
-                            disabled={isSubmitting}
-                          >
+                          <Button variant="outlined" color="inherit" onClick={handleCancel} disabled={isSubmitting}>
                             Hủy
                           </Button>
-                          <Button
-                            type="submit"
-                            variant="contained"
-                            startIcon={<Save2 size={16} />}
-                            disabled={isSubmitting || !isDirty}
-                          >
+                          <Button type="submit" variant="contained" startIcon={<Save2 size={16} />} disabled={isSubmitting || !isDirty}>
                             {isSubmitting ? 'Đang lưu...' : 'Lưu thay đổi'}
                           </Button>
                         </Stack>

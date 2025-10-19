@@ -55,13 +55,7 @@ export default function SupplierFilter({ filters, onFiltersChange, onClearFilter
       <Box sx={{ p: 3 }}>
         {hasActiveFilters && (
           <Stack direction="row" alignItems="center" justifyContent="flex-end" sx={{ mb: 2 }}>
-            <Button
-              variant="outlined"
-              color="secondary"
-              size="small"
-              startIcon={<CloseCircle size={16} />}
-              onClick={handleClearAll}
-            >
+            <Button variant="outlined" color="secondary" size="small" startIcon={<CloseCircle size={16} />} onClick={handleClearAll}>
               Xóa bộ lọc
             </Button>
           </Stack>
@@ -69,7 +63,7 @@ export default function SupplierFilter({ filters, onFiltersChange, onClearFilter
 
         <Grid container spacing={3}>
           {/* Search */}
-          <Grid item xs={12} sm={6} md={6}>
+          <Grid size={{ xs: 12, sm: 6, md: 6 }}>
             <TextField
               fullWidth
               size="small"
@@ -83,17 +77,27 @@ export default function SupplierFilter({ filters, onFiltersChange, onClearFilter
                   </InputAdornment>
                 )
               }}
+              sx={{
+                '& .MuiInputBase-input': {
+                  fontSize: '0.875rem'
+                }
+              }}
             />
           </Grid>
 
           {/* Status */}
-          <Grid item xs={12} sm={6} md={6}>
+          <Grid size={{ xs: 12, sm: 6, md: 6 }}>
             <Select
               fullWidth
               size="small"
               value={filters.status || ''}
               onChange={handleStatusChange}
               displayEmpty
+              sx={{
+                '& .MuiSelect-select': {
+                  fontSize: '0.875rem'
+                }
+              }}
             >
               <MenuItem value="">Tất cả trạng thái</MenuItem>
               <MenuItem value="active">Hoạt động</MenuItem>
@@ -103,7 +107,7 @@ export default function SupplierFilter({ filters, onFiltersChange, onClearFilter
 
           {/* Active filters indicator */}
           {hasActiveFilters && (
-            <Grid item xs={12}>
+            <Grid size={{ xs: 12 }}>
               <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
                 <Typography variant="caption" color="textSecondary">
                   Đang lọc:

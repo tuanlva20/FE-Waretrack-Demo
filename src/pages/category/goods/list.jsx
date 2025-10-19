@@ -41,7 +41,7 @@ export default function GoodsListPage() {
     total: 0,
     totalPages: 0
   });
-  
+
   // Filter states
   const [filters, setFilters] = useState({
     search: '',
@@ -64,7 +64,7 @@ export default function GoodsListPage() {
           getBrandsList(),
           getAllUnits()
         ]);
-        
+
         setGoods(goodsResponse.goods || []);
         setPagination({
           page: filters.page, // Giữ nguyên page từ filters (1-based)
@@ -79,7 +79,7 @@ export default function GoodsListPage() {
       } catch (error) {
         const parsedError = parseApiError(error);
         const friendlyMessage = getFriendlyErrorMessage(parsedError);
-        
+
         openSnackbar({
           open: true,
           message: `Lỗi khi tải dữ liệu: ${friendlyMessage}`,
@@ -91,7 +91,7 @@ export default function GoodsListPage() {
         setLoading(false);
       }
     };
-    
+
     loadInitialData();
   }, []);
 
@@ -113,14 +113,14 @@ export default function GoodsListPage() {
     } catch (error) {
       const parsedError = parseApiError(error);
       const friendlyMessage = getFriendlyErrorMessage(parsedError);
-      
+
       openSnackbar({
         open: true,
         message: `Lỗi khi tải dữ liệu: ${friendlyMessage}`,
         variant: 'alert',
         alert: { color: 'error' }
       });
-      
+
       console.error('Error loading goods:', parsedError);
     } finally {
       setTableLoading(false);
@@ -137,12 +137,12 @@ export default function GoodsListPage() {
 
   const handleFilterChange = (field, value) => {
     console.log('handleFilterChange:', { field, value, currentPage: filters.page });
-    setFilters(prev => {
+    setFilters((prev) => {
       const newFilters = {
         ...prev,
         [field]: value,
         // Chỉ reset page về 1 khi thay đổi pageSize, không reset khi thay đổi page
-        page: field === 'pageSize' ? 1 : (field === 'page' ? value + 1 : prev.page) // Convert 0-based to 1-based for backend
+        page: field === 'pageSize' ? 1 : field === 'page' ? value + 1 : prev.page // Convert 0-based to 1-based for backend
       };
       console.log('New filters:', newFilters);
       return newFilters;
@@ -150,7 +150,7 @@ export default function GoodsListPage() {
   };
 
   const handleSearchChange = (value) => {
-    setFilters(prev => ({
+    setFilters((prev) => ({
       ...prev,
       search: value,
       page: 1 // Reset to first page when search changes (1-based)
@@ -159,7 +159,7 @@ export default function GoodsListPage() {
 
   const handleSortChange = (value) => {
     const [sortBy, sortDirection] = value.split(':');
-    setFilters(prev => ({
+    setFilters((prev) => ({
       ...prev,
       sortBy,
       sortDirection,
@@ -194,9 +194,9 @@ export default function GoodsListPage() {
         {/* Page Header */}
         <Grid size={12}>
           <Stack spacing={2}>
-            <Stack 
-              direction={{ xs: 'column', sm: 'row' }} 
-              justifyContent="space-between" 
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              justifyContent="space-between"
               alignItems={{ xs: 'flex-start', sm: 'center' }}
               spacing={2}
             >
@@ -208,18 +208,17 @@ export default function GoodsListPage() {
                   Quản lý thông tin hàng hóa, giá cả và tồn kho
                 </Typography>
               </Box>
-              
             </Stack>
           </Stack>
         </Grid>
 
         {/* Filters */}
         <Grid size={12}>
-          <Stack 
-            direction={{ xs: 'column', sm: 'row' }} 
-            spacing={2} 
-            sx={{ 
-              p: 2, 
+          <Stack
+            direction={{ xs: 'column', sm: 'row' }}
+            spacing={2}
+            sx={{
+              p: 2,
               backgroundColor: 'background.paper',
               borderRadius: 1,
               border: '1px solid',
@@ -236,11 +235,7 @@ export default function GoodsListPage() {
 
             <FormControl size="small" sx={{ minWidth: 200 }}>
               <InputLabel>Nhóm hàng</InputLabel>
-              <Select
-                value={filters.categoryId}
-                label="Nhóm hàng"
-                onChange={(e) => handleFilterChange('categoryId', e.target.value)}
-              >
+              <Select value={filters.categoryId} label="Nhóm hàng" onChange={(e) => handleFilterChange('categoryId', e.target.value)}>
                 <MenuItem value="all">Tất cả nhóm hàng</MenuItem>
                 {categories.map((category) => (
                   <MenuItem key={category.id} value={category.id}>
@@ -252,11 +247,7 @@ export default function GoodsListPage() {
 
             <FormControl size="small" sx={{ minWidth: 200 }}>
               <InputLabel>Thương hiệu</InputLabel>
-              <Select
-                value={filters.brandId}
-                label="Thương hiệu"
-                onChange={(e) => handleFilterChange('brandId', e.target.value)}
-              >
+              <Select value={filters.brandId} label="Thương hiệu" onChange={(e) => handleFilterChange('brandId', e.target.value)}>
                 <MenuItem value="all">Tất cả thương hiệu</MenuItem>
                 {brands.map((brand) => (
                   <MenuItem key={brand.id} value={brand.id}>
@@ -287,7 +278,7 @@ export default function GoodsListPage() {
             </FormControl>
 
             <Box sx={{ flexGrow: 1 }} />
-            
+
             <Typography variant="body2" color="textSecondary" sx={{ alignSelf: 'center' }}>
               Tổng: {pagination.total} hàng hóa
             </Typography>
@@ -296,8 +287,8 @@ export default function GoodsListPage() {
 
         {/* Main Table */}
         <Grid size={12}>
-          <GoodsTable 
-            data={goods} 
+          <GoodsTable
+            data={goods}
             pagination={pagination}
             categories={categories}
             brands={brands}
@@ -312,10 +303,7 @@ export default function GoodsListPage() {
       </Grid>
 
       {/* Import Dialog */}
-      <GoodsImportDialog
-        open={showImportDialog}
-        onClose={handleImportClose}
-      />
+      <GoodsImportDialog open={showImportDialog} onClose={handleImportClose} />
     </>
   );
 }

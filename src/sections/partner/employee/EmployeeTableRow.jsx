@@ -23,7 +23,6 @@ import { useTheme } from '@mui/material/styles';
 
 // third-party
 import { yupResolver } from '@hookform/resolvers/yup';
-import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { Controller, useForm } from 'react-hook-form';
 
 // project-imports
@@ -70,10 +69,7 @@ export default function EmployeeTableRow({ row, onEdit, onDelete }) {
   useEffect(() => {
     const loadMasterData = async () => {
       try {
-        const [departmentsData, positionsData] = await Promise.all([
-          getDepartmentsList(),
-          getPositionsList()
-        ]);
+        const [departmentsData, positionsData] = await Promise.all([getDepartmentsList(), getPositionsList()]);
         setDepartments(departmentsData || []);
         setAllPositions(positionsData || []);
         setPositions(positionsData || []);
@@ -108,9 +104,7 @@ export default function EmployeeTableRow({ row, onEdit, onDelete }) {
   // Filter positions by department
   useEffect(() => {
     if (watchedDepartmentId) {
-      const filteredPositions = allPositions.filter(
-        position => position.departmentId === watchedDepartmentId
-      );
+      const filteredPositions = allPositions.filter((position) => position.departmentId === watchedDepartmentId);
       setPositions(filteredPositions);
     } else {
       setPositions(allPositions);
@@ -121,15 +115,15 @@ export default function EmployeeTableRow({ row, onEdit, onDelete }) {
   useEffect(() => {
     if (expanded && employee) {
       // Populate form with employee data
-      Object.keys(employee).forEach(key => {
+      Object.keys(employee).forEach((key) => {
         if (key in defaultEmployeeFormValues) {
           let value = employee[key];
-          
+
           // Handle date fields
           if (key === 'birthDate' && value) {
             value = new Date(value);
           }
-          
+
           setValue(key, value);
         }
       });
@@ -170,10 +164,10 @@ export default function EmployeeTableRow({ row, onEdit, onDelete }) {
 
   const onSubmit = async (data) => {
     setIsSubmitting(true);
-    
+
     try {
       let avatarUrl = employee.avatar;
-      
+
       // Upload new avatar if selected
       if (selectedImage) {
         try {
@@ -194,7 +188,7 @@ export default function EmployeeTableRow({ row, onEdit, onDelete }) {
       };
 
       await updateEmployee(employee.id, formData);
-      
+
       openSnackbar({
         open: true,
         message: 'Cập nhật nhân viên thành công',
@@ -204,23 +198,22 @@ export default function EmployeeTableRow({ row, onEdit, onDelete }) {
 
       setExpanded(false);
       setSelectedImage(null);
-      
+
       // Refresh parent data
       if (onEdit) {
         onEdit();
       }
-      
     } catch (error) {
       const parsedError = parseApiError(error);
       const friendlyMessage = getFriendlyErrorMessage(parsedError);
-      
+
       openSnackbar({
         open: true,
         message: `Lỗi khi cập nhật nhân viên: ${friendlyMessage}`,
         variant: 'alert',
         alert: { color: 'error' }
       });
-      
+
       console.error('Error updating employee:', parsedError);
     } finally {
       setIsSubmitting(false);
@@ -245,74 +238,80 @@ export default function EmployeeTableRow({ row, onEdit, onDelete }) {
       <TableRow
         hover
         onClick={handleRowClick}
-        sx={{ 
+        sx={{
           cursor: 'pointer',
+          height: 48, // Compact row height
           '&:hover': {
             backgroundColor: theme.palette.action.hover
           }
         }}
       >
-        <TableCell align="center">{row.index + 1}</TableCell>
-        <TableCell>
-          <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+        <TableCell align="center" sx={{ py: 1 }}>
+          {row.index + 1}
+        </TableCell>
+        <TableCell sx={{ py: 1 }}>
+          <Typography variant="body2" sx={{ fontWeight: 600 }}>
             {employee.code}
           </Typography>
         </TableCell>
-        <TableCell>
-          <Stack direction="row" spacing={2} alignItems="center">
-            <Avatar
-              src={employee.avatar || defaultAvatar}
-              alt={employee.fullName}
-              sx={{ width: 40, height: 40 }}
-            />
-            <Stack>
-              <Typography variant="subtitle1" sx={{ fontWeight: 500 }}>
+        <TableCell sx={{ py: 1 }}>
+          <Stack direction="row" spacing={1.5} alignItems="center">
+            <Avatar src={employee.avatar || defaultAvatar} alt={employee.fullName} sx={{ width: 32, height: 32 }} />
+            <Stack spacing={0}>
+              <Typography variant="body2" sx={{ fontWeight: 500, lineHeight: 1.2 }}>
                 {employee.fullName}
               </Typography>
-              <Typography variant="caption" color="textSecondary">
+              <Typography variant="caption" color="textSecondary" sx={{ lineHeight: 1 }}>
                 {employee.username}
               </Typography>
             </Stack>
           </Stack>
         </TableCell>
-        <TableCell>{employee.email}</TableCell>
-        <TableCell>{employee.phone}</TableCell>
-        <TableCell>
-          <Chip 
-            label={employee.status === 'active' ? 'Hoạt động' : 'Ngừng hoạt động'} 
-            size="small" 
+        <TableCell sx={{ py: 1 }}>{employee.email}</TableCell>
+        <TableCell sx={{ py: 1 }}>{employee.phone}</TableCell>
+        <TableCell sx={{ py: 1 }}>
+          <Chip
+            label={employee.status === 'active' ? 'Hoạt động' : 'Ngừng hoạt động'}
+            size="small"
             color={employee.status === 'active' ? 'success' : 'default'}
             variant={employee.status === 'active' ? 'filled' : 'outlined'}
+            sx={{ height: 24, fontSize: '0.75rem' }}
           />
         </TableCell>
-        <TableCell>{employee.departmentName || '-'}</TableCell>
-        <TableCell>{employee.positionName || '-'}</TableCell>
-        <TableCell align="right">{formatCurrency(employee.debtAmount)}</TableCell>
-        <TableCell align="right">{formatCurrency(employee.advanceAmount)}</TableCell>
-        <TableCell align="center">
+        <TableCell sx={{ py: 1 }}>{employee.departmentName || '-'}</TableCell>
+        <TableCell sx={{ py: 1 }}>{employee.positionName || '-'}</TableCell>
+        <TableCell align="right" sx={{ py: 1 }}>
+          {formatCurrency(employee.debtAmount)}
+        </TableCell>
+        <TableCell align="right" sx={{ py: 1 }}>
+          {formatCurrency(employee.advanceAmount)}
+        </TableCell>
+        <TableCell align="center" sx={{ py: 1 }}>
           <Stack direction="row" spacing={0.5} justifyContent="center">
             <Tooltip title="Sửa">
               <IconButton
                 color="primary"
                 size="small"
+                sx={{ p: 0.5 }}
                 onClick={(e) => {
                   e.stopPropagation();
-                  setExpanded(true);
+                  onEdit(employee);
                 }}
               >
-                <Edit size={16} />
+                <Edit size={14} />
               </IconButton>
             </Tooltip>
             <Tooltip title="Xóa">
               <IconButton
                 color="error"
                 size="small"
+                sx={{ p: 0.5 }}
                 onClick={(e) => {
                   e.stopPropagation();
                   onDelete(employee);
                 }}
               >
-                <Trash size={16} />
+                <Trash size={14} />
               </IconButton>
             </Tooltip>
           </Stack>
@@ -452,17 +451,15 @@ export default function EmployeeTableRow({ row, onEdit, onDelete }) {
                           name="birthDate"
                           control={control}
                           render={({ field }) => (
-                            <DatePicker
+                            <TextField
                               {...field}
+                              fullWidth
+                              size="small"
                               label="Ngày sinh"
-                              slotProps={{
-                                textField: {
-                                  fullWidth: true,
-                                  size: 'small',
-                                  error: !!errors.birthDate,
-                                  helperText: errors.birthDate?.message
-                                }
-                              }}
+                              type="date"
+                              InputLabelProps={{ shrink: true }}
+                              error={!!errors.birthDate}
+                              helperText={errors.birthDate?.message}
                             />
                           )}
                         />
@@ -494,7 +491,7 @@ export default function EmployeeTableRow({ row, onEdit, onDelete }) {
                               size="small"
                               options={departments}
                               getOptionLabel={(option) => option.name || ''}
-                              value={departments.find(d => d.id === field.value) || null}
+                              value={departments.find((d) => d.id === field.value) || null}
                               onChange={(event, newValue) => {
                                 field.onChange(newValue ? newValue.id : null);
                                 // Reset position when department changes
@@ -522,7 +519,7 @@ export default function EmployeeTableRow({ row, onEdit, onDelete }) {
                               size="small"
                               options={positions}
                               getOptionLabel={(option) => option.name || ''}
-                              value={positions.find(p => p.id === field.value) || null}
+                              value={positions.find((p) => p.id === field.value) || null}
                               onChange={(event, newValue) => {
                                 field.onChange(newValue ? newValue.id : null);
                               }}
@@ -654,20 +651,10 @@ export default function EmployeeTableRow({ row, onEdit, onDelete }) {
                       {/* Action Buttons */}
                       <Grid item xs={12}>
                         <Stack direction="row" spacing={2} justifyContent="flex-end">
-                          <Button
-                            variant="outlined"
-                            color="inherit"
-                            onClick={handleCancel}
-                            disabled={isSubmitting}
-                          >
+                          <Button variant="outlined" color="inherit" onClick={handleCancel} disabled={isSubmitting}>
                             Hủy
                           </Button>
-                          <Button
-                            type="submit"
-                            variant="contained"
-                            startIcon={<Save2 size={16} />}
-                            disabled={isSubmitting || !isDirty}
-                          >
+                          <Button type="submit" variant="contained" startIcon={<Save2 size={16} />} disabled={isSubmitting || !isDirty}>
                             {isSubmitting ? 'Đang lưu...' : 'Lưu thay đổi'}
                           </Button>
                         </Stack>

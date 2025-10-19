@@ -162,7 +162,7 @@ export function handlerCustomerDialog(modal) {
 
 // ==============================|| ENHANCED CUSTOMER API ||============================== //
 
-const API_URL = '/customers';
+const API_URL = '/api/v1/customers';
 
 /**
  * Get customers list with pagination and filters

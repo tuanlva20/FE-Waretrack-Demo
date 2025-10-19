@@ -12,8 +12,8 @@ export default function SupplierTableHead({ table }) {
         <TableRow key={headerGroup.id}>
           {headerGroup.headers.map((header) => {
             return (
-              <TableCell 
-                key={header.id} 
+              <TableCell
+                key={header.id}
                 {...header.column.columnDef.meta}
                 sx={{
                   ...header.column.columnDef.meta?.style,

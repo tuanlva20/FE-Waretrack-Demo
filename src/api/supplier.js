@@ -2,7 +2,7 @@ import axios from 'utils/axios';
 
 // ==============================|| SUPPLIER API ||============================== //
 
-const API_URL = '/suppliers';
+const API_URL = '/api/v1/suppliers';
 
 /**
  * Get suppliers list with pagination and filters

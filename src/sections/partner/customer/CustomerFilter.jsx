@@ -96,7 +96,7 @@ export default function CustomerFilter({ filters, onFiltersChange, onClearFilter
   // Clear district when province changes
   useEffect(() => {
     if (filters.provinceId && filters.districtId) {
-      const districtExists = allDistricts.find(d => d.id === filters.districtId);
+      const districtExists = allDistricts.find((d) => d.id === filters.districtId);
       if (!districtExists) {
         onFiltersChange({ ...filters, districtId: null });
       }
@@ -121,11 +121,11 @@ export default function CustomerFilter({ filters, onFiltersChange, onClearFilter
   };
 
   const handleProvinceChange = (event, newValue) => {
-    onFiltersChange({ 
-      ...filters, 
+    onFiltersChange({
+      ...filters,
       provinceId: newValue ? newValue.id : null,
       districtId: null, // Reset district when province changes
-      page: 1 
+      page: 1
     });
   };
 
@@ -144,13 +144,7 @@ export default function CustomerFilter({ filters, onFiltersChange, onClearFilter
       <Box sx={{ p: 3 }}>
         {hasActiveFilters && (
           <Stack direction="row" alignItems="center" justifyContent="flex-end" sx={{ mb: 2 }}>
-            <Button
-              variant="outlined"
-              color="secondary"
-              size="small"
-              startIcon={<CloseCircle size={16} />}
-              onClick={handleClearAll}
-            >
+            <Button variant="outlined" color="secondary" size="small" startIcon={<CloseCircle size={16} />} onClick={handleClearAll}>
               Xóa bộ lọc
             </Button>
           </Stack>
@@ -158,7 +152,7 @@ export default function CustomerFilter({ filters, onFiltersChange, onClearFilter
 
         <Grid container spacing={3}>
           {/* Search */}
-          <Grid item xs={12} sm={6} md={3}>
+          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
             <TextField
               fullWidth
               size="small"
@@ -172,17 +166,27 @@ export default function CustomerFilter({ filters, onFiltersChange, onClearFilter
                   </InputAdornment>
                 )
               }}
+              sx={{
+                '& .MuiInputBase-input': {
+                  fontSize: '0.875rem'
+                }
+              }}
             />
           </Grid>
 
           {/* Status */}
-          <Grid item xs={12} sm={6} md={2}>
+          <Grid size={{ xs: 12, sm: 6, md: 2 }}>
             <Select
               fullWidth
               size="small"
               value={filters.status || ''}
               onChange={handleStatusChange}
               displayEmpty
+              sx={{
+                '& .MuiSelect-select': {
+                  fontSize: '0.875rem'
+                }
+              }}
             >
               <MenuItem value="">Tất cả trạng thái</MenuItem>
               <MenuItem value="active">Hoạt động</MenuItem>
@@ -191,12 +195,12 @@ export default function CustomerFilter({ filters, onFiltersChange, onClearFilter
           </Grid>
 
           {/* Province */}
-          <Grid item xs={12} sm={6} md={4}>
+          <Grid size={{ xs: 12, sm: 6, md: 4 }}>
             <Autocomplete
               size="small"
               options={provinces}
               getOptionLabel={(option) => option.name || ''}
-              value={provinces.find(p => p.id === filters.provinceId) || null}
+              value={provinces.find((p) => p.id === filters.provinceId) || null}
               onChange={handleProvinceChange}
               isOptionEqualToValue={(option, value) => option.id === value?.id}
               loading={loading}
@@ -206,18 +210,24 @@ export default function CustomerFilter({ filters, onFiltersChange, onClearFilter
                   label="Tỉnh/Thành phố"
                   placeholder="Chọn tỉnh/thành phố"
                   size="small"
+                  InputLabelProps={{ shrink: true }}
+                  sx={{
+                    '& .MuiInputBase-input': {
+                      fontSize: '0.875rem'
+                    }
+                  }}
                 />
               )}
             />
           </Grid>
 
           {/* District */}
-          <Grid item xs={12} sm={6} md={4}>
+          <Grid size={{ xs: 12, sm: 6, md: 4 }}>
             <Autocomplete
               size="small"
               options={districts}
               getOptionLabel={(option) => option.name || ''}
-              value={districts.find(d => d.id === filters.districtId) || null}
+              value={districts.find((d) => d.id === filters.districtId) || null}
               onChange={handleDistrictChange}
               isOptionEqualToValue={(option, value) => option.id === value?.id}
               disabled={!filters.provinceId}
@@ -226,8 +236,14 @@ export default function CustomerFilter({ filters, onFiltersChange, onClearFilter
                 <TextField
                   {...params}
                   label="Quận/Huyện"
-                  placeholder={filters.provinceId ? "Chọn quận/huyện" : "Chọn tỉnh/TP trước"}
+                  placeholder={filters.provinceId ? 'Chọn quận/huyện' : 'Chọn tỉnh/TP trước'}
                   size="small"
+                  InputLabelProps={{ shrink: true }}
+                  sx={{
+                    '& .MuiInputBase-input': {
+                      fontSize: '0.875rem'
+                    }
+                  }}
                 />
               )}
             />
@@ -235,7 +251,7 @@ export default function CustomerFilter({ filters, onFiltersChange, onClearFilter
 
           {/* Active filters indicator */}
           {hasActiveFilters && (
-            <Grid item xs={12}>
+            <Grid size={{ xs: 12 }}>
               <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
                 <Typography variant="caption" color="textSecondary">
                   Đang lọc:
@@ -276,7 +292,7 @@ export default function CustomerFilter({ filters, onFiltersChange, onClearFilter
                       fontSize: '0.75rem'
                     }}
                   >
-                    Tỉnh/TP: {provinces.find(p => p.id === filters.provinceId)?.name}
+                    Tỉnh/TP: {provinces.find((p) => p.id === filters.provinceId)?.name}
                   </Box>
                 )}
                 {filters.districtId && (
@@ -289,7 +305,7 @@ export default function CustomerFilter({ filters, onFiltersChange, onClearFilter
                       fontSize: '0.75rem'
                     }}
                   >
-                    Quận/Huyện: {districts.find(d => d.id === filters.districtId)?.name}
+                    Quận/Huyện: {districts.find((d) => d.id === filters.districtId)?.name}
                   </Box>
                 )}
               </Stack>

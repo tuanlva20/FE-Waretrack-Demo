@@ -42,17 +42,17 @@ export default function CustomersPage() {
       };
 
       // Remove empty/null filters
-      Object.keys(params).forEach(key => {
+      Object.keys(params).forEach((key) => {
         if (params[key] === '' || params[key] === null || params[key] === undefined) {
           delete params[key];
         }
       });
 
       const response = await getCustomersList(params);
-      
+
       if (response && response.data) {
         setCustomers(response.data.items || []);
-        setPagination(prev => ({
+        setPagination((prev) => ({
           ...prev,
           total: response.data.pagination?.total || 0,
           totalPages: response.data.pagination?.totalPages || 0
@@ -61,7 +61,7 @@ export default function CustomersPage() {
         // Fallback to mock data for development
         console.warn('Using mock data for customers');
         setCustomers(MOCK_CUSTOMERS);
-        setPagination(prev => ({
+        setPagination((prev) => ({
           ...prev,
           total: MOCK_CUSTOMERS.length,
           totalPages: Math.ceil(MOCK_CUSTOMERS.length / prev.pageSize)
@@ -69,10 +69,10 @@ export default function CustomersPage() {
       }
     } catch (error) {
       console.error('Error loading customers:', error);
-      
+
       // Use mock data as fallback
       setCustomers(MOCK_CUSTOMERS);
-      setPagination(prev => ({
+      setPagination((prev) => ({
         ...prev,
         total: MOCK_CUSTOMERS.length,
         totalPages: Math.ceil(MOCK_CUSTOMERS.length / prev.pageSize)
@@ -80,7 +80,7 @@ export default function CustomersPage() {
 
       const parsedError = parseApiError(error);
       const friendlyMessage = getFriendlyErrorMessage(parsedError);
-      
+
       openSnackbar({
         open: true,
         message: `Lỗi khi tải danh sách khách hàng: ${friendlyMessage}`,
@@ -102,7 +102,7 @@ export default function CustomersPage() {
     setFilters(newFilters);
     // Reset to first page when filters change
     if (newFilters.page !== pagination.page) {
-      setPagination(prev => ({ ...prev, page: newFilters.page || 1 }));
+      setPagination((prev) => ({ ...prev, page: newFilters.page || 1 }));
     }
   };
 
@@ -117,7 +117,7 @@ export default function CustomersPage() {
       sortOrder: 'desc'
     };
     setFilters(clearedFilters);
-    setPagination(prev => ({ ...prev, page: 1 }));
+    setPagination((prev) => ({ ...prev, page: 1 }));
   };
 
   // Handle refresh
@@ -125,27 +125,16 @@ export default function CustomersPage() {
     loadCustomers();
   };
 
-  // Handle add customer
-  const handleAdd = () => {
-    // TODO: Implement add customer dialog
-    openSnackbar({
-      open: true,
-      message: 'Tính năng thêm khách hàng sẽ được triển khai sau',
-      variant: 'alert',
-      alert: { color: 'info' }
-    });
-  };
-
   // Handle page change
   const handlePageChange = (pageIndex) => {
-    setPagination(prev => ({ ...prev, page: pageIndex + 1 })); // Convert 0-based to 1-based
+    setPagination((prev) => ({ ...prev, page: pageIndex + 1 })); // Convert 0-based to 1-based
   };
 
   // Handle page size change
   const handlePageSizeChange = (pageSize) => {
-    setPagination(prev => ({ 
-      ...prev, 
-      pageSize, 
+    setPagination((prev) => ({
+      ...prev,
+      pageSize,
       page: 1 // Reset to first page when page size changes
     }));
   };
@@ -156,7 +145,7 @@ export default function CustomersPage() {
 
     try {
       await bulkDeleteCustomers(selectedIds);
-      
+
       openSnackbar({
         open: true,
         message: `Đã xóa ${selectedIds.length} khách hàng thành công`,
@@ -169,14 +158,14 @@ export default function CustomersPage() {
     } catch (error) {
       const parsedError = parseApiError(error);
       const friendlyMessage = getFriendlyErrorMessage(parsedError);
-      
+
       openSnackbar({
         open: true,
         message: `Lỗi khi xóa khách hàng: ${friendlyMessage}`,
         variant: 'alert',
         alert: { color: 'error' }
       });
-      
+
       console.error('Error bulk deleting customers:', parsedError);
     }
   };
@@ -189,11 +178,7 @@ export default function CustomersPage() {
       </Stack>
 
       {/* Filters */}
-      <CustomerFilter
-        filters={filters}
-        onFiltersChange={handleFiltersChange}
-        onClearFilters={handleClearFilters}
-      />
+      <CustomerFilter filters={filters} onFiltersChange={handleFiltersChange} onClearFilters={handleClearFilters} />
 
       {/* Table */}
       <CustomerTable
@@ -201,7 +186,6 @@ export default function CustomersPage() {
         pagination={pagination}
         loading={loading}
         onRefresh={handleRefresh}
-        onAdd={handleAdd}
         onPageChange={handlePageChange}
         onPageSizeChange={handlePageSizeChange}
         onBulkDelete={handleBulkDelete}

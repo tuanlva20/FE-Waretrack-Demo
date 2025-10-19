@@ -40,17 +40,17 @@ export default function SuppliersPage() {
       };
 
       // Remove empty/null filters
-      Object.keys(params).forEach(key => {
+      Object.keys(params).forEach((key) => {
         if (params[key] === '' || params[key] === null || params[key] === undefined) {
           delete params[key];
         }
       });
 
       const response = await getSuppliersList(params);
-      
+
       if (response && response.data) {
         setSuppliers(response.data.items || []);
-        setPagination(prev => ({
+        setPagination((prev) => ({
           ...prev,
           total: response.data.pagination?.total || 0,
           totalPages: response.data.pagination?.totalPages || 0
@@ -59,7 +59,7 @@ export default function SuppliersPage() {
         // Fallback to mock data for development
         console.warn('Using mock data for suppliers');
         setSuppliers(MOCK_SUPPLIERS);
-        setPagination(prev => ({
+        setPagination((prev) => ({
           ...prev,
           total: MOCK_SUPPLIERS.length,
           totalPages: Math.ceil(MOCK_SUPPLIERS.length / prev.pageSize)
@@ -67,10 +67,10 @@ export default function SuppliersPage() {
       }
     } catch (error) {
       console.error('Error loading suppliers:', error);
-      
+
       // Use mock data as fallback
       setSuppliers(MOCK_SUPPLIERS);
-      setPagination(prev => ({
+      setPagination((prev) => ({
         ...prev,
         total: MOCK_SUPPLIERS.length,
         totalPages: Math.ceil(MOCK_SUPPLIERS.length / prev.pageSize)
@@ -78,7 +78,7 @@ export default function SuppliersPage() {
 
       const parsedError = parseApiError(error);
       const friendlyMessage = getFriendlyErrorMessage(parsedError);
-      
+
       openSnackbar({
         open: true,
         message: `Lỗi khi tải danh sách nhà cung cấp: ${friendlyMessage}`,
@@ -100,7 +100,7 @@ export default function SuppliersPage() {
     setFilters(newFilters);
     // Reset to first page when filters change
     if (newFilters.page !== pagination.page) {
-      setPagination(prev => ({ ...prev, page: newFilters.page || 1 }));
+      setPagination((prev) => ({ ...prev, page: newFilters.page || 1 }));
     }
   };
 
@@ -113,7 +113,7 @@ export default function SuppliersPage() {
       sortOrder: 'desc'
     };
     setFilters(clearedFilters);
-    setPagination(prev => ({ ...prev, page: 1 }));
+    setPagination((prev) => ({ ...prev, page: 1 }));
   };
 
   // Handle refresh
@@ -121,27 +121,16 @@ export default function SuppliersPage() {
     loadSuppliers();
   };
 
-  // Handle add supplier
-  const handleAdd = () => {
-    // TODO: Implement add supplier dialog
-    openSnackbar({
-      open: true,
-      message: 'Tính năng thêm nhà cung cấp sẽ được triển khai sau',
-      variant: 'alert',
-      alert: { color: 'info' }
-    });
-  };
-
   // Handle page change
   const handlePageChange = (pageIndex) => {
-    setPagination(prev => ({ ...prev, page: pageIndex + 1 })); // Convert 0-based to 1-based
+    setPagination((prev) => ({ ...prev, page: pageIndex + 1 })); // Convert 0-based to 1-based
   };
 
   // Handle page size change
   const handlePageSizeChange = (pageSize) => {
-    setPagination(prev => ({ 
-      ...prev, 
-      pageSize, 
+    setPagination((prev) => ({
+      ...prev,
+      pageSize,
       page: 1 // Reset to first page when page size changes
     }));
   };
@@ -152,7 +141,7 @@ export default function SuppliersPage() {
 
     try {
       await bulkDeleteSuppliers(selectedIds);
-      
+
       openSnackbar({
         open: true,
         message: `Đã xóa ${selectedIds.length} nhà cung cấp thành công`,
@@ -165,14 +154,14 @@ export default function SuppliersPage() {
     } catch (error) {
       const parsedError = parseApiError(error);
       const friendlyMessage = getFriendlyErrorMessage(parsedError);
-      
+
       openSnackbar({
         open: true,
         message: `Lỗi khi xóa nhà cung cấp: ${friendlyMessage}`,
         variant: 'alert',
         alert: { color: 'error' }
       });
-      
+
       console.error('Error bulk deleting suppliers:', parsedError);
     }
   };
@@ -185,11 +174,7 @@ export default function SuppliersPage() {
       </Stack>
 
       {/* Filters */}
-      <SupplierFilter
-        filters={filters}
-        onFiltersChange={handleFiltersChange}
-        onClearFilters={handleClearFilters}
-      />
+      <SupplierFilter filters={filters} onFiltersChange={handleFiltersChange} onClearFilters={handleClearFilters} />
 
       {/* Table */}
       <SupplierTable
@@ -197,7 +182,6 @@ export default function SuppliersPage() {
         pagination={pagination}
         loading={loading}
         onRefresh={handleRefresh}
-        onAdd={handleAdd}
         onPageChange={handlePageChange}
         onPageSizeChange={handlePageSizeChange}
         onBulkDelete={handleBulkDelete}

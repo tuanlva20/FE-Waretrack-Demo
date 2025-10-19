@@ -19,21 +19,13 @@ import { useTheme } from '@mui/material/styles';
 
 // third-party
 import { rankItem } from '@tanstack/match-sorter-utils';
-import {
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable
-} from '@tanstack/react-table';
+import { getCoreRowModel, getFilteredRowModel, getPaginationRowModel, getSortedRowModel, useReactTable } from '@tanstack/react-table';
 
 // project-imports
 import MainCard from 'components/MainCard';
-import {
-  IndeterminateCheckbox,
-  TablePagination
-} from 'components/third-party/react-table';
+import { IndeterminateCheckbox, TablePagination } from 'components/third-party/react-table';
 import AlertEmployeeDelete from './AlertEmployeeDelete';
+import EmployeeFormDialog from './EmployeeFormDialog';
 import EmployeeTableHead from './EmployeeTableHead';
 import EmployeeTableRow from './EmployeeTableRow';
 
@@ -53,38 +45,46 @@ const fuzzyFilter = (row, columnId, value, addMeta) => {
 
 // ==============================|| EMPLOYEE - TABLE ||============================== //
 
-export default function EmployeeTable({ 
-  data, 
-  pagination, 
-  loading, 
-  onRefresh, 
-  onAdd,
-  onPageChange, 
-  onPageSizeChange,
-  onBulkDelete 
-}) {
+export default function EmployeeTable({ data, pagination, loading, onRefresh, onAdd, onPageChange, onPageSizeChange, onBulkDelete }) {
   const theme = useTheme();
   const [sorting, setSorting] = useState([{ id: 'fullName', desc: false }]);
   const [rowSelection, setRowSelection] = useState({});
   const [globalFilter, setGlobalFilter] = useState('');
-  
+
   // Dialog states
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [deleteData, setDeleteData] = useState(null);
-  
+  const [showFormDialog, setShowFormDialog] = useState(false);
+  const [editData, setEditData] = useState(null);
+
   // Menu states
   const [actionsMenuAnchor, setActionsMenuAnchor] = useState(null);
 
   // Action handlers
-  const handleEdit = () => {
-    if (onRefresh) {
-      onRefresh();
-    }
+  const handleAdd = () => {
+    setEditData(null);
+    setShowFormDialog(true);
+  };
+
+  const handleEdit = (employee) => {
+    setEditData(employee);
+    setShowFormDialog(true);
   };
 
   const handleDelete = (employee) => {
     setDeleteData(employee);
     setShowDeleteDialog(true);
+  };
+
+  const handleFormClose = () => {
+    setShowFormDialog(false);
+    setEditData(null);
+  };
+
+  const handleFormSuccess = () => {
+    if (onRefresh) {
+      onRefresh();
+    }
   };
 
   // Columns config
@@ -112,9 +112,9 @@ export default function EmployeeTable({
           />
         )
       },
-      { 
-        header: 'STT', 
-        accessorKey: 'id', 
+      {
+        header: 'STT',
+        accessorKey: 'id',
         meta: { align: 'center' },
         cell: ({ row }) => row.index + 1
       },
@@ -130,7 +130,7 @@ export default function EmployeeTable({
       {
         header: 'Tên nhân viên',
         accessorKey: 'fullName',
-        meta: { 
+        meta: {
           align: 'left',
           style: { minWidth: '200px', width: '250px' }
         }
@@ -138,7 +138,7 @@ export default function EmployeeTable({
       {
         header: 'Email',
         accessorKey: 'email',
-        meta: { 
+        meta: {
           align: 'left',
           style: { minWidth: '180px', width: '200px' }
         }
@@ -146,7 +146,7 @@ export default function EmployeeTable({
       {
         header: 'Số điện thoại',
         accessorKey: 'phone',
-        meta: { 
+        meta: {
           align: 'left',
           style: { minWidth: '120px', width: '140px' }
         }
@@ -159,7 +159,7 @@ export default function EmployeeTable({
       {
         header: 'Phòng ban',
         accessorKey: 'departmentName',
-        meta: { 
+        meta: {
           align: 'left',
           style: { minWidth: '120px', width: '140px' }
         }
@@ -167,7 +167,7 @@ export default function EmployeeTable({
       {
         header: 'Chức danh',
         accessorKey: 'positionName',
-        meta: { 
+        meta: {
           align: 'left',
           style: { minWidth: '120px', width: '140px' }
         }
@@ -234,7 +234,7 @@ export default function EmployeeTable({
 
   const handleBulkDelete = () => {
     setActionsMenuAnchor(null);
-    const selectedIds = table.getFilteredSelectedRowModel().rows.map(row => row.original.id);
+    const selectedIds = table.getFilteredSelectedRowModel().rows.map((row) => row.original.id);
     if (onBulkDelete) {
       onBulkDelete(selectedIds);
     }
@@ -242,22 +242,19 @@ export default function EmployeeTable({
 
   // Get selected rows data
   const selectedRows = table.getFilteredSelectedRowModel().rows;
-  const selectedIds = selectedRows.map(row => row.original.id);
+  const selectedIds = selectedRows.map((row) => row.original.id);
   const selectedCount = selectedIds.length;
 
   return (
     <>
       <MainCard content={false}>
         {/* Toolbar */}
-        <Stack 
-          direction={{ xs: 'column', sm: 'row' }} 
-          sx={{ gap: 2, alignItems: 'center', justifyContent: 'space-between', p: 3 }}
-        >
+        <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 2, alignItems: 'center', justifyContent: 'space-between', p: 3 }}>
           <Stack direction="row" sx={{ gap: 2, alignItems: 'center' }}>
             <Typography variant="body2" color="textSecondary">
               Hiển thị {data.length} / {pagination?.total || 0} nhân viên
             </Typography>
-            
+
             {/* Row Selection Info */}
             {selectedCount > 0 && (
               <Box
@@ -280,17 +277,11 @@ export default function EmployeeTable({
           <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 1, alignItems: 'center' }}>
             {/* Bulk Actions Button */}
             {selectedCount > 0 && (
-              <Button
-                variant="outlined"
-                color="primary"
-                endIcon={<ArrowDown2 size={16} />}
-                onClick={handleActionsMenuOpen}
-                sx={{ mr: 1 }}
-              >
+              <Button variant="outlined" color="primary" endIcon={<ArrowDown2 size={16} />} onClick={handleActionsMenuOpen} sx={{ mr: 1 }}>
                 Hành động ({selectedCount})
               </Button>
             )}
-            
+
             {/* Actions Menu */}
             <Menu
               anchorEl={actionsMenuAnchor}
@@ -298,11 +289,11 @@ export default function EmployeeTable({
               onClose={handleActionsMenuClose}
               anchorOrigin={{
                 vertical: 'bottom',
-                horizontal: 'left',
+                horizontal: 'left'
               }}
               transformOrigin={{
                 vertical: 'top',
-                horizontal: 'left',
+                horizontal: 'left'
               }}
               slotProps={{
                 paper: {
@@ -311,10 +302,10 @@ export default function EmployeeTable({
                     minWidth: 200,
                     '& .MuiMenuItem-root': {
                       px: 2,
-                      py: 1,
-                    },
-                  },
-                },
+                      py: 1
+                    }
+                  }
+                }
               }}
             >
               <MenuItem onClick={handleBulkDelete} sx={{ color: 'error.main' }}>
@@ -324,39 +315,25 @@ export default function EmployeeTable({
                 <ListItemText primary="Xóa hàng loạt" />
               </MenuItem>
             </Menu>
-            
-            <Button
-              variant="contained"
-              startIcon={<Add />}
-              onClick={onAdd}
-            >
+
+            <Button variant="contained" startIcon={<Add />} onClick={handleAdd}>
               Thêm nhân viên
             </Button>
-            <Button
-              variant="outlined"
-              startIcon={<Refresh />}
-              onClick={onRefresh}
-              disabled={loading}
-            >
+            <Button variant="outlined" startIcon={<Refresh />} onClick={onRefresh} disabled={loading}>
               Làm mới
             </Button>
           </Stack>
         </Stack>
 
         {/* Table */}
-        <TableContainer sx={{ maxHeight: 'calc(100vh - 300px)' }}>
-          <Table stickyHeader>
+        <TableContainer sx={{ maxHeight: 'calc(100vh - 250px)' }}>
+          <Table stickyHeader size="small" sx={{ '& .MuiTableCell-root': { py: 1 } }}>
             <TableHead>
               <EmployeeTableHead table={table} />
             </TableHead>
             <TableBody>
               {table.getRowModel().rows.map((row) => (
-                <EmployeeTableRow 
-                  key={row.id}
-                  row={row}
-                  onEdit={handleEdit}
-                  onDelete={handleDelete}
-                />
+                <EmployeeTableRow key={row.id} row={row} onEdit={handleEdit} onDelete={handleDelete} />
               ))}
             </TableBody>
           </Table>
@@ -387,14 +364,12 @@ export default function EmployeeTable({
         </>
       </MainCard>
 
+      {/* Form Dialog */}
+      <EmployeeFormDialog open={showFormDialog} onClose={handleFormClose} employee={editData} onSuccess={handleFormSuccess} />
+
       {/* Delete Confirmation Dialog */}
       {deleteData && (
-        <AlertEmployeeDelete
-          id={deleteData.id}
-          title={deleteData.fullName}
-          open={showDeleteDialog}
-          handleClose={handleDeleteClose}
-        />
+        <AlertEmployeeDelete id={deleteData.id} title={deleteData.fullName} open={showDeleteDialog} handleClose={handleDeleteClose} />
       )}
     </>
   );

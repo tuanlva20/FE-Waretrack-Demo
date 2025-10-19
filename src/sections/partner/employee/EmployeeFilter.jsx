@@ -38,10 +38,7 @@ export default function EmployeeFilter({ filters, onFiltersChange, onClearFilter
     const loadMasterData = async () => {
       setLoading(true);
       try {
-        const [departmentsData, positionsData] = await Promise.all([
-          getDepartmentsList(),
-          getPositionsList()
-        ]);
+        const [departmentsData, positionsData] = await Promise.all([getDepartmentsList(), getPositionsList()]);
         setDepartments(departmentsData || []);
         setAllPositions(positionsData || []);
         setPositions(positionsData || []);
@@ -76,13 +73,11 @@ export default function EmployeeFilter({ filters, onFiltersChange, onClearFilter
   // Filter positions by selected department
   useEffect(() => {
     if (filters.departmentId) {
-      const filteredPositions = allPositions.filter(
-        position => position.departmentId === filters.departmentId
-      );
+      const filteredPositions = allPositions.filter((position) => position.departmentId === filters.departmentId);
       setPositions(filteredPositions);
-      
+
       // Clear position if it doesn't belong to selected department
-      if (filters.positionId && !filteredPositions.find(p => p.id === filters.positionId)) {
+      if (filters.positionId && !filteredPositions.find((p) => p.id === filters.positionId)) {
         onFiltersChange({ ...filters, positionId: null });
       }
     } else {
@@ -108,11 +103,11 @@ export default function EmployeeFilter({ filters, onFiltersChange, onClearFilter
   };
 
   const handleDepartmentChange = (event, newValue) => {
-    onFiltersChange({ 
-      ...filters, 
+    onFiltersChange({
+      ...filters,
       departmentId: newValue ? newValue.id : null,
       positionId: null, // Reset position when department changes
-      page: 1 
+      page: 1
     });
   };
 
@@ -131,21 +126,15 @@ export default function EmployeeFilter({ filters, onFiltersChange, onClearFilter
       <Box sx={{ p: 3 }}>
         {hasActiveFilters && (
           <Stack direction="row" alignItems="center" justifyContent="flex-end" sx={{ mb: 2 }}>
-            <Button
-              variant="outlined"
-              color="secondary"
-              size="small"
-              startIcon={<CloseCircle size={16} />}
-              onClick={handleClearAll}
-            >
+            <Button variant="outlined" color="secondary" size="small" startIcon={<CloseCircle size={16} />} onClick={handleClearAll}>
               Xóa bộ lọc
             </Button>
           </Stack>
         )}
 
-        <Grid container spacing={3}>
+        <Grid container spacing={2}>
           {/* Search */}
-          <Grid item xs={12} sm={6} md={3}>
+          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
             <TextField
               fullWidth
               size="small"
@@ -163,14 +152,8 @@ export default function EmployeeFilter({ filters, onFiltersChange, onClearFilter
           </Grid>
 
           {/* Status */}
-          <Grid item xs={12} sm={6} md={2}>
-            <Select
-              fullWidth
-              size="small"
-              value={filters.status || ''}
-              onChange={handleStatusChange}
-              displayEmpty
-            >
+          <Grid size={{ xs: 12, sm: 6, md: 2 }}>
+            <Select fullWidth size="small" value={filters.status || ''} onChange={handleStatusChange} displayEmpty>
               <MenuItem value="">Tất cả trạng thái</MenuItem>
               <MenuItem value="active">Hoạt động</MenuItem>
               <MenuItem value="inactive">Ngừng hoạt động</MenuItem>
@@ -178,43 +161,61 @@ export default function EmployeeFilter({ filters, onFiltersChange, onClearFilter
           </Grid>
 
           {/* Department */}
-          <Grid item xs={12} sm={6} md={4}>
+          <Grid size={{ xs: 12, sm: 6, md: 4 }}>
             <Autocomplete
               size="small"
               options={departments}
               getOptionLabel={(option) => option.name || ''}
-              value={departments.find(d => d.id === filters.departmentId) || null}
+              value={departments.find((d) => d.id === filters.departmentId) || null}
               onChange={handleDepartmentChange}
               isOptionEqualToValue={(option, value) => option.id === value?.id}
               loading={loading}
+              sx={{
+                minWidth: 160
+              }}
               renderInput={(params) => (
                 <TextField
                   {...params}
                   label="Phòng ban"
                   placeholder="Chọn phòng ban"
                   size="small"
+                  InputLabelProps={{ shrink: true }}
+                  sx={{
+                    '& .MuiInputBase-input': {
+                      fontSize: '0.875rem'
+                    }
+                  }}
                 />
               )}
             />
           </Grid>
 
           {/* Position */}
-          <Grid item xs={12} sm={6} md={4}>
+          <Grid size={{ xs: 12, sm: 6, md: 4 }}>
             <Autocomplete
               size="small"
               options={positions}
               getOptionLabel={(option) => option.name || ''}
-              value={positions.find(p => p.id === filters.positionId) || null}
+              value={positions.find((p) => p.id === filters.positionId) || null}
               onChange={handlePositionChange}
               isOptionEqualToValue={(option, value) => option.id === value?.id}
               disabled={!filters.departmentId}
               loading={loading}
+              sx={{
+                minWidth: 200
+              }}
               renderInput={(params) => (
                 <TextField
                   {...params}
                   label="Chức danh"
-                  placeholder={filters.departmentId ? "Chọn chức danh" : "Chọn phòng ban trước"}
+                  placeholder={filters.departmentId ? 'Chọn chức danh' : 'Chọn phòng ban trước'}
                   size="small"
+                  InputLabelProps={{ shrink: true }}
+                  sx={{
+                    '& .MuiInputBase-input': {
+                      fontSize: '0.875rem'
+                    }
+                  }}
                 />
               )}
             />
@@ -222,7 +223,7 @@ export default function EmployeeFilter({ filters, onFiltersChange, onClearFilter
 
           {/* Active filters indicator */}
           {hasActiveFilters && (
-            <Grid item xs={12}>
+            <Grid size={{ xs: 12 }}>
               <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
                 <Typography variant="caption" color="textSecondary">
                   Đang lọc:
@@ -263,7 +264,7 @@ export default function EmployeeFilter({ filters, onFiltersChange, onClearFilter
                       fontSize: '0.75rem'
                     }}
                   >
-                    Phòng ban: {departments.find(d => d.id === filters.departmentId)?.name}
+                    Phòng ban: {departments.find((d) => d.id === filters.departmentId)?.name}
                   </Box>
                 )}
                 {filters.positionId && (
@@ -276,7 +277,7 @@ export default function EmployeeFilter({ filters, onFiltersChange, onClearFilter
                       fontSize: '0.75rem'
                     }}
                   >
-                    Chức danh: {positions.find(p => p.id === filters.positionId)?.name}
+                    Chức danh: {positions.find((p) => p.id === filters.positionId)?.name}
                   </Box>
                 )}
               </Stack>

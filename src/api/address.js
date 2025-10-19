@@ -66,7 +66,7 @@ export async function updateAddress(addressId, updatedAddress) {
  */
 export const getProvincesList = async () => {
   try {
-    const response = await axios.get('/provinces');
+    const response = await axios.get('/api/v1/provinces');
     return response.data.data;
   } catch (error) {
     throw error;
@@ -80,7 +80,7 @@ export const getProvincesList = async () => {
  */
 export const getDistrictsList = async (provinceId) => {
   try {
-    const response = await axios.get(`/provinces/${provinceId}/districts`);
+    const response = await axios.get(`/api/v1/provinces/${provinceId}/districts`);
     return response.data.data;
   } catch (error) {
     throw error;
@@ -94,7 +94,7 @@ export const getDistrictsList = async (provinceId) => {
  */
 export const getWardsList = async (districtId) => {
   try {
-    const response = await axios.get(`/districts/${districtId}/wards`);
+    const response = await axios.get(`/api/v1/districts/${districtId}/wards`);
     return response.data.data;
   } catch (error) {
     throw error;

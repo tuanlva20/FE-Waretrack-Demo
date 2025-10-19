@@ -29,7 +29,7 @@ export default function AlertEmployeeDelete({ id, title, open, handleClose }) {
     setIsDeleting(true);
     try {
       await deleteEmployee(id);
-      
+
       openSnackbar({
         open: true,
         message: 'Xóa nhân viên thành công',
@@ -41,14 +41,14 @@ export default function AlertEmployeeDelete({ id, title, open, handleClose }) {
     } catch (error) {
       const parsedError = parseApiError(error);
       const friendlyMessage = getFriendlyErrorMessage(parsedError);
-      
+
       openSnackbar({
         open: true,
         message: `Lỗi khi xóa nhân viên: ${friendlyMessage}`,
         variant: 'alert',
         alert: { color: 'error' }
       });
-      
+
       console.error('Error deleting employee:', parsedError);
     } finally {
       setIsDeleting(false);
@@ -62,13 +62,7 @@ export default function AlertEmployeeDelete({ id, title, open, handleClose }) {
   };
 
   return (
-    <Dialog
-      open={open}
-      onClose={handleCancel}
-      maxWidth="xs"
-      fullWidth
-      aria-labelledby="employee-delete-dialog-title"
-    >
+    <Dialog open={open} onClose={handleCancel} maxWidth="xs" fullWidth aria-labelledby="employee-delete-dialog-title">
       <DialogTitle id="employee-delete-dialog-title">
         <Stack direction="row" alignItems="center" spacing={1}>
           <Warning2 size={24} color="#f44336" />
@@ -80,34 +74,23 @@ export default function AlertEmployeeDelete({ id, title, open, handleClose }) {
         <Typography variant="body1" sx={{ mb: 2 }}>
           Bạn có chắc chắn muốn xóa nhân viên này không?
         </Typography>
-        
+
         {title && (
           <Typography variant="body2" color="textSecondary" sx={{ fontWeight: 500 }}>
             Nhân viên: {title}
           </Typography>
         )}
-        
+
         <Typography variant="body2" color="error" sx={{ mt: 2, fontStyle: 'italic' }}>
           Hành động này không thể hoàn tác!
         </Typography>
       </DialogContent>
 
       <DialogActions sx={{ p: 3, gap: 1 }}>
-        <Button
-          variant="outlined"
-          color="inherit"
-          onClick={handleCancel}
-          disabled={isDeleting}
-        >
+        <Button variant="outlined" color="inherit" onClick={handleCancel} disabled={isDeleting}>
           Hủy
         </Button>
-        <Button
-          variant="contained"
-          color="error"
-          startIcon={<Trash size={16} />}
-          onClick={handleConfirmDelete}
-          disabled={isDeleting}
-        >
+        <Button variant="contained" color="error" startIcon={<Trash size={16} />} onClick={handleConfirmDelete} disabled={isDeleting}>
           {isDeleting ? 'Đang xóa...' : 'Xóa'}
         </Button>
       </DialogActions>

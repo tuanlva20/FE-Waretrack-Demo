@@ -19,21 +19,13 @@ import { useTheme } from '@mui/material/styles';
 
 // third-party
 import { rankItem } from '@tanstack/match-sorter-utils';
-import {
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable
-} from '@tanstack/react-table';
+import { getCoreRowModel, getFilteredRowModel, getPaginationRowModel, getSortedRowModel, useReactTable } from '@tanstack/react-table';
 
 // project-imports
 import MainCard from 'components/MainCard';
-import {
-  IndeterminateCheckbox,
-  TablePagination
-} from 'components/third-party/react-table';
+import { IndeterminateCheckbox, TablePagination } from 'components/third-party/react-table';
 import AlertSupplierDelete from './AlertSupplierDelete';
+import SupplierFormDialog from './SupplierFormDialog';
 import SupplierTableHead from './SupplierTableHead';
 import SupplierTableRow from './SupplierTableRow';
 
@@ -53,38 +45,46 @@ const fuzzyFilter = (row, columnId, value, addMeta) => {
 
 // ==============================|| SUPPLIER - TABLE ||============================== //
 
-export default function SupplierTable({ 
-  data, 
-  pagination, 
-  loading, 
-  onRefresh, 
-  onAdd,
-  onPageChange, 
-  onPageSizeChange,
-  onBulkDelete 
-}) {
+export default function SupplierTable({ data, pagination, loading, onRefresh, onAdd, onPageChange, onPageSizeChange, onBulkDelete }) {
   const theme = useTheme();
   const [sorting, setSorting] = useState([{ id: 'name', desc: false }]);
   const [rowSelection, setRowSelection] = useState({});
   const [globalFilter, setGlobalFilter] = useState('');
-  
+
   // Dialog states
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [deleteData, setDeleteData] = useState(null);
-  
+  const [showFormDialog, setShowFormDialog] = useState(false);
+  const [editData, setEditData] = useState(null);
+
   // Menu states
   const [actionsMenuAnchor, setActionsMenuAnchor] = useState(null);
 
   // Action handlers
-  const handleEdit = () => {
-    if (onRefresh) {
-      onRefresh();
-    }
+  const handleAdd = () => {
+    setEditData(null);
+    setShowFormDialog(true);
+  };
+
+  const handleEdit = (supplier) => {
+    setEditData(supplier);
+    setShowFormDialog(true);
   };
 
   const handleDelete = (supplier) => {
     setDeleteData(supplier);
     setShowDeleteDialog(true);
+  };
+
+  const handleFormClose = () => {
+    setShowFormDialog(false);
+    setEditData(null);
+  };
+
+  const handleFormSuccess = () => {
+    if (onRefresh) {
+      onRefresh();
+    }
   };
 
   // Columns config
@@ -112,9 +112,9 @@ export default function SupplierTable({
           />
         )
       },
-      { 
-        header: 'STT', 
-        accessorKey: 'id', 
+      {
+        header: 'STT',
+        accessorKey: 'id',
         meta: { align: 'center' },
         cell: ({ row }) => row.index + 1
       },
@@ -130,7 +130,7 @@ export default function SupplierTable({
       {
         header: 'Tên nhà cung cấp',
         accessorKey: 'name',
-        meta: { 
+        meta: {
           align: 'left',
           style: { minWidth: '200px', width: '250px' }
         }
@@ -138,7 +138,7 @@ export default function SupplierTable({
       {
         header: 'Điện thoại',
         accessorKey: 'phone',
-        meta: { 
+        meta: {
           align: 'left',
           style: { minWidth: '120px', width: '140px' }
         }
@@ -146,7 +146,7 @@ export default function SupplierTable({
       {
         header: 'Email',
         accessorKey: 'email',
-        meta: { 
+        meta: {
           align: 'left',
           style: { minWidth: '180px', width: '200px' }
         }
@@ -159,7 +159,7 @@ export default function SupplierTable({
       {
         header: 'Thành phố',
         accessorKey: 'cityName',
-        meta: { 
+        meta: {
           align: 'left',
           style: { minWidth: '120px', width: '140px' }
         }
@@ -167,7 +167,7 @@ export default function SupplierTable({
       {
         header: 'Quận/Huyện',
         accessorKey: 'districtName',
-        meta: { 
+        meta: {
           align: 'left',
           style: { minWidth: '120px', width: '140px' }
         }
@@ -229,7 +229,7 @@ export default function SupplierTable({
 
   const handleBulkDelete = () => {
     setActionsMenuAnchor(null);
-    const selectedIds = table.getFilteredSelectedRowModel().rows.map(row => row.original.id);
+    const selectedIds = table.getFilteredSelectedRowModel().rows.map((row) => row.original.id);
     if (onBulkDelete) {
       onBulkDelete(selectedIds);
     }
@@ -237,22 +237,19 @@ export default function SupplierTable({
 
   // Get selected rows data
   const selectedRows = table.getFilteredSelectedRowModel().rows;
-  const selectedIds = selectedRows.map(row => row.original.id);
+  const selectedIds = selectedRows.map((row) => row.original.id);
   const selectedCount = selectedIds.length;
 
   return (
     <>
       <MainCard content={false}>
         {/* Toolbar */}
-        <Stack 
-          direction={{ xs: 'column', sm: 'row' }} 
-          sx={{ gap: 2, alignItems: 'center', justifyContent: 'space-between', p: 3 }}
-        >
+        <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 2, alignItems: 'center', justifyContent: 'space-between', p: 3 }}>
           <Stack direction="row" sx={{ gap: 2, alignItems: 'center' }}>
             <Typography variant="body2" color="textSecondary">
               Hiển thị {data.length} / {pagination?.total || 0} nhà cung cấp
             </Typography>
-            
+
             {/* Row Selection Info */}
             {selectedCount > 0 && (
               <Box
@@ -275,17 +272,11 @@ export default function SupplierTable({
           <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 1, alignItems: 'center' }}>
             {/* Bulk Actions Button */}
             {selectedCount > 0 && (
-              <Button
-                variant="outlined"
-                color="primary"
-                endIcon={<ArrowDown2 size={16} />}
-                onClick={handleActionsMenuOpen}
-                sx={{ mr: 1 }}
-              >
+              <Button variant="outlined" color="primary" endIcon={<ArrowDown2 size={16} />} onClick={handleActionsMenuOpen} sx={{ mr: 1 }}>
                 Hành động ({selectedCount})
               </Button>
             )}
-            
+
             {/* Actions Menu */}
             <Menu
               anchorEl={actionsMenuAnchor}
@@ -293,11 +284,11 @@ export default function SupplierTable({
               onClose={handleActionsMenuClose}
               anchorOrigin={{
                 vertical: 'bottom',
-                horizontal: 'left',
+                horizontal: 'left'
               }}
               transformOrigin={{
                 vertical: 'top',
-                horizontal: 'left',
+                horizontal: 'left'
               }}
               slotProps={{
                 paper: {
@@ -306,10 +297,10 @@ export default function SupplierTable({
                     minWidth: 200,
                     '& .MuiMenuItem-root': {
                       px: 2,
-                      py: 1,
-                    },
-                  },
-                },
+                      py: 1
+                    }
+                  }
+                }
               }}
             >
               <MenuItem onClick={handleBulkDelete} sx={{ color: 'error.main' }}>
@@ -319,39 +310,25 @@ export default function SupplierTable({
                 <ListItemText primary="Xóa hàng loạt" />
               </MenuItem>
             </Menu>
-            
-            <Button
-              variant="contained"
-              startIcon={<Add />}
-              onClick={onAdd}
-            >
+
+            <Button variant="contained" startIcon={<Add />} onClick={handleAdd}>
               Thêm nhà cung cấp
             </Button>
-            <Button
-              variant="outlined"
-              startIcon={<Refresh />}
-              onClick={onRefresh}
-              disabled={loading}
-            >
+            <Button variant="outlined" startIcon={<Refresh />} onClick={onRefresh} disabled={loading}>
               Làm mới
             </Button>
           </Stack>
         </Stack>
 
         {/* Table */}
-        <TableContainer sx={{ maxHeight: 'calc(100vh - 300px)' }}>
-          <Table stickyHeader>
+        <TableContainer sx={{ maxHeight: 'calc(100vh - 250px)' }}>
+          <Table stickyHeader size="small" sx={{ '& .MuiTableCell-root': { py: 1 } }}>
             <TableHead>
               <SupplierTableHead table={table} />
             </TableHead>
             <TableBody>
               {table.getRowModel().rows.map((row) => (
-                <SupplierTableRow 
-                  key={row.id}
-                  row={row}
-                  onEdit={handleEdit}
-                  onDelete={handleDelete}
-                />
+                <SupplierTableRow key={row.id} row={row} onEdit={handleEdit} onDelete={handleDelete} />
               ))}
             </TableBody>
           </Table>
@@ -382,14 +359,12 @@ export default function SupplierTable({
         </>
       </MainCard>
 
+      {/* Form Dialog */}
+      <SupplierFormDialog open={showFormDialog} onClose={handleFormClose} supplier={editData} onSuccess={handleFormSuccess} />
+
       {/* Delete Confirmation Dialog */}
       {deleteData && (
-        <AlertSupplierDelete
-          id={deleteData.id}
-          title={deleteData.name}
-          open={showDeleteDialog}
-          handleClose={handleDeleteClose}
-        />
+        <AlertSupplierDelete id={deleteData.id} title={deleteData.name} open={showDeleteDialog} handleClose={handleDeleteClose} />
       )}
     </>
   );

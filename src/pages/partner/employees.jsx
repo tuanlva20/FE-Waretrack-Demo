@@ -42,17 +42,17 @@ export default function EmployeesPage() {
       };
 
       // Remove empty/null filters
-      Object.keys(params).forEach(key => {
+      Object.keys(params).forEach((key) => {
         if (params[key] === '' || params[key] === null || params[key] === undefined) {
           delete params[key];
         }
       });
 
       const response = await getEmployeesList(params);
-      
+
       if (response && response.data) {
         setEmployees(response.data.items || []);
-        setPagination(prev => ({
+        setPagination((prev) => ({
           ...prev,
           total: response.data.pagination?.total || 0,
           totalPages: response.data.pagination?.totalPages || 0
@@ -61,7 +61,7 @@ export default function EmployeesPage() {
         // Fallback to mock data for development
         console.warn('Using mock data for employees');
         setEmployees(MOCK_EMPLOYEES);
-        setPagination(prev => ({
+        setPagination((prev) => ({
           ...prev,
           total: MOCK_EMPLOYEES.length,
           totalPages: Math.ceil(MOCK_EMPLOYEES.length / prev.pageSize)
@@ -69,10 +69,10 @@ export default function EmployeesPage() {
       }
     } catch (error) {
       console.error('Error loading employees:', error);
-      
+
       // Use mock data as fallback
       setEmployees(MOCK_EMPLOYEES);
-      setPagination(prev => ({
+      setPagination((prev) => ({
         ...prev,
         total: MOCK_EMPLOYEES.length,
         totalPages: Math.ceil(MOCK_EMPLOYEES.length / prev.pageSize)
@@ -80,7 +80,7 @@ export default function EmployeesPage() {
 
       const parsedError = parseApiError(error);
       const friendlyMessage = getFriendlyErrorMessage(parsedError);
-      
+
       openSnackbar({
         open: true,
         message: `Lỗi khi tải danh sách nhân viên: ${friendlyMessage}`,
@@ -102,7 +102,7 @@ export default function EmployeesPage() {
     setFilters(newFilters);
     // Reset to first page when filters change
     if (newFilters.page !== pagination.page) {
-      setPagination(prev => ({ ...prev, page: newFilters.page || 1 }));
+      setPagination((prev) => ({ ...prev, page: newFilters.page || 1 }));
     }
   };
 
@@ -117,7 +117,7 @@ export default function EmployeesPage() {
       sortOrder: 'desc'
     };
     setFilters(clearedFilters);
-    setPagination(prev => ({ ...prev, page: 1 }));
+    setPagination((prev) => ({ ...prev, page: 1 }));
   };
 
   // Handle refresh
@@ -125,27 +125,16 @@ export default function EmployeesPage() {
     loadEmployees();
   };
 
-  // Handle add employee
-  const handleAdd = () => {
-    // TODO: Implement add employee dialog
-    openSnackbar({
-      open: true,
-      message: 'Tính năng thêm nhân viên sẽ được triển khai sau',
-      variant: 'alert',
-      alert: { color: 'info' }
-    });
-  };
-
   // Handle page change
   const handlePageChange = (pageIndex) => {
-    setPagination(prev => ({ ...prev, page: pageIndex + 1 })); // Convert 0-based to 1-based
+    setPagination((prev) => ({ ...prev, page: pageIndex + 1 })); // Convert 0-based to 1-based
   };
 
   // Handle page size change
   const handlePageSizeChange = (pageSize) => {
-    setPagination(prev => ({ 
-      ...prev, 
-      pageSize, 
+    setPagination((prev) => ({
+      ...prev,
+      pageSize,
       page: 1 // Reset to first page when page size changes
     }));
   };
@@ -156,7 +145,7 @@ export default function EmployeesPage() {
 
     try {
       await bulkDeleteEmployees(selectedIds);
-      
+
       openSnackbar({
         open: true,
         message: `Đã xóa ${selectedIds.length} nhân viên thành công`,
@@ -169,14 +158,14 @@ export default function EmployeesPage() {
     } catch (error) {
       const parsedError = parseApiError(error);
       const friendlyMessage = getFriendlyErrorMessage(parsedError);
-      
+
       openSnackbar({
         open: true,
         message: `Lỗi khi xóa nhân viên: ${friendlyMessage}`,
         variant: 'alert',
         alert: { color: 'error' }
       });
-      
+
       console.error('Error bulk deleting employees:', parsedError);
     }
   };
@@ -189,11 +178,7 @@ export default function EmployeesPage() {
       </Stack>
 
       {/* Filters */}
-      <EmployeeFilter
-        filters={filters}
-        onFiltersChange={handleFiltersChange}
-        onClearFilters={handleClearFilters}
-      />
+      <EmployeeFilter filters={filters} onFiltersChange={handleFiltersChange} onClearFilters={handleClearFilters} />
 
       {/* Table */}
       <EmployeeTable
@@ -201,7 +186,6 @@ export default function EmployeesPage() {
         pagination={pagination}
         loading={loading}
         onRefresh={handleRefresh}
-        onAdd={handleAdd}
         onPageChange={handlePageChange}
         onPageSizeChange={handlePageSizeChange}
         onBulkDelete={handleBulkDelete}

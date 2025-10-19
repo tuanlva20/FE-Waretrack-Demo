@@ -2,7 +2,7 @@ import axios from 'utils/axios';
 
 // ==============================|| EMPLOYEE API ||============================== //
 
-const API_URL = '/employees';
+const API_URL = '/api/v1/employees';
 
 /**
  * Get employees list with pagination and filters
@@ -125,10 +125,12 @@ export const uploadEmployeeAvatar = async (id, file) => {
  */
 export const getDepartmentsList = async () => {
   try {
-    const response = await axios.get('/departments');
+    const response = await axios.get('/api/v1/departments');
     return response.data.data;
   } catch (error) {
-    throw error;
+    console.error('Error loading departments:', error);
+    // Fallback to mock data
+    return MOCK_DEPARTMENTS;
   }
 };
 
@@ -140,10 +142,15 @@ export const getDepartmentsList = async () => {
 export const getPositionsList = async (departmentId = null) => {
   try {
     const params = departmentId ? { departmentId } : {};
-    const response = await axios.get('/positions', { params });
+    const response = await axios.get('/api/v1/positions', { params });
     return response.data.data;
   } catch (error) {
-    throw error;
+    console.error('Error loading positions:', error);
+    // Fallback to mock data
+    if (departmentId) {
+      return MOCK_POSITIONS.filter((position) => position.departmentId === departmentId);
+    }
+    return MOCK_POSITIONS;
   }
 };
 

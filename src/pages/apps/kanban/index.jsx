@@ -56,11 +56,9 @@ export default function KanbanPage() {
       <Box sx={{ display: 'flex' }}>
         <Grid container spacing={1}>
           <Grid size={12}>
-            <Tabs value={value} variant="scrollable" onChange={handleChange}>
-            </Tabs>
+            <Tabs value={value} variant="scrollable" onChange={handleChange}></Tabs>
           </Grid>
-          <Grid size={12}>
-          </Grid>
+          <Grid size={12}></Grid>
         </Grid>
       </Box>
     </>

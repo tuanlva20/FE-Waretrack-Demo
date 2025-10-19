@@ -153,7 +153,15 @@ export default function Header({ layout = 'landing', ...others }) {
             <Stack direction="row" sx={{ alignItems: 'center', display: { xs: 'none', md: 'flex' } }}>
               <Box sx={{ display: 'inline-block' }}>
                 <AnimateButton>
-                  <Button component={RouterLink} to={`/login${getQueryParams}`} disableElevation startIcon={<Category />} color="primary" size="medium" variant="contained">
+                  <Button
+                    component={RouterLink}
+                    to={`/login${getQueryParams}`}
+                    disableElevation
+                    startIcon={<Category />}
+                    color="primary"
+                    size="medium"
+                    variant="contained"
+                  >
                     Đăng Nhập
                   </Button>
                 </AnimateButton>
