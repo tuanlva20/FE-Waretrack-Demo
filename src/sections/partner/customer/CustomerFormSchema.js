@@ -32,8 +32,6 @@ export const customerFormSchema = yup.object().shape({
 
   provinceId: yup.number().nullable().typeError('Tỉnh/thành phố không hợp lệ'),
 
-  districtId: yup.number().nullable().typeError('Quận/huyện không hợp lệ'),
-
   wardId: yup.number().nullable().typeError('Phường/xã không hợp lệ'),
 
   status: yup.string().required('Trạng thái là bắt buộc').oneOf(['active', 'inactive'], 'Trạng thái không hợp lệ')
@@ -47,7 +45,6 @@ export const defaultCustomerFormValues = {
   cccd: '',
   address: '',
   provinceId: null,
-  districtId: null,
   wardId: null,
   status: 'active'
 };

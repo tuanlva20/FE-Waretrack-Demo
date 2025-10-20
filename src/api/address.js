@@ -66,7 +66,7 @@ export async function updateAddress(addressId, updatedAddress) {
  */
 export const getProvincesList = async () => {
   try {
-    const response = await axios.get('/api/v1/provinces');
+    const response = await axios.get('/api/location/provinces');
     return response.data.data;
   } catch (error) {
     throw error;
@@ -74,13 +74,13 @@ export const getProvincesList = async () => {
 };
 
 /**
- * Get districts by province ID
- * @param {number} provinceId - Province ID
+ * Get districts by province code
+ * @param {number} provinceCode - Province code
  * @returns {Promise} API response
  */
-export const getDistrictsList = async (provinceId) => {
+export const getDistrictsList = async (provinceCode) => {
   try {
-    const response = await axios.get(`/api/v1/provinces/${provinceId}/districts`);
+    const response = await axios.get(`/api/location/provinces/${provinceCode}/districts`);
     return response.data.data;
   } catch (error) {
     throw error;
@@ -88,14 +88,79 @@ export const getDistrictsList = async (provinceId) => {
 };
 
 /**
- * Get wards by district ID
- * @param {number} districtId - District ID
+ * Get wards by province code
+ * @param {number} provinceCode - Province code
  * @returns {Promise} API response
  */
-export const getWardsList = async (districtId) => {
+export const getWardsList = async (provinceCode) => {
   try {
-    const response = await axios.get(`/api/v1/districts/${districtId}/wards`);
+    const response = await axios.get(`/api/location/provinces/${provinceCode}/wards`);
     return response.data.data;
+  } catch (error) {
+    throw error;
+  }
+};
+
+/**
+ * Create new province
+ * @param {Object} provinceData - Province data
+ * @param {number} provinceData.code - Province code
+ * @param {string} provinceData.name - Province name
+ * @param {string} provinceData.codename - Province codename
+ * @param {string} provinceData.divisionType - Division type
+ * @param {number} provinceData.phoneCode - Phone code (optional)
+ * @returns {Promise} API response
+ */
+export const createProvince = async (provinceData) => {
+  try {
+    const response = await axios.post('/api/location/provinces', provinceData);
+    return response.data.data;
+  } catch (error) {
+    throw error;
+  }
+};
+
+/**
+ * Create new ward
+ * @param {Object} wardData - Ward data
+ * @param {number} wardData.code - Ward code
+ * @param {string} wardData.name - Ward name
+ * @param {string} wardData.codename - Ward codename
+ * @param {string} wardData.divisionType - Division type
+ * @param {number} wardData.provinceCode - Province code
+ * @param {number} wardData.provinceId - Province ID
+ * @returns {Promise} API response
+ */
+export const createWard = async (wardData) => {
+  try {
+    const response = await axios.post('/api/location/wards', wardData);
+    return response.data.data;
+  } catch (error) {
+    throw error;
+  }
+};
+
+/**
+ * Sync provinces from external API
+ * @returns {Promise} API response
+ */
+export const syncProvinces = async () => {
+  try {
+    const response = await axios.post('/api/location/sync/provinces');
+    return response.data;
+  } catch (error) {
+    throw error;
+  }
+};
+
+/**
+ * Sync wards from external API
+ * @returns {Promise} API response
+ */
+export const syncWards = async () => {
+  try {
+    const response = await axios.post('/api/location/sync/wards');
+    return response.data;
   } catch (error) {
     throw error;
   }

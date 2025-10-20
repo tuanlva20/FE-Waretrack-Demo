@@ -25,9 +25,7 @@ export const supplierFormSchema = yup.object().shape({
 
   address: yup.string().max(200, 'Địa chỉ không được vượt quá 200 ký tự'),
 
-  cityId: yup.number().nullable().typeError('Thành phố không hợp lệ'),
-
-  districtId: yup.number().nullable().typeError('Quận/huyện không hợp lệ'),
+  provinceId: yup.number().nullable().typeError('Tỉnh/thành phố không hợp lệ'),
 
   wardId: yup.number().nullable().typeError('Phường/xã không hợp lệ'),
 
@@ -40,8 +38,7 @@ export const defaultSupplierFormValues = {
   email: '',
   taxCode: '',
   address: '',
-  cityId: null,
-  districtId: null,
+  provinceId: null,
   wardId: null,
   status: 'active'
 };

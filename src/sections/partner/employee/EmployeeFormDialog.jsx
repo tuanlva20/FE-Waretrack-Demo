@@ -15,7 +15,6 @@ import Grid from '@mui/material/Grid';
 import IconButton from '@mui/material/IconButton';
 import InputAdornment from '@mui/material/InputAdornment';
 import MenuItem from '@mui/material/MenuItem';
-import OutlinedInput from '@mui/material/OutlinedInput';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
@@ -28,15 +27,19 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import { Controller, useForm } from 'react-hook-form';
 
 // project-imports
-import { getDistrictsList, getProvincesList, getWardsList } from 'api/address';
+import { getProvincesList, getWardsList } from 'api/address';
 import { createEmployee, getDepartmentsList, getPositionsList, updateEmployee, uploadEmployeeAvatar } from 'api/employee';
 import { openSnackbar } from 'api/snackbar';
 import { getFriendlyErrorMessage, parseApiError } from 'utils/errorHandler';
+import DepartmentFormDialog from './DepartmentFormDialog';
 import { defaultEmployeeFormValues, employeeFormSchema } from './EmployeeFormSchema';
+import PositionFormDialog from './PositionFormDialog';
+import ProvinceFormDialog from './ProvinceFormDialog';
+import WardFormDialog from './WardFormDialog';
 
 // assets
 import defaultAvatar from 'assets/images/users/default.png';
-import { Calendar, Camera, CloseCircle, EyeSlash, Save2, Sms } from 'iconsax-reactjs';
+import { Add, Calendar, Camera, CloseCircle, EyeSlash, Save2, Sms } from 'iconsax-reactjs';
 
 // ==============================|| EMPLOYEE FORM DIALOG ||============================== //
 
@@ -44,14 +47,29 @@ export default function EmployeeFormDialog({ open, onClose, employee, onSuccess 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedImage, setSelectedImage] = useState(null);
   const [avatar, setAvatar] = useState(defaultAvatar);
+
+  // Common styles for required fields
+  const requiredFieldSx = {
+    '& .MuiOutlinedInput-root': {
+      height: '43px'
+    },
+    '& .MuiInputLabel-root': {
+      '& .MuiInputLabel-asterisk': {
+        color: 'error.main'
+      }
+    }
+  };
   const [departments, setDepartments] = useState([]);
   const [positions, setPositions] = useState([]);
   const [provinces, setProvinces] = useState([]);
-  const [districts, setDistricts] = useState([]);
   const [wards, setWards] = useState([]);
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [showDepartmentDialog, setShowDepartmentDialog] = useState(false);
+  const [showPositionDialog, setShowPositionDialog] = useState(false);
+  const [showProvinceDialog, setShowProvinceDialog] = useState(false);
+  const [showWardDialog, setShowWardDialog] = useState(false);
 
   const isEdit = Boolean(employee);
   const dialogTitle = isEdit ? 'Cập nhật nhân viên' : 'Thêm nhân viên mới';
@@ -72,7 +90,6 @@ export default function EmployeeFormDialog({ open, onClose, employee, onSuccess 
 
   const watchedDepartmentId = watch('departmentId');
   const watchedProvinceId = watch('provinceId');
-  const watchedDistrictId = watch('districtId');
 
   // Load master data
   useEffect(() => {
@@ -119,43 +136,22 @@ export default function EmployeeFormDialog({ open, onClose, employee, onSuccess 
     loadPositions();
   }, [watchedDepartmentId]);
 
-  // Load districts when province changes
-  useEffect(() => {
-    const loadDistricts = async () => {
-      if (!watchedProvinceId) {
-        setDistricts([]);
-        setWards([]);
-        return;
-      }
-
-      try {
-        const districtsData = await getDistrictsList(watchedProvinceId);
-        setDistricts(districtsData || []);
-        setWards([]);
-        // Reset district and ward when province changes
-        setValue('districtId', null);
-        setValue('wardId', null);
-      } catch (error) {
-        console.error('Error loading districts:', error);
-        setDistricts([]);
-      }
-    };
-
-    loadDistricts();
-  }, [watchedProvinceId, setValue]);
-
-  // Load wards when district changes
+  // Load wards when province changes
   useEffect(() => {
     const loadWards = async () => {
-      if (!watchedDistrictId) {
+      if (!watchedProvinceId) {
         setWards([]);
         return;
       }
 
       try {
-        const wardsData = await getWardsList(watchedDistrictId);
-        setWards(wardsData || []);
-        // Reset ward when district changes
+        // Find province code from selected province
+        const selectedProvince = provinces.find(p => p.id === watchedProvinceId);
+        if (selectedProvince) {
+          const wardsData = await getWardsList(selectedProvince.code);
+          setWards(wardsData || []);
+        }
+        // Reset ward when province changes
         setValue('wardId', null);
       } catch (error) {
         console.error('Error loading wards:', error);
@@ -164,7 +160,7 @@ export default function EmployeeFormDialog({ open, onClose, employee, onSuccess 
     };
 
     loadWards();
-  }, [watchedDistrictId, setValue]);
+  }, [watchedProvinceId, provinces, setValue]);
 
   // Initialize form when dialog opens
   useEffect(() => {
@@ -210,6 +206,10 @@ export default function EmployeeFormDialog({ open, onClose, employee, onSuccess 
     if (!isSubmitting) {
       setSelectedImage(null);
       setAvatar(defaultAvatar);
+      setShowDepartmentDialog(false);
+      setShowPositionDialog(false);
+      setShowProvinceDialog(false);
+      setShowWardDialog(false);
       reset();
       onClose();
     }
@@ -271,7 +271,59 @@ export default function EmployeeFormDialog({ open, onClose, employee, onSuccess 
     }
   };
 
+  const handleDepartmentSuccess = (newDepartment) => {
+    setDepartments(prev => [...prev, newDepartment]);
+    setShowDepartmentDialog(false);
+  };
+
+  const handlePositionSuccess = (newPosition) => {
+    setPositions(prev => [...prev, newPosition]);
+    setShowPositionDialog(false);
+  };
+
+  const handleProvinceSuccess = (newProvince, isSync = false) => {
+    if (isSync) {
+      // Reload provinces after sync
+      const loadProvinces = async () => {
+        try {
+          const provincesData = await getProvincesList();
+          setProvinces(provincesData || []);
+        } catch (error) {
+          console.error('Error reloading provinces:', error);
+        }
+      };
+      loadProvinces();
+    } else if (newProvince) {
+      setProvinces(prev => [...prev, newProvince]);
+    }
+    setShowProvinceDialog(false);
+  };
+
+  const handleWardSuccess = (newWard, isSync = false) => {
+    if (isSync) {
+      // Reload wards after sync
+      if (watchedProvinceId) {
+        const loadWards = async () => {
+          try {
+            const selectedProvince = provinces.find(p => p.id === watchedProvinceId);
+            if (selectedProvince) {
+              const wardsData = await getWardsList(selectedProvince.code);
+              setWards(wardsData || []);
+            }
+          } catch (error) {
+            console.error('Error reloading wards:', error);
+          }
+        };
+        loadWards();
+      }
+    } else if (newWard) {
+      setWards(prev => [...prev, newWard]);
+    }
+    setShowWardDialog(false);
+  };
+
   return (
+    <>
     <Dialog
       open={open}
       onClose={handleClose}
@@ -305,7 +357,7 @@ export default function EmployeeFormDialog({ open, onClose, employee, onSuccess 
         </IconButton>
       </DialogTitle>
 
-      <form onSubmit={handleSubmit(onSubmit)}>
+      <form onSubmit={handleSubmit(onSubmit)} noValidate>
         <DialogContent sx={{ p: 3 }}>
           <Grid container spacing={3}>
             {/* Avatar Section - Center */}
@@ -372,16 +424,13 @@ export default function EmployeeFormDialog({ open, onClose, employee, onSuccess 
                         {...field}
                         fullWidth
                         size="small"
-                        label="Tên đăng nhập *"
+                        label="Tên đăng nhập"
                         placeholder="Nhập tên đăng nhập"
                         error={!!errors.username}
                         helperText={errors.username?.message}
                         InputLabelProps={{ shrink: true }}
-                        sx={{
-                          '& .MuiOutlinedInput-root': {
-                            height: '43px'
-                          }
-                        }}
+                        required
+                        sx={requiredFieldSx}
                       />
                     )}
                   />
@@ -391,21 +440,23 @@ export default function EmployeeFormDialog({ open, onClose, employee, onSuccess 
                     name="email"
                     control={control}
                     render={({ field }) => (
-                      <OutlinedInput
+                      <TextField
                         {...field}
-                        id="email-input"
                         fullWidth
                         size="small"
-                        placeholder="Nhập Email"
+                        label="Email"
                         type="email"
-                        startAdornment={
-                          <InputAdornment position="start">
-                            <Sms size={16} />
-                          </InputAdornment>
-                        }
+                        placeholder="Nhập Email"
                         error={!!errors.email}
-                        sx={{
-                          height: '43px'
+                        helperText={errors.email?.message}
+                        required
+                        sx={requiredFieldSx}
+                        InputProps={{
+                          startAdornment: (
+                            <InputAdornment position="start">
+                              <Sms size={16} />
+                            </InputAdornment>
+                          )
                         }}
                       />
                     )}
@@ -420,14 +471,11 @@ export default function EmployeeFormDialog({ open, onClose, employee, onSuccess 
                         {...field}
                         fullWidth
                         size="small"
-                        label="Tên đầy đủ *"
+                        label="Tên đầy đủ"
                         error={!!errors.fullName}
                         helperText={errors.fullName?.message}
-                        sx={{
-                          '& .MuiOutlinedInput-root': {
-                            height: '43px'
-                          }
-                        }}
+                        required
+                        sx={requiredFieldSx}
                       />
                     )}
                   />
@@ -441,14 +489,11 @@ export default function EmployeeFormDialog({ open, onClose, employee, onSuccess 
                         {...field}
                         fullWidth
                         size="small"
-                        label="Số điện thoại *"
+                        label="Số điện thoại"
                         error={!!errors.phone}
                         helperText={errors.phone?.message}
-                        sx={{
-                          '& .MuiOutlinedInput-root': {
-                            height: '43px'
-                          }
-                        }}
+                        required
+                        sx={requiredFieldSx}
                       />
                     )}
                   />
@@ -464,15 +509,12 @@ export default function EmployeeFormDialog({ open, onClose, employee, onSuccess 
                         {...field}
                         fullWidth
                         size="small"
-                        label="Trạng thái *"
+                        label="Trạng thái"
                         select
                         error={!!errors.status}
                         helperText={errors.status?.message}
-                        sx={{
-                          '& .MuiOutlinedInput-root': {
-                            height: '43px'
-                          }
-                        }}
+                        required
+                        sx={requiredFieldSx}
                       >
                         <MenuItem value="active">Hoạt động</MenuItem>
                         <MenuItem value="inactive">Ngừng hoạt động</MenuItem>
@@ -560,74 +602,66 @@ export default function EmployeeFormDialog({ open, onClose, employee, onSuccess 
                     name="password"
                     control={control}
                     render={({ field }) => (
-                      <OutlinedInput
+                      <TextField
                         {...field}
-                        id="password-input"
                         fullWidth
                         size="small"
-                        placeholder="Nhập mật khẩu"
+                        label="Mật khẩu"
                         type={showPassword ? 'text' : 'password'}
-                        endAdornment={
-                          <InputAdornment position="end">
-                            <IconButton
-                              aria-label="toggle password visibility"
-                              edge="end"
-                              color="secondary"
-                              onClick={() => setShowPassword(!showPassword)}
-                            >
-                              <EyeSlash size={16} />
-                            </IconButton>
-                          </InputAdornment>
-                        }
                         error={!!errors.password}
-                        sx={{
-                          height: '43px'
+                        helperText={errors.password?.message}
+                        required
+                        sx={requiredFieldSx}
+                        InputProps={{
+                          endAdornment: (
+                            <InputAdornment position="end">
+                              <IconButton
+                                aria-label="toggle password visibility"
+                                edge="end"
+                                color="secondary"
+                                onClick={() => setShowPassword(!showPassword)}
+                              >
+                                <EyeSlash size={16} />
+                              </IconButton>
+                            </InputAdornment>
+                          )
                         }}
                       />
                     )}
                   />
-                  {errors.password && (
-                    <Typography variant="caption" color="error" sx={{ mt: 0.5, display: 'block' }}>
-                      {errors.password.message}
-                    </Typography>
-                  )}
                 </Grid>
                 <Grid size={{ xs: 12, sm: 6, md: 6 }}>
                   <Controller
                     name="confirmPassword"
                     control={control}
                     render={({ field }) => (
-                      <OutlinedInput
+                      <TextField
                         {...field}
-                        id="confirm-password-input"
                         fullWidth
                         size="small"
-                        placeholder="Nhập lại mật khẩu"
+                        label="Xác nhận mật khẩu"
                         type={showConfirmPassword ? 'text' : 'password'}
-                        endAdornment={
-                          <InputAdornment position="end">
-                            <IconButton
-                              aria-label="toggle confirm password visibility"
-                              edge="end"
-                              color="secondary"
-                              onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                            >
-                              <EyeSlash size={16} />
-                            </IconButton>
-                          </InputAdornment>
-                        }
                         error={!!errors.confirmPassword}
-                        sx={{
-                          height: '43px'
+                        helperText={errors.confirmPassword?.message}
+                        required
+                        sx={requiredFieldSx}
+                        InputProps={{
+                          endAdornment: (
+                            <InputAdornment position="end">
+                              <IconButton
+                                aria-label="toggle confirm password visibility"
+                                edge="end"
+                                color="secondary"
+                                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                              >
+                                <EyeSlash size={16} />
+                              </IconButton>
+                            </InputAdornment>
+                          )
                         }}
                       />
                     )}
                   />
-                  {errors.confirmPassword && (
-                    <Typography variant="caption" color="error" sx={{ mt: 0.5, display: 'block' }}>
-                      {errors.confirmPassword.message}
-                    </Typography>
-                  )}
                 </Grid>
               </Grid>
             </Grid>
@@ -638,8 +672,8 @@ export default function EmployeeFormDialog({ open, onClose, employee, onSuccess 
                 Thông tin địa chỉ
               </Typography>
               <Grid container spacing={2}>
-                {/* Row 1: Address, Province, District, Ward */}
-                <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+                {/* Row 1: Address, Province, Ward */}
+                <Grid size={{ xs: 12, sm: 6, md: 6 }}>
                   <Controller
                     name="address"
                     control={control}
@@ -687,38 +721,23 @@ export default function EmployeeFormDialog({ open, onClose, employee, onSuccess 
                                 height: '43px'
                               }
                             }}
-                          />
-                        )}
-                      />
-                    )}
-                  />
-                </Grid>
-                <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-                  <Controller
-                    name="districtId"
-                    control={control}
-                    render={({ field }) => (
-                      <Autocomplete
-                        size="small"
-                        options={districts}
-                        getOptionLabel={(option) => option.name || ''}
-                        value={districts.find(d => d.id === field.value) || null}
-                        onChange={(event, newValue) => {
-                          field.onChange(newValue ? newValue.id : null);
-                        }}
-                        isOptionEqualToValue={(option, value) => option.id === value?.id}
-                        disabled={!watchedProvinceId}
-                        renderInput={(params) => (
-                          <TextField
-                            {...params}
-                            label="Quận/Huyện"
-                            placeholder={watchedProvinceId ? "Chọn quận/huyện" : "Chọn tỉnh/TP trước"}
-                            error={!!errors.districtId}
-                            helperText={errors.districtId?.message}
-                            sx={{
-                              '& .MuiOutlinedInput-root': {
-                                height: '43px'
-                              }
+                            InputProps={{
+                              ...params.InputProps,
+                              endAdornment: (
+                                <>
+                                  <IconButton 
+                                    size="small"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setShowProvinceDialog(true);
+                                    }}
+                                    sx={{ mr: 0.5 }}
+                                  >
+                                    <Add size={16} />
+                                  </IconButton>
+                                  {params.InputProps.endAdornment}
+                                </>
+                              )
                             }}
                           />
                         )}
@@ -740,18 +759,37 @@ export default function EmployeeFormDialog({ open, onClose, employee, onSuccess 
                           field.onChange(newValue ? newValue.id : null);
                         }}
                         isOptionEqualToValue={(option, value) => option.id === value?.id}
-                        disabled={!watchedDistrictId}
+                        disabled={!watchedProvinceId}
                         renderInput={(params) => (
                           <TextField
                             {...params}
                             label="Phường/Xã"
-                            placeholder={watchedDistrictId ? "Chọn phường/xã" : "Chọn quận/huyện trước"}
+                            placeholder={watchedProvinceId ? "Chọn phường/xã" : "Chọn tỉnh/TP trước"}
                             error={!!errors.wardId}
                             helperText={errors.wardId?.message}
                             sx={{
                               '& .MuiOutlinedInput-root': {
                                 height: '43px'
                               }
+                            }}
+                            InputProps={{
+                              ...params.InputProps,
+                              endAdornment: (
+                                <>
+                                  <IconButton 
+                                    size="small"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setShowWardDialog(true);
+                                    }}
+                                    sx={{ mr: 0.5 }}
+                                    disabled={!watchedProvinceId}
+                                  >
+                                    <Add size={16} />
+                                  </IconButton>
+                                  {params.InputProps.endAdornment}
+                                </>
+                              )
                             }}
                           />
                         )}
@@ -794,11 +832,28 @@ export default function EmployeeFormDialog({ open, onClose, employee, onSuccess 
                                 label="Phòng ban"
                                 error={!!errors.departmentId}
                                 helperText={errors.departmentId?.message}
+                                required
                                 sx={{
-                                  '& .MuiOutlinedInput-root': {
-                                    height: '43px'
-                                  },
+                                  ...requiredFieldSx,
                                   minWidth: 200
+                                }}
+                                InputProps={{
+                                  ...params.InputProps,
+                                  endAdornment: (
+                                    <>
+                                      <IconButton 
+                                        size="small"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setShowDepartmentDialog(true);
+                                        }}
+                                        sx={{ mr: 0.5 }}
+                                      >
+                                        <Add size={16} />
+                                      </IconButton>
+                                      {params.InputProps.endAdornment}
+                                    </>
+                                  )
                                 }}
                               />
                             )}
@@ -828,11 +883,29 @@ export default function EmployeeFormDialog({ open, onClose, employee, onSuccess 
                                 placeholder={watchedDepartmentId ? "Chọn chức danh" : "Chọn phòng ban trước"}
                                 error={!!errors.positionId}
                                 helperText={errors.positionId?.message}
+                                required
                                 sx={{
-                                  '& .MuiOutlinedInput-root': {
-                                    height: '43px'
-                                  },
+                                  ...requiredFieldSx,
                                   minWidth: 200
+                                }}
+                                InputProps={{
+                                  ...params.InputProps,
+                                  endAdornment: (
+                                    <>
+                                      <IconButton 
+                                        size="small"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setShowPositionDialog(true);
+                                        }}
+                                        sx={{ mr: 0.5 }}
+                                        disabled={!watchedDepartmentId}
+                                      >
+                                        <Add size={16} />
+                                      </IconButton>
+                                      {params.InputProps.endAdornment}
+                                    </>
+                                  )
                                 }}
                               />
                             )}
@@ -920,6 +993,37 @@ export default function EmployeeFormDialog({ open, onClose, employee, onSuccess 
         </DialogActions>
       </form>
     </Dialog>
+
+    {/* Department Dialog */}
+    <DepartmentFormDialog
+      open={showDepartmentDialog}
+      onClose={() => setShowDepartmentDialog(false)}
+      onSuccess={handleDepartmentSuccess}
+    />
+
+    {/* Position Dialog */}
+    <PositionFormDialog
+      open={showPositionDialog}
+      onClose={() => setShowPositionDialog(false)}
+      onSuccess={handlePositionSuccess}
+      departments={departments}
+    />
+
+    {/* Province Dialog */}
+    <ProvinceFormDialog
+      open={showProvinceDialog}
+      onClose={() => setShowProvinceDialog(false)}
+      onSuccess={handleProvinceSuccess}
+    />
+
+    {/* Ward Dialog */}
+    <WardFormDialog
+      open={showWardDialog}
+      onClose={() => setShowWardDialog(false)}
+      onSuccess={handleWardSuccess}
+      provinces={provinces}
+    />
+    </>
   );
 }
 

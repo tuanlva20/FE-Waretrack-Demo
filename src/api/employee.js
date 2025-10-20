@@ -141,8 +141,11 @@ export const getDepartmentsList = async () => {
  */
 export const getPositionsList = async (departmentId = null) => {
   try {
-    const params = departmentId ? { departmentId } : {};
-    const response = await axios.get('/api/v1/positions', { params });
+    let url = '/api/v1/positions';
+    if (departmentId) {
+      url = `/api/v1/positions/department/${departmentId}`;
+    }
+    const response = await axios.get(url);
     return response.data.data;
   } catch (error) {
     console.error('Error loading positions:', error);
@@ -151,6 +154,39 @@ export const getPositionsList = async (departmentId = null) => {
       return MOCK_POSITIONS.filter((position) => position.departmentId === departmentId);
     }
     return MOCK_POSITIONS;
+  }
+};
+
+/**
+ * Create new department
+ * @param {Object} departmentData - Department data
+ * @param {string} departmentData.code - Department code
+ * @param {string} departmentData.name - Department name
+ * @returns {Promise} API response
+ */
+export const createDepartment = async (departmentData) => {
+  try {
+    const response = await axios.post('/api/v1/departments', departmentData);
+    return response.data.data;
+  } catch (error) {
+    throw error;
+  }
+};
+
+/**
+ * Create new position
+ * @param {Object} positionData - Position data
+ * @param {string} positionData.code - Position code
+ * @param {string} positionData.name - Position name
+ * @param {number} positionData.departmentId - Department ID
+ * @returns {Promise} API response
+ */
+export const createPosition = async (positionData) => {
+  try {
+    const response = await axios.post('/api/v1/positions', positionData);
+    return response.data.data;
+  } catch (error) {
+    throw error;
   }
 };
 

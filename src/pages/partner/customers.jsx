@@ -17,7 +17,7 @@ export default function CustomersPage() {
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(false);
   const [pagination, setPagination] = useState({
-    page: 1,
+    page: 0, // API uses 0-based pagination
     pageSize: 10,
     total: 0,
     totalPages: 0
@@ -36,7 +36,7 @@ export default function CustomersPage() {
     setLoading(true);
     try {
       const params = {
-        page: pagination.page,
+        page: pagination.page, // Already 0-based for API
         pageSize: pagination.pageSize,
         ...filters
       };
@@ -102,7 +102,7 @@ export default function CustomersPage() {
     setFilters(newFilters);
     // Reset to first page when filters change
     if (newFilters.page !== pagination.page) {
-      setPagination((prev) => ({ ...prev, page: newFilters.page || 1 }));
+      setPagination((prev) => ({ ...prev, page: newFilters.page || 0 }));
     }
   };
 
@@ -117,7 +117,7 @@ export default function CustomersPage() {
       sortOrder: 'desc'
     };
     setFilters(clearedFilters);
-    setPagination((prev) => ({ ...prev, page: 1 }));
+    setPagination((prev) => ({ ...prev, page: 0 }));
   };
 
   // Handle refresh
@@ -127,7 +127,7 @@ export default function CustomersPage() {
 
   // Handle page change
   const handlePageChange = (pageIndex) => {
-    setPagination((prev) => ({ ...prev, page: pageIndex + 1 })); // Convert 0-based to 1-based
+    setPagination((prev) => ({ ...prev, page: pageIndex })); // pageIndex is already 0-based
   };
 
   // Handle page size change
@@ -135,7 +135,7 @@ export default function CustomersPage() {
     setPagination((prev) => ({
       ...prev,
       pageSize,
-      page: 1 // Reset to first page when page size changes
+      page: 0 // Reset to first page (0-based) when page size changes
     }));
   };
 

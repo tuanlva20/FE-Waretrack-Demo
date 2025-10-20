@@ -292,7 +292,7 @@ export default function CustomerTableRow({ row, onEdit, onDelete }) {
           <Chip
             label={customer.status === 'active' ? 'Hoạt động' : 'Ngừng hoạt động'}
             size="small"
-            color={customer.status === 'active' ? 'success' : 'default'}
+            color={customer.status === 'active' ? 'success' : 'error'}
             variant={customer.status === 'active' ? 'filled' : 'outlined'}
             sx={{ height: 24, fontSize: '0.75rem' }}
           />

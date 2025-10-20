@@ -62,9 +62,9 @@ export const employeeFormSchema = yup.object().shape({
       return value.length === 12;
     }),
 
-  departmentId: yup.number().nullable().typeError('Phòng ban không hợp lệ'),
+  departmentId: yup.number().nullable().typeError('Phòng ban là bắt buộc'),
 
-  positionId: yup.number().nullable().typeError('Chức danh không hợp lệ'),
+  positionId: yup.number().nullable().typeError('Chức danh là bắt buộc'),
 
   debtAmount: yup.number().nullable().min(0, 'Số nợ không được âm').typeError('Số nợ phải là số'),
 
@@ -86,8 +86,8 @@ export const defaultEmployeeFormValues = {
   districtId: null,
   wardId: null,
   cccd: '',
-  departmentId: null,
-  positionId: null,
+  departmentId: '',
+  positionId: '',
   debtAmount: 0,
   advanceAmount: 0
 };

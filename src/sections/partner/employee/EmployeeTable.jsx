@@ -23,7 +23,7 @@ import { getCoreRowModel, getFilteredRowModel, getPaginationRowModel, getSortedR
 
 // project-imports
 import MainCard from 'components/MainCard';
-import { IndeterminateCheckbox, TablePagination } from 'components/third-party/react-table';
+import { TablePagination } from 'components/third-party/react-table';
 import AlertEmployeeDelete from './AlertEmployeeDelete';
 import EmployeeFormDialog from './EmployeeFormDialog';
 import EmployeeTableHead from './EmployeeTableHead';
@@ -90,28 +90,6 @@ export default function EmployeeTable({ data, pagination, loading, onRefresh, on
   // Columns config
   const columns = useMemo(() => {
     return [
-      {
-        id: 'Row Selection',
-        header: ({ table }) => (
-          <IndeterminateCheckbox
-            {...{
-              checked: table.getIsAllRowsSelected(),
-              indeterminate: table.getIsSomeRowsSelected(),
-              onChange: table.getToggleAllRowsSelectedHandler()
-            }}
-          />
-        ),
-        cell: ({ row }) => (
-          <IndeterminateCheckbox
-            {...{
-              checked: row.getIsSelected(),
-              disabled: !row.getCanSelect(),
-              indeterminate: row.getIsSomeSelected(),
-              onChange: row.getToggleSelectedHandler()
-            }}
-          />
-        )
-      },
       {
         header: 'STT',
         accessorKey: 'id',
@@ -350,7 +328,7 @@ export default function EmployeeTable({ data, pagination, loading, onRefresh, on
                 getState: () => {
                   const state = {
                     pagination: {
-                      pageIndex: (pagination?.page || 1) - 1, // Convert 1-based to 0-based
+                      pageIndex: pagination?.page || 0, // Already 0-based from API
                       pageSize: pagination?.pageSize || 10
                     }
                   };

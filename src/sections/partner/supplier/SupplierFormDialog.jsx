@@ -18,7 +18,7 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import { Controller, useForm } from 'react-hook-form';
 
 // project-imports
-import { getDistrictsList, getProvincesList, getWardsList } from 'api/address';
+import { getProvincesList, getWardsList } from 'api/address';
 import { openSnackbar } from 'api/snackbar';
 import { createSupplier, updateSupplier } from 'api/supplier';
 import { getFriendlyErrorMessage, parseApiError } from 'utils/errorHandler';
@@ -32,7 +32,6 @@ import { Save2 } from 'iconsax-reactjs';
 export default function SupplierFormDialog({ open, onClose, supplier, onSuccess }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [provinces, setProvinces] = useState([]);
-  const [districts, setDistricts] = useState([]);
   const [wards, setWards] = useState([]);
 
   const isEdit = Boolean(supplier);
@@ -52,10 +51,9 @@ export default function SupplierFormDialog({ open, onClose, supplier, onSuccess 
     mode: 'onBlur'
   });
 
-  const watchedCityId = watch('cityId');
-  const watchedDistrictId = watch('districtId');
+  const watchedProvinceId = watch('provinceId');
 
-  // Load provinces (cities for suppliers)
+  // Load provinces
   useEffect(() => {
     const loadProvinces = async () => {
       if (!open) return;
@@ -72,37 +70,23 @@ export default function SupplierFormDialog({ open, onClose, supplier, onSuccess 
     loadProvinces();
   }, [open]);
 
-  // Load districts when city changes
-  useEffect(() => {
-    const loadDistricts = async () => {
-      if (!watchedCityId) {
-        setDistricts([]);
-        return;
-      }
-
-      try {
-        const districtsData = await getDistrictsList(watchedCityId);
-        setDistricts(districtsData || []);
-      } catch (error) {
-        console.error('Error loading districts:', error);
-        setDistricts([]);
-      }
-    };
-
-    loadDistricts();
-  }, [watchedCityId]);
-
-  // Load wards when district changes
+  // Load wards when province changes
   useEffect(() => {
     const loadWards = async () => {
-      if (!watchedDistrictId) {
+      if (!watchedProvinceId) {
         setWards([]);
         return;
       }
 
       try {
-        const wardsData = await getWardsList(watchedDistrictId);
-        setWards(wardsData || []);
+        // Find province code from selected province
+        const selectedProvince = provinces.find(p => p.id === watchedProvinceId);
+        if (selectedProvince) {
+          const wardsData = await getWardsList(selectedProvince.code);
+          setWards(wardsData || []);
+        }
+        // Reset ward when province changes
+        setValue('wardId', null);
       } catch (error) {
         console.error('Error loading wards:', error);
         setWards([]);
@@ -110,7 +94,7 @@ export default function SupplierFormDialog({ open, onClose, supplier, onSuccess 
     };
 
     loadWards();
-  }, [watchedDistrictId]);
+  }, [watchedProvinceId, provinces, setValue]);
 
   // Initialize form when dialog opens
   useEffect(() => {
@@ -278,8 +262,8 @@ export default function SupplierFormDialog({ open, onClose, supplier, onSuccess 
                 />
               </Grid>
 
-              {/* Row 4 - Address */}
-              <Grid item xs={12}>
+              {/* Row 4 - Address and Location */}
+              <Grid size={{ xs: 12, sm: 6 }}>
                 <Controller
                   name="address"
                   control={control}
@@ -295,11 +279,9 @@ export default function SupplierFormDialog({ open, onClose, supplier, onSuccess 
                   )}
                 />
               </Grid>
-
-              {/* Row 5 - Location */}
-              <Grid item xs={12} sm={4}>
+              <Grid size={{ xs: 12, sm: 3 }}>
                 <Controller
-                  name="cityId"
+                  name="provinceId"
                   control={control}
                   render={({ field }) => (
                     <Autocomplete
@@ -309,43 +291,16 @@ export default function SupplierFormDialog({ open, onClose, supplier, onSuccess 
                       value={provinces.find((p) => p.id === field.value) || null}
                       onChange={(event, newValue) => {
                         field.onChange(newValue ? newValue.id : null);
-                        // Reset district and ward when city changes
-                        setValue('districtId', null);
-                        setValue('wardId', null);
                       }}
                       isOptionEqualToValue={(option, value) => option.id === value?.id}
                       renderInput={(params) => (
-                        <TextField {...params} label="Thành phố" error={!!errors.cityId} helperText={errors.cityId?.message} />
+                        <TextField {...params} label="Tỉnh/Thành phố" error={!!errors.provinceId} helperText={errors.provinceId?.message} />
                       )}
                     />
                   )}
                 />
               </Grid>
-              <Grid item xs={12} sm={4}>
-                <Controller
-                  name="districtId"
-                  control={control}
-                  render={({ field }) => (
-                    <Autocomplete
-                      size="small"
-                      options={districts}
-                      getOptionLabel={(option) => option.name || ''}
-                      value={districts.find((d) => d.id === field.value) || null}
-                      onChange={(event, newValue) => {
-                        field.onChange(newValue ? newValue.id : null);
-                        // Reset ward when district changes
-                        setValue('wardId', null);
-                      }}
-                      isOptionEqualToValue={(option, value) => option.id === value?.id}
-                      disabled={!watchedCityId}
-                      renderInput={(params) => (
-                        <TextField {...params} label="Quận/Huyện" error={!!errors.districtId} helperText={errors.districtId?.message} />
-                      )}
-                    />
-                  )}
-                />
-              </Grid>
-              <Grid item xs={12} sm={4}>
+              <Grid size={{ xs: 12, sm: 3 }}>
                 <Controller
                   name="wardId"
                   control={control}
@@ -359,9 +314,9 @@ export default function SupplierFormDialog({ open, onClose, supplier, onSuccess 
                         field.onChange(newValue ? newValue.id : null);
                       }}
                       isOptionEqualToValue={(option, value) => option.id === value?.id}
-                      disabled={!watchedDistrictId}
+                      disabled={!watchedProvinceId}
                       renderInput={(params) => (
-                        <TextField {...params} label="Phường/Xã" error={!!errors.wardId} helperText={errors.wardId?.message} />
+                        <TextField {...params} label="Phường/Xã" placeholder={watchedProvinceId ? "Chọn phường/xã" : "Chọn tỉnh/TP trước"} error={!!errors.wardId} helperText={errors.wardId?.message} />
                       )}
                     />
                   )}

@@ -241,7 +241,7 @@ export default function SupplierTableRow({ row, onEdit, onDelete }) {
           <Chip
             label={supplier.status === 'active' ? 'Hoạt động' : 'Ngừng hoạt động'}
             size="small"
-            color={supplier.status === 'active' ? 'success' : 'default'}
+            color={supplier.status === 'active' ? 'success' : 'error'}
             variant={supplier.status === 'active' ? 'filled' : 'outlined'}
             sx={{ height: 24, fontSize: '0.75rem' }}
           />
