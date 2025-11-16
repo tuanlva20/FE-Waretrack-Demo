@@ -20,6 +20,7 @@ import Typography from '@mui/material/Typography';
 // third-party
 import { yupResolver } from '@hookform/resolvers/yup';
 import { Controller, useForm } from 'react-hook-form';
+import { NumericFormat } from 'react-number-format';
 
 // project-imports
 import { getProvincesList, getWardsList } from 'api/address';
@@ -27,6 +28,7 @@ import { createCustomer, updateCustomerData, uploadCustomerAvatar } from 'api/cu
 import { openSnackbar } from 'api/snackbar';
 import ErrorAlert from 'components/ErrorAlert';
 import { getFriendlyErrorMessage, parseApiError } from 'utils/errorHandler';
+import { getCustomerAvatarUrl } from 'utils/getCustomerAvatarUrl';
 import { customerFormSchema, defaultCustomerFormValues } from './CustomerFormSchema';
 
 // assets
@@ -88,7 +90,7 @@ export default function CustomerFormDialog({ open, onClose, customer, onSuccess 
   const hasRequiredErrors = Boolean(errors.address || errors.provinceId || errors.wardId);
   const isRequiredMissing = !watchedAddress || !watchedProvinceId || !watchedWardId;
 
-  // Load provinces
+  // Load provinces - always load full list for better UX
   useEffect(() => {
     const loadProvinces = async () => {
       if (!open) return;
@@ -98,12 +100,22 @@ export default function CustomerFormDialog({ open, onClose, customer, onSuccess 
         setProvinces(provincesData || []);
       } catch (error) {
         console.error('Error loading provinces:', error);
-        setProvinces([]);
+        // Fallback to customer province if available
+        if (isEdit && customer && customer.provinceId && customer.provinceName && customer.provinceCode) {
+          const customerProvince = {
+            id: customer.provinceId,
+            name: customer.provinceName,
+            code: customer.provinceCode
+          };
+          setProvinces([customerProvince]);
+        } else {
+          setProvinces([]);
+        }
       }
     };
 
     loadProvinces();
-  }, [open]);
+  }, [open, isEdit, customer]);
 
   // Load wards when province changes
   useEffect(() => {
@@ -120,16 +132,30 @@ export default function CustomerFormDialog({ open, onClose, customer, onSuccess 
           const wardsData = await getWardsList(selectedProvince.code);
           setWards(wardsData || []);
         }
-        // Reset ward when province changes
-        setValue('wardId', null);
+        
+        // Reset ward when province changes (except during initial load)
+        const isInitialLoad = isEdit && customer && customer.provinceId === watchedProvinceId;
+        if (!isInitialLoad) {
+          setValue('wardId', null);
+        }
       } catch (error) {
         console.error('Error loading wards:', error);
-        setWards([]);
+        // Fallback to customer ward if available and matches current province
+        if (isEdit && customer && customer.wardId && customer.wardName && customer.wardCode && customer.provinceId === watchedProvinceId) {
+          const customerWard = {
+            id: customer.wardId,
+            name: customer.wardName,
+            code: customer.wardCode
+          };
+          setWards([customerWard]);
+        } else {
+          setWards([]);
+        }
       }
     };
 
     loadWards();
-  }, [watchedProvinceId, provinces, setValue]);
+  }, [watchedProvinceId, provinces, setValue, isEdit, customer]);
 
   // Initialize form when dialog opens
   useEffect(() => {
@@ -146,14 +172,17 @@ export default function CustomerFormDialog({ open, onClose, customer, onSuccess 
         if (!customer.status && typeof customer.isActive === 'boolean') {
           setValue('status', customer.isActive ? 'active' : 'inactive');
         }
-        // Ward may come as wardEntityId from API
+        // Handle ward ID from different API response formats
         if (!customer.wardId && customer.wardEntityId) {
           setValue('wardId', customer.wardEntityId);
+        } else if (customer.wardId) {
+          setValue('wardId', customer.wardId);
         }
 
-        // Set avatar
-        if (customer.avatar) {
-          setAvatar(customer.avatar);
+        // Set avatar with proper URL
+        const avatarUrl = getCustomerAvatarUrl(customer.avatar);
+        if (avatarUrl) {
+          setAvatar(avatarUrl);
         } else {
           setAvatar(defaultAvatar);
         }
@@ -188,6 +217,28 @@ export default function CustomerFormDialog({ open, onClose, customer, onSuccess 
       reset();
       setSubmitError(null);
       onClose();
+    }
+  };
+
+  // Handle amount change for numeric fields - giống EmployeeFormDialog
+  const handleAmountChange = (e, field) => {
+    const rawValue = e.target.value.replace(/,/g, '');
+    const numericValue = parseFloat(rawValue) || 0;
+    
+    // Chỉ thêm 3 số 0 khi giá trị > 0, < 1000 và là số nguyên
+    if (numericValue > 0 && numericValue < 1000 && Number.isInteger(numericValue)) {
+      const finalValue = numericValue * 1000;
+      field.onChange(finalValue);
+    } else {
+      field.onChange(numericValue);
+    }
+  };
+
+  // Handle amount focus for numeric fields - giống EmployeeFormDialog
+  const handleAmountFocus = (e, field) => {
+    // Chọn toàn bộ text khi field có giá trị 0
+    if (field.value === 0) {
+      e.target.select();
     }
   };
 
@@ -400,6 +451,35 @@ export default function CustomerFormDialog({ open, onClose, customer, onSuccess 
                 </Grid>
                 <Grid size={{ xs: 12, sm: 6 }}>
                   <Controller
+                    name="debtAmount"
+                    control={control}
+                    render={({ field }) => (
+                      <NumericFormat
+                        {...field}
+                        customInput={TextField}
+                        fullWidth
+                        size="small"
+                        label="Công nợ (VND)"
+                        placeholder="0"
+                        thousandSeparator=","
+                        isAllowed={(values) => {
+                          const { floatValue } = values;
+                          return floatValue >= 0;
+                        }}
+                        onChange={(e) => handleAmountChange(e, field)}
+                        onFocus={(e) => handleAmountFocus(e, field)}
+                        value={field.value}
+                        error={!!errors.debtAmount}
+                        helperText={errors.debtAmount?.message}
+                        sx={optionalFieldSx}
+                      />
+                    )}
+                  />
+                </Grid>
+
+                {/* Row 4 */}
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <Controller
                     name="status"
                     control={control}
                     render={({ field }) => (
@@ -420,8 +500,11 @@ export default function CustomerFormDialog({ open, onClose, customer, onSuccess 
                     )}
                   />
                 </Grid>
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  {/* Empty grid for layout balance */}
+                </Grid>
 
-                {/* Row 4 - Address and Location */}
+                {/* Row 5 - Address and Location */}
                 <Grid size={{ xs: 6, sm: 6 }}>
                   <Controller
                     name="address"

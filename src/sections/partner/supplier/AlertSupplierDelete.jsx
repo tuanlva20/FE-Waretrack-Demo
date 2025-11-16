@@ -2,21 +2,21 @@ import PropTypes from 'prop-types';
 import { useState } from 'react';
 
 // material-ui
+import Avatar from '@mui/material/Avatar';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
-import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
-import DialogTitle from '@mui/material/DialogTitle';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
 // project-imports
 import { openSnackbar } from 'api/snackbar';
 import { deleteSupplier } from 'api/supplier';
+import { PopupTransition } from 'components/@extended/Transitions';
 import { getFriendlyErrorMessage, parseApiError } from 'utils/errorHandler';
 
 // assets
-import { Trash, Warning2 } from 'iconsax-reactjs';
+import { Trash } from 'iconsax-reactjs';
 
 // ==============================|| SUPPLIER DELETE ALERT ||============================== //
 
@@ -62,38 +62,72 @@ export default function AlertSupplierDelete({ id, title, open, handleClose }) {
   };
 
   return (
-    <Dialog open={open} onClose={handleCancel} maxWidth="xs" fullWidth aria-labelledby="supplier-delete-dialog-title">
-      <DialogTitle id="supplier-delete-dialog-title">
-        <Stack direction="row" alignItems="center" spacing={1}>
-          <Warning2 size={24} color="#f44336" />
-          <Typography variant="h6">Xác nhận xóa nhà cung cấp</Typography>
+    <Dialog
+      open={open}
+      onClose={handleCancel}
+      keepMounted
+      slots={{ transition: PopupTransition }}
+      maxWidth="xs"
+      aria-labelledby="supplier-delete-title"
+      aria-describedby="supplier-delete-description"
+    >
+      <DialogContent sx={{ mt: 2, my: 1 }}>
+        <Stack sx={{ gap: 3.5, alignItems: 'center' }}>
+          <Avatar 
+            color="error" 
+            sx={{ 
+              width: 72, 
+              height: 72, 
+              fontSize: '1.75rem',
+              backgroundColor: 'error.main',
+              '& .MuiAvatar-root': {
+                backgroundColor: 'error.main'
+              }
+            }}
+          >
+            <Trash variant="Bold" />
+          </Avatar>
+          
+          <Stack sx={{ gap: 2 }}>
+            <Typography variant="h4" align="center">
+              Xác nhận xóa nhà cung cấp
+            </Typography>
+            <Typography align="center">
+              Bạn có chắc chắn muốn xóa nhà cung cấp này không?
+            </Typography>
+            {title && (
+                <Typography variant="subtitle1" component="span" align="center">
+                  &quot;{title}&quot;{' '}
+                </Typography>
+            )}
+            <Typography variant="body2" color="error" align="center" sx={{ fontStyle: 'italic' }}>
+              Hành động này không thể hoàn tác!
+            </Typography>
+          </Stack>
+
+          <Stack direction="row" sx={{ gap: 2, width: 1 }}>
+            <Button 
+              fullWidth 
+              onClick={handleCancel} 
+              color="secondary" 
+              variant="outlined"
+              disabled={isDeleting}
+            >
+              Hủy
+            </Button>
+            <Button 
+              fullWidth 
+              color="error" 
+              variant="contained" 
+              onClick={handleConfirmDelete} 
+              autoFocus
+              disabled={isDeleting}
+            >
+              {isDeleting ? 'Đang xóa...' : 'Xóa'}
+            </Button>
+          </Stack>
         </Stack>
-      </DialogTitle>
-
-      <DialogContent>
-        <Typography variant="body1" sx={{ mb: 2 }}>
-          Bạn có chắc chắn muốn xóa nhà cung cấp này không?
-        </Typography>
-
-        {title && (
-          <Typography variant="body2" color="textSecondary" sx={{ fontWeight: 500 }}>
-            Nhà cung cấp: {title}
-          </Typography>
-        )}
-
-        <Typography variant="body2" color="error" sx={{ mt: 2, fontStyle: 'italic' }}>
-          Hành động này không thể hoàn tác!
-        </Typography>
       </DialogContent>
-
-      <DialogActions sx={{ p: 3, gap: 1 }}>
-        <Button variant="outlined" color="inherit" onClick={handleCancel} disabled={isDeleting}>
-          Hủy
-        </Button>
-        <Button variant="contained" color="error" startIcon={<Trash size={16} />} onClick={handleConfirmDelete} disabled={isDeleting}>
-          {isDeleting ? 'Đang xóa...' : 'Xóa'}
-        </Button>
-      </DialogActions>
     </Dialog>
   );
 }

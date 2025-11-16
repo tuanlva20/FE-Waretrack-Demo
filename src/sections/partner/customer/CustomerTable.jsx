@@ -87,6 +87,13 @@ export default function CustomerTable({ data, pagination, loading, onRefresh, on
     }
   };
 
+  // Handle refresh from table row expandable form
+  const handleTableRowRefresh = () => {
+    if (onRefresh) {
+      onRefresh();
+    }
+  };
+
   // Columns config
   const columns = useMemo(() => {
     return [
@@ -143,30 +150,24 @@ export default function CustomerTable({ data, pagination, loading, onRefresh, on
         meta: { align: 'center' }
       },
       {
-        header: 'Tỉnh/TP',
-        accessorKey: 'provinceName',
-        meta: {
-          align: 'left',
-          style: { minWidth: '120px', width: '140px' }
-        }
-      },
-      {
-        header: 'Quận/Huyện',
-        accessorKey: 'districtName',
-        meta: {
-          align: 'left',
-          style: { minWidth: '120px', width: '140px' }
-        }
-      },
-      {
         header: 'Nợ hiện tại',
         accessorKey: 'currentDebt',
-        meta: { align: 'right' }
+        meta: { align: 'right' },
+        cell: ({ getValue }) => {
+          const value = getValue();
+          if (!value) return 'đ 0';
+          return `đ ${new Intl.NumberFormat('vi-VN').format(value)}`;
+        }
       },
       {
         header: 'Tổng bán',
         accessorKey: 'totalSales',
-        meta: { align: 'right' }
+        meta: { align: 'right' },
+        cell: ({ getValue }) => {
+          const value = getValue();
+          if (!value) return 'đ 0';
+          return `đ ${new Intl.NumberFormat('vi-VN').format(value)}`;
+        }
       },
       {
         header: 'Hành động',
@@ -319,7 +320,13 @@ export default function CustomerTable({ data, pagination, loading, onRefresh, on
             </TableHead>
             <TableBody>
               {table.getRowModel().rows.map((row) => (
-                <CustomerTableRow key={row.id} row={row} onEdit={handleEdit} onDelete={handleDelete} />
+                <CustomerTableRow 
+                  key={row.id} 
+                  row={row} 
+                  onEdit={handleEdit} 
+                  onDelete={handleDelete}
+                  onRefresh={handleTableRowRefresh}
+                />
               ))}
             </TableBody>
           </Table>

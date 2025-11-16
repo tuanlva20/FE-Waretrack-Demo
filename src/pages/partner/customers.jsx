@@ -26,7 +26,7 @@ export default function CustomersPage() {
     search: '',
     status: '',
     provinceId: null,
-    districtId: null,
+    wardId: null,
     sortBy: 'createdAt',
     sortOrder: 'desc'
   });
@@ -126,7 +126,7 @@ export default function CustomersPage() {
       search: '',
       status: '',
       provinceId: null,
-      districtId: null,
+      wardId: null,
       sortBy: 'createdAt',
       sortOrder: 'desc'
     };

@@ -18,7 +18,7 @@ import { useTheme } from '@mui/material/styles';
 import { debounce } from 'lodash';
 
 // project-imports
-import { getDistrictsList, getProvincesList } from 'api/address';
+import { getProvincesList, getWardsList } from 'api/address';
 import MainCard from 'components/MainCard';
 
 // assets
@@ -29,8 +29,8 @@ import { CloseCircle, SearchNormal1 } from 'iconsax-reactjs';
 export default function CustomerFilter({ filters, onFiltersChange, onClearFilters }) {
   const theme = useTheme();
   const [provinces, setProvinces] = useState([]);
-  const [districts, setDistricts] = useState([]);
-  const [allDistricts, setAllDistricts] = useState([]);
+  const [wards, setWards] = useState([]);
+  const [allWards, setAllWards] = useState([]);
   const [loading, setLoading] = useState(false);
 
   // Load provinces on mount
@@ -59,49 +59,53 @@ export default function CustomerFilter({ filters, onFiltersChange, onClearFilter
     loadProvinces();
   }, []);
 
-  // Load districts when province changes
+  // Load wards when province changes
   useEffect(() => {
-    const loadDistricts = async () => {
+    const loadWards = async () => {
       if (!filters.provinceId) {
-        setDistricts([]);
-        setAllDistricts([]);
+        setWards([]);
+        setAllWards([]);
         return;
       }
 
       setLoading(true);
       try {
-        const districtsData = await getDistrictsList(filters.provinceId);
-        setDistricts(districtsData || []);
-        setAllDistricts(districtsData || []);
+        // Find province code from selected province
+        const selectedProvince = provinces.find(p => p.id === filters.provinceId);
+        if (selectedProvince) {
+          const wardsData = await getWardsList(selectedProvince.code);
+          setWards(wardsData || []);
+          setAllWards(wardsData || []);
+        }
       } catch (error) {
-        console.error('Error loading districts:', error);
+        console.error('Error loading wards:', error);
         // Use mock data as fallback
-        const mockDistricts = [
-          { id: 1, name: 'Quận 1', code: 'Q1', provinceId: filters.provinceId },
-          { id: 2, name: 'Quận 2', code: 'Q2', provinceId: filters.provinceId },
-          { id: 3, name: 'Quận 3', code: 'Q3', provinceId: filters.provinceId },
-          { id: 4, name: 'Quận 4', code: 'Q4', provinceId: filters.provinceId },
-          { id: 5, name: 'Quận 5', code: 'Q5', provinceId: filters.provinceId }
+        const mockWards = [
+          { id: 1, name: 'Phường 1', code: 'P1', provinceId: filters.provinceId },
+          { id: 2, name: 'Phường 2', code: 'P2', provinceId: filters.provinceId },
+          { id: 3, name: 'Phường 3', code: 'P3', provinceId: filters.provinceId },
+          { id: 4, name: 'Phường 4', code: 'P4', provinceId: filters.provinceId },
+          { id: 5, name: 'Phường 5', code: 'P5', provinceId: filters.provinceId }
         ];
-        setDistricts(mockDistricts);
-        setAllDistricts(mockDistricts);
+        setWards(mockWards);
+        setAllWards(mockWards);
       } finally {
         setLoading(false);
       }
     };
 
-    loadDistricts();
-  }, [filters.provinceId]);
+    loadWards();
+  }, [filters.provinceId, provinces]);
 
-  // Clear district when province changes
+  // Clear ward when province changes
   useEffect(() => {
-    if (filters.provinceId && filters.districtId) {
-      const districtExists = allDistricts.find((d) => d.id === filters.districtId);
-      if (!districtExists) {
-        onFiltersChange({ ...filters, districtId: null });
+    if (filters.provinceId && filters.wardId) {
+      const wardExists = allWards.find((w) => w.id === filters.wardId);
+      if (!wardExists) {
+        onFiltersChange({ ...filters, wardId: null });
       }
     }
-  }, [filters.provinceId, filters.districtId, allDistricts, onFiltersChange]);
+  }, [filters.provinceId, filters.wardId, allWards, onFiltersChange]);
 
   // Debounced search handler
   const debouncedSearch = useCallback(
@@ -124,20 +128,20 @@ export default function CustomerFilter({ filters, onFiltersChange, onClearFilter
     onFiltersChange({
       ...filters,
       provinceId: newValue ? newValue.id : null,
-      districtId: null, // Reset district when province changes
+      wardId: null, // Reset ward when province changes
       page: 1
     });
   };
 
-  const handleDistrictChange = (event, newValue) => {
-    onFiltersChange({ ...filters, districtId: newValue ? newValue.id : null, page: 1 });
+  const handleWardChange = (event, newValue) => {
+    onFiltersChange({ ...filters, wardId: newValue ? newValue.id : null, page: 1 });
   };
 
   const handleClearAll = () => {
     onClearFilters();
   };
 
-  const hasActiveFilters = filters.search || filters.status || filters.provinceId || filters.districtId;
+  const hasActiveFilters = filters.search || filters.status || filters.provinceId || filters.wardId;
 
   return (
     <MainCard content={false} sx={{ mb: 2 }}>
@@ -221,22 +225,22 @@ export default function CustomerFilter({ filters, onFiltersChange, onClearFilter
             />
           </Grid>
 
-          {/* District */}
+          {/* Ward */}
           <Grid size={{ xs: 12, sm: 6, md: 4 }}>
             <Autocomplete
               size="small"
-              options={districts}
+              options={wards}
               getOptionLabel={(option) => option.name || ''}
-              value={districts.find((d) => d.id === filters.districtId) || null}
-              onChange={handleDistrictChange}
+              value={wards.find((w) => w.id === filters.wardId) || null}
+              onChange={handleWardChange}
               isOptionEqualToValue={(option, value) => option.id === value?.id}
               disabled={!filters.provinceId}
               loading={loading}
               renderInput={(params) => (
                 <TextField
                   {...params}
-                  label="Quận/Huyện"
-                  placeholder={filters.provinceId ? 'Chọn quận/huyện' : 'Chọn tỉnh/TP trước'}
+                  label="Phường/Xã"
+                  placeholder={filters.provinceId ? 'Chọn phường/xã' : 'Chọn tỉnh/TP trước'}
                   size="small"
                   InputLabelProps={{ shrink: true }}
                   sx={{
@@ -295,7 +299,7 @@ export default function CustomerFilter({ filters, onFiltersChange, onClearFilter
                     Tỉnh/TP: {provinces.find((p) => p.id === filters.provinceId)?.name}
                   </Box>
                 )}
-                {filters.districtId && (
+                {filters.wardId && (
                   <Box
                     sx={{
                       px: 1,
@@ -305,7 +309,7 @@ export default function CustomerFilter({ filters, onFiltersChange, onClearFilter
                       fontSize: '0.75rem'
                     }}
                   >
-                    Quận/Huyện: {districts.find((d) => d.id === filters.districtId)?.name}
+                    Phường/Xã: {wards.find((w) => w.id === filters.wardId)?.name}
                   </Box>
                 )}
               </Stack>

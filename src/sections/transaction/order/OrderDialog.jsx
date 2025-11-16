@@ -51,7 +51,6 @@ import {
 import { openSnackbar } from 'api/snackbar';
 import { ORDER_STATUS, SALES_CHANNEL } from 'types/order';
 import { parseApiError } from 'utils/errorHandler';
-import CustomerFormDialog from './CustomerFormDialog';
 import DebtInfoSection from './section/DebtInfoSection';
 import DeliveryTab from './tabs/DeliveryTab';
 import QuickSaleTab from './tabs/QuickSaleTab';
@@ -122,7 +121,6 @@ export default function OrderDialog({ open, onClose, editData = null }) {
   const isTablet = useMediaQuery(theme.breakpoints.between('md', 'lg'));
   
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [showCustomerDialog, setShowCustomerDialog] = useState(false);
   const [activeTab, setActiveTab] = useState(0);
   const [goodsSearchTerm, setGoodsSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -280,7 +278,6 @@ export default function OrderDialog({ open, onClose, editData = null }) {
     setIsDataLoaded(false);
     setActiveTab(0);
     setIsSubmitting(false);
-    setShowCustomerDialog(false);
     onClose();
   };
 
@@ -578,10 +575,6 @@ export default function OrderDialog({ open, onClose, editData = null }) {
     }
   };
 
-  const handleCustomerSuccess = (newCustomer) => {
-    setCustomers(prev => [...prev, newCustomer]);
-    setShowCustomerDialog(false);
-  };
 
   // Common onChange handler for auto-append 3 zeros
   const handleAmountChange = (e, field) => {
@@ -1389,12 +1382,6 @@ export default function OrderDialog({ open, onClose, editData = null }) {
 
       </Dialog>
 
-      {/* Customer Form Dialog */}
-      <CustomerFormDialog
-        open={showCustomerDialog}
-        onClose={() => setShowCustomerDialog(false)}
-        onSuccess={handleCustomerSuccess}
-      />
     </LocalizationProvider>
   );
 }

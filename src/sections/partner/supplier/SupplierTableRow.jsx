@@ -23,7 +23,7 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import { Controller, useForm } from 'react-hook-form';
 
 // project-imports
-import { getDistrictsList, getProvincesList, getWardsList } from 'api/address';
+import { getProvincesList, getWardsList } from 'api/address';
 import { openSnackbar } from 'api/snackbar';
 import { updateSupplier } from 'api/supplier';
 import { getFriendlyErrorMessage, parseApiError } from 'utils/errorHandler';
@@ -39,7 +39,6 @@ export default function SupplierTableRow({ row, onEdit, onDelete }) {
   const [expanded, setExpanded] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [provinces, setProvinces] = useState([]);
-  const [districts, setDistricts] = useState([]);
   const [wards, setWards] = useState([]);
 
   const supplier = row.original;
@@ -59,7 +58,6 @@ export default function SupplierTableRow({ row, onEdit, onDelete }) {
   });
 
   const watchedCityId = watch('cityId');
-  const watchedDistrictId = watch('districtId');
 
   // Load provinces (cities for suppliers)
   useEffect(() => {
@@ -84,55 +82,31 @@ export default function SupplierTableRow({ row, onEdit, onDelete }) {
     }
   }, [expanded]);
 
-  // Load districts when city changes
-  useEffect(() => {
-    const loadDistricts = async () => {
-      if (!watchedCityId) {
-        setDistricts([]);
-        return;
-      }
-
-      try {
-        const districtsData = await getDistrictsList(watchedCityId);
-        setDistricts(districtsData || []);
-      } catch (error) {
-        console.error('Error loading districts:', error);
-        // Use mock data as fallback
-        const mockDistricts = [
-          { id: 1, name: 'Quận 1', code: 'Q1', provinceId: watchedCityId },
-          { id: 2, name: 'Quận 2', code: 'Q2', provinceId: watchedCityId }
-        ];
-        setDistricts(mockDistricts);
-      }
-    };
-
-    loadDistricts();
-  }, [watchedCityId]);
-
-  // Load wards when district changes
+  // Load wards when city changes
   useEffect(() => {
     const loadWards = async () => {
-      if (!watchedDistrictId) {
+      if (!watchedCityId) {
         setWards([]);
         return;
       }
 
       try {
-        const wardsData = await getWardsList(watchedDistrictId);
-        setWards(wardsData || []);
+        // Find province code from selected province
+        const selectedProvince = provinces.find(p => p.id === watchedCityId);
+        if (selectedProvince) {
+          const wardsData = await getWardsList(selectedProvince.code);
+          setWards(wardsData || []);
+        }
+        // Reset ward when city changes
+        setValue('wardId', null);
       } catch (error) {
         console.error('Error loading wards:', error);
-        // Use mock data as fallback
-        const mockWards = [
-          { id: 1, name: 'Phường Bến Nghé', code: 'BN', districtId: watchedDistrictId },
-          { id: 2, name: 'Phường Bến Thành', code: 'BT', districtId: watchedDistrictId }
-        ];
-        setWards(mockWards);
+        setWards([]);
       }
     };
 
     loadWards();
-  }, [watchedDistrictId]);
+  }, [watchedCityId, provinces, setValue]);
 
   // Initialize form when expanded
   useEffect(() => {
@@ -247,7 +221,6 @@ export default function SupplierTableRow({ row, onEdit, onDelete }) {
           />
         </TableCell>
         <TableCell sx={{ py: 1 }}>{supplier.cityName || '-'}</TableCell>
-        <TableCell sx={{ py: 1 }}>{supplier.districtName || '-'}</TableCell>
         <TableCell align="right" sx={{ py: 1 }}>
           {formatCurrency(supplier.currentDebt)}
         </TableCell>
@@ -285,16 +258,16 @@ export default function SupplierTableRow({ row, onEdit, onDelete }) {
 
       {/* Expandable Form Row */}
       <TableRow>
-        <TableCell colSpan={10} sx={{ p: 0, border: 0 }}>
+        <TableCell colSpan={9} sx={{ p: 0, border: 0 }}>
           <Collapse in={expanded} timeout="auto" unmountOnExit>
             <Box sx={{ p: 3, bgcolor: 'background.paper', borderTop: 1, borderColor: 'divider' }}>
-              <form onSubmit={handleSubmit(onSubmit)}>
+              <form onSubmit={handleSubmit(onSubmit)} noValidate>
                 <Grid container spacing={3}>
                   {/* Form Fields */}
-                  <Grid item xs={12}>
+                  <Grid size={{ xs: 12 }}>
                     <Grid container spacing={2}>
                       {/* Row 1 */}
-                      <Grid item xs={12} sm={6}>
+                      <Grid size={{ xs: 12, sm: 4 }}>
                         <Controller
                           name="name"
                           control={control}
@@ -303,14 +276,26 @@ export default function SupplierTableRow({ row, onEdit, onDelete }) {
                               {...field}
                               fullWidth
                               size="small"
-                              label="Tên nhà cung cấp *"
+                              label="Tên nhà cung cấp"
                               error={!!errors.name}
                               helperText={errors.name?.message}
+                              required
+                              sx={{
+                                '& .MuiOutlinedInput-root': {
+                                  height: '43px',
+                                  fontSize: '14px'
+                                },
+                                '& .MuiInputLabel-root': {
+                                  '& .MuiInputLabel-asterisk': {
+                                    color: 'error.main'
+                                  }
+                                }
+                              }}
                             />
                           )}
                         />
                       </Grid>
-                      <Grid item xs={12} sm={6}>
+                      <Grid size={{ xs: 12, sm: 4 }}>
                         <Controller
                           name="phone"
                           control={control}
@@ -319,16 +304,26 @@ export default function SupplierTableRow({ row, onEdit, onDelete }) {
                               {...field}
                               fullWidth
                               size="small"
-                              label="Số điện thoại *"
+                              label="Số điện thoại"
                               error={!!errors.phone}
                               helperText={errors.phone?.message}
+                              required
+                              sx={{
+                                '& .MuiOutlinedInput-root': {
+                                  height: '43px',
+                                  fontSize: '14px'
+                                },
+                                '& .MuiInputLabel-root': {
+                                  '& .MuiInputLabel-asterisk': {
+                                    color: 'error.main'
+                                  }
+                                }
+                              }}
                             />
                           )}
                         />
                       </Grid>
-
-                      {/* Row 2 */}
-                      <Grid item xs={12} sm={6}>
+                      <Grid size={{ xs: 12, sm: 4 }}>
                         <Controller
                           name="email"
                           control={control}
@@ -341,11 +336,19 @@ export default function SupplierTableRow({ row, onEdit, onDelete }) {
                               type="email"
                               error={!!errors.email}
                               helperText={errors.email?.message}
+                              sx={{
+                                '& .MuiOutlinedInput-root': {
+                                  height: '43px',
+                                  fontSize: '14px'
+                                }
+                              }}
                             />
                           )}
                         />
                       </Grid>
-                      <Grid item xs={12} sm={6}>
+
+                      {/* Row 2 */}
+                      <Grid size={{ xs: 12, sm: 4 }}>
                         <Controller
                           name="taxCode"
                           control={control}
@@ -357,13 +360,17 @@ export default function SupplierTableRow({ row, onEdit, onDelete }) {
                               label="Mã số thuế"
                               error={!!errors.taxCode}
                               helperText={errors.taxCode?.message}
+                              sx={{
+                                '& .MuiOutlinedInput-root': {
+                                  height: '43px',
+                                  fontSize: '14px'
+                                }
+                              }}
                             />
                           )}
                         />
                       </Grid>
-
-                      {/* Row 3 */}
-                      <Grid item xs={12} sm={6}>
+                      <Grid size={{ xs: 12, sm: 4 }}>
                         <Controller
                           name="status"
                           control={control}
@@ -372,10 +379,22 @@ export default function SupplierTableRow({ row, onEdit, onDelete }) {
                               {...field}
                               fullWidth
                               size="small"
-                              label="Trạng thái *"
+                              label="Trạng thái"
                               select
                               error={!!errors.status}
                               helperText={errors.status?.message}
+                              required
+                              sx={{
+                                '& .MuiOutlinedInput-root': {
+                                  height: '43px',
+                                  fontSize: '14px'
+                                },
+                                '& .MuiInputLabel-root': {
+                                  '& .MuiInputLabel-asterisk': {
+                                    color: 'error.main'
+                                  }
+                                }
+                              }}
                             >
                               <MenuItem value="active">Hoạt động</MenuItem>
                               <MenuItem value="inactive">Ngừng hoạt động</MenuItem>
@@ -383,9 +402,12 @@ export default function SupplierTableRow({ row, onEdit, onDelete }) {
                           )}
                         />
                       </Grid>
+                      <Grid size={{ xs: 12, sm: 4 }}>
+                        {/* Empty grid for layout balance */}
+                      </Grid>
 
-                      {/* Row 4 - Address */}
-                      <Grid item xs={12}>
+                      {/* Row 3 - Address and Location */}
+                      <Grid size={{ xs: 12, sm: 6 }}>
                         <Controller
                           name="address"
                           control={control}
@@ -397,13 +419,23 @@ export default function SupplierTableRow({ row, onEdit, onDelete }) {
                               label="Địa chỉ"
                               error={!!errors.address}
                               helperText={errors.address?.message}
+                              required
+                              sx={{
+                                '& .MuiOutlinedInput-root': {
+                                  height: '43px',
+                                  fontSize: '14px'
+                                },
+                                '& .MuiInputLabel-root': {
+                                  '& .MuiInputLabel-asterisk': {
+                                    color: 'error.main'
+                                  }
+                                }
+                              }}
                             />
                           )}
                         />
                       </Grid>
-
-                      {/* Row 5 - Location */}
-                      <Grid item xs={12} sm={4}>
+                      <Grid size={{ xs: 12, sm: 6 }}>
                         <Controller
                           name="cityId"
                           control={control}
@@ -415,48 +447,31 @@ export default function SupplierTableRow({ row, onEdit, onDelete }) {
                               value={provinces.find((p) => p.id === field.value) || null}
                               onChange={(event, newValue) => {
                                 field.onChange(newValue ? newValue.id : null);
-                                // Reset district and ward when city changes
-                                setValue('districtId', null);
+                                // Reset ward when city changes
                                 setValue('wardId', null);
                               }}
                               isOptionEqualToValue={(option, value) => option.id === value?.id}
                               renderInput={(params) => (
-                                <TextField {...params} label="Thành phố" error={!!errors.cityId} helperText={errors.cityId?.message} />
-                              )}
-                            />
-                          )}
-                        />
-                      </Grid>
-                      <Grid item xs={12} sm={4}>
-                        <Controller
-                          name="districtId"
-                          control={control}
-                          render={({ field }) => (
-                            <Autocomplete
-                              size="small"
-                              options={districts}
-                              getOptionLabel={(option) => option.name || ''}
-                              value={districts.find((d) => d.id === field.value) || null}
-                              onChange={(event, newValue) => {
-                                field.onChange(newValue ? newValue.id : null);
-                                // Reset ward when district changes
-                                setValue('wardId', null);
-                              }}
-                              isOptionEqualToValue={(option, value) => option.id === value?.id}
-                              disabled={!watchedCityId}
-                              renderInput={(params) => (
-                                <TextField
-                                  {...params}
-                                  label="Quận/Huyện"
-                                  error={!!errors.districtId}
-                                  helperText={errors.districtId?.message}
+                                <TextField 
+                                  {...params} 
+                                  label="Tỉnh/Thành phố" 
+                                  error={!!errors.cityId} 
+                                  helperText={errors.cityId?.message} 
+                                  sx={{
+                                    '& .MuiOutlinedInput-root': {
+                                      height: '43px',
+                                      fontSize: '14px'
+                                    }
+                                  }}
                                 />
                               )}
                             />
                           )}
                         />
                       </Grid>
-                      <Grid item xs={12} sm={4}>
+
+                      {/* Row 4 - Ward */}
+                      <Grid size={{ xs: 12, sm: 6 }}>
                         <Controller
                           name="wardId"
                           control={control}
@@ -470,17 +485,32 @@ export default function SupplierTableRow({ row, onEdit, onDelete }) {
                                 field.onChange(newValue ? newValue.id : null);
                               }}
                               isOptionEqualToValue={(option, value) => option.id === value?.id}
-                              disabled={!watchedDistrictId}
+                              disabled={!watchedCityId}
                               renderInput={(params) => (
-                                <TextField {...params} label="Phường/Xã" error={!!errors.wardId} helperText={errors.wardId?.message} />
+                                <TextField 
+                                  {...params} 
+                                  label="Phường/Xã" 
+                                  placeholder={watchedCityId ? "Chọn phường/xã" : "Chọn tỉnh/TP trước"}
+                                  error={!!errors.wardId} 
+                                  helperText={errors.wardId?.message} 
+                                  sx={{
+                                    '& .MuiOutlinedInput-root': {
+                                      height: '43px',
+                                      fontSize: '14px'
+                                    }
+                                  }}
+                                />
                               )}
                             />
                           )}
                         />
                       </Grid>
+                      <Grid size={{ xs: 12, sm: 6 }}>
+                        {/* Empty grid for layout balance */}
+                      </Grid>
 
                       {/* Readonly fields */}
-                      <Grid item xs={12} sm={4}>
+                      <Grid size={{ xs: 12, sm: 4 }}>
                         <TextField
                           fullWidth
                           size="small"
@@ -490,9 +520,15 @@ export default function SupplierTableRow({ row, onEdit, onDelete }) {
                             readOnly: true,
                             style: { backgroundColor: '#f5f5f5' }
                           }}
+                          sx={{
+                            '& .MuiOutlinedInput-root': {
+                              height: '43px',
+                              fontSize: '14px'
+                            }
+                          }}
                         />
                       </Grid>
-                      <Grid item xs={12} sm={4}>
+                      <Grid size={{ xs: 12, sm: 4 }}>
                         <TextField
                           fullWidth
                           size="small"
@@ -502,9 +538,15 @@ export default function SupplierTableRow({ row, onEdit, onDelete }) {
                             readOnly: true,
                             style: { backgroundColor: '#f5f5f5' }
                           }}
+                          sx={{
+                            '& .MuiOutlinedInput-root': {
+                              height: '43px',
+                              fontSize: '14px'
+                            }
+                          }}
                         />
                       </Grid>
-                      <Grid item xs={12} sm={4}>
+                      <Grid size={{ xs: 12, sm: 4 }}>
                         <TextField
                           fullWidth
                           size="small"
@@ -514,11 +556,17 @@ export default function SupplierTableRow({ row, onEdit, onDelete }) {
                             readOnly: true,
                             style: { backgroundColor: '#f5f5f5' }
                           }}
+                          sx={{
+                            '& .MuiOutlinedInput-root': {
+                              height: '43px',
+                              fontSize: '14px'
+                            }
+                          }}
                         />
                       </Grid>
 
                       {/* Action Buttons */}
-                      <Grid item xs={12}>
+                      <Grid size={{ xs: 12 }}>
                         <Stack direction="row" spacing={2} justifyContent="flex-end">
                           <Button variant="outlined" color="inherit" onClick={handleCancel} disabled={isSubmitting}>
                             Hủy

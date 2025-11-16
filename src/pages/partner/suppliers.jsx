@@ -49,11 +49,11 @@ export default function SuppliersPage() {
       const response = await getSuppliersList(params);
 
       if (response && response.data) {
-        setSuppliers(response.data.items || []);
+        setSuppliers(response.data.content || []);
         setPagination((prev) => ({
           ...prev,
-          total: response.data.pagination?.total || 0,
-          totalPages: response.data.pagination?.totalPages || 0
+          total: response.data.totalElements || 0,
+          totalPages: response.data.totalPages || 0
         }));
       } else {
         // Fallback to mock data for development

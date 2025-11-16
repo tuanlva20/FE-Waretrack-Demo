@@ -304,7 +304,8 @@ export default function SupplierFormDialog({ open, onClose, supplier, onSuccess 
                       label="Địa chỉ"
                       error={!!errors.address}
                       helperText={errors.address?.message}
-                      sx={optionalFieldSx}
+                      required
+                      sx={requiredFieldSx}
                     />
                   )}
                 />

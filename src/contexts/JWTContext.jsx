@@ -146,8 +146,8 @@ export const JWTProvider = ({ children }) => {
     init();
   }, []);
 
-  const login = async (email, password) => {
-    const response = await axios.post('/api/account/login', { email, password });
+  const login = async (identifier, password) => {
+    const response = await axios.post('/api/account/login', { identifier, password });
     const { access_token, user } = response.data;
     setSession(access_token);
     dispatch({

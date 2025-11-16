@@ -16,11 +16,21 @@ export const customerFormSchema = yup.object().shape({
     .min(10, 'Số điện thoại phải có ít nhất 10 số')
     .max(15, 'Số điện thoại không được vượt quá 15 số'),
 
-  email: yup.string().email('Email không hợp lệ').max(100, 'Email không được vượt quá 100 ký tự'),
+  email: yup
+    .string()
+    .nullable()
+    .transform((value) => (value === '' ? null : value))
+    .email('Email không hợp lệ')
+    .max(100, 'Email không được vượt quá 100 ký tự'),
 
   taxCode: yup
     .string()
-    .matches(/^[0-9\-]*$/, 'Mã số thuế chỉ được chứa số và dấu gạch ngang')
+    .nullable()
+    .transform((value) => (value === '' ? null : value))
+    .test('taxCode-format', 'Mã số thuế chỉ được chứa số và dấu gạch ngang', (value) => {
+      if (!value) return true;
+      return /^[0-9\-]*$/.test(value);
+    })
     .max(20, 'Mã số thuế không được vượt quá 20 ký tự'),
 
   cccd: yup
@@ -42,6 +52,8 @@ export const customerFormSchema = yup.object().shape({
 
   wardId: yup.number().required('Phường/xã là bắt buộc').typeError('Phường/xã không hợp lệ'),
 
+  debtAmount: yup.number().nullable().min(0, 'Số nợ không được âm').typeError('Số nợ phải là số'),
+
   status: yup.string().required('Trạng thái là bắt buộc').oneOf(['active', 'inactive'], 'Trạng thái không hợp lệ')
 });
 
@@ -54,5 +66,6 @@ export const defaultCustomerFormValues = {
   address: '',
   provinceId: null,
   wardId: null,
+  debtAmount: 0,
   status: 'active'
 };

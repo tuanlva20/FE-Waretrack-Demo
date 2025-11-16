@@ -56,7 +56,7 @@ export default function AuthLogin({ forgot }) {
           submit: null
         }}
         validationSchema={Yup.object().shape({
-          email: Yup.string().email('Must be a valid email').max(255).required('Email is required'),
+          email: Yup.string().max(255).required('Email hoặc tên đăng nhập là bắt buộc'),
           password: Yup.string()
             .required('Password is required')
             .test('no-leading-trailing-whitespace', 'Password can not start or end with spaces', (value) => value === value.trim())
@@ -91,15 +91,15 @@ export default function AuthLogin({ forgot }) {
             <Grid container spacing={3}>
               <Grid size={12}>
                 <Stack sx={{ gap: 1 }}>
-                  <InputLabel htmlFor="email-login">Email</InputLabel>
+                  <InputLabel htmlFor="email-login">Email/Tên Đăng Nhập</InputLabel>
                   <OutlinedInput
                     id="email-login"
-                    type="email"
+                    type="text"
                     value={values.email}
                     name="email"
                     onBlur={handleBlur}
                     onChange={handleChange}
-                    placeholder="Nhập địa chỉ Email"
+                    placeholder="Nhập email hoặc tên đăng nhập"
                     fullWidth
                     error={Boolean(touched.email && errors.email)}
                   />

@@ -23,12 +23,14 @@ import { useTheme } from '@mui/material/styles';
 // third-party
 import { yupResolver } from '@hookform/resolvers/yup';
 import { Controller, useForm } from 'react-hook-form';
+import { NumericFormat } from 'react-number-format';
 
 // project-imports
-import { getDistrictsList, getProvincesList, getWardsList } from 'api/address';
+import { getProvincesList, getWardsList } from 'api/address';
 import { updateCustomerData, uploadCustomerAvatar } from 'api/customer';
 import { openSnackbar } from 'api/snackbar';
 import { getFriendlyErrorMessage, parseApiError } from 'utils/errorHandler';
+import { getCustomerAvatarUrl } from 'utils/getCustomerAvatarUrl';
 import { customerFormSchema, defaultCustomerFormValues } from './CustomerFormSchema';
 
 // assets
@@ -37,14 +39,13 @@ import { Camera, Edit, Save2, Trash } from 'iconsax-reactjs';
 
 // ==============================|| CUSTOMER TABLE ROW ||============================== //
 
-export default function CustomerTableRow({ row, onEdit, onDelete }) {
+export default function CustomerTableRow({ row, onEdit, onDelete, onRefresh }) {
   const theme = useTheme();
   const [expanded, setExpanded] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedImage, setSelectedImage] = useState(null);
   const [avatar, setAvatar] = useState(defaultAvatar);
   const [provinces, setProvinces] = useState([]);
-  const [districts, setDistricts] = useState([]);
   const [wards, setWards] = useState([]);
 
   const customer = row.original;
@@ -72,7 +73,11 @@ export default function CustomerTableRow({ row, onEdit, onDelete }) {
   });
 
   const watchedProvinceId = watch('provinceId');
-  const watchedDistrictId = watch('districtId');
+  const watchedAddress = watch('address');
+  const watchedWardId = watch('wardId');
+
+  const hasRequiredErrors = Boolean(errors.address || errors.provinceId || errors.wardId);
+  const isRequiredMissing = !watchedAddress || !watchedProvinceId || !watchedWardId;
 
   // Load provinces
   useEffect(() => {
@@ -97,74 +102,88 @@ export default function CustomerTableRow({ row, onEdit, onDelete }) {
     }
   }, [expanded]);
 
-  // Load districts when province changes
-  useEffect(() => {
-    const loadDistricts = async () => {
-      if (!watchedProvinceId) {
-        setDistricts([]);
-        return;
-      }
-
-      try {
-        const districtsData = await getDistrictsList(watchedProvinceId);
-        setDistricts(districtsData || []);
-      } catch (error) {
-        console.error('Error loading districts:', error);
-        // Use mock data as fallback
-        const mockDistricts = [
-          { id: 1, name: 'Quận 1', code: 'Q1', provinceId: watchedProvinceId },
-          { id: 2, name: 'Quận 2', code: 'Q2', provinceId: watchedProvinceId }
-        ];
-        setDistricts(mockDistricts);
-      }
-    };
-
-    loadDistricts();
-  }, [watchedProvinceId]);
-
-  // Load wards when district changes
+  // Load wards when province changes or initialize from customer data
   useEffect(() => {
     const loadWards = async () => {
-      if (!watchedDistrictId) {
+      if (!watchedProvinceId) {
         setWards([]);
         return;
       }
 
+      // If editing and customer has ward data, initialize with customer ward
+      if (expanded && customer && customer.wardId && customer.wardName && customer.wardCode && customer.provinceId === watchedProvinceId) {
+        const customerWard = {
+          id: customer.wardId,
+          name: customer.wardName,
+          code: customer.wardCode
+        };
+        setWards([customerWard]);
+        return;
+      }
+
       try {
-        const wardsData = await getWardsList(watchedDistrictId);
-        setWards(wardsData || []);
+        // Find province code from selected province
+        const selectedProvince = provinces.find(p => p.id === watchedProvinceId);
+        if (selectedProvince) {
+          const wardsData = await getWardsList(selectedProvince.code);
+          setWards(wardsData || []);
+        }
+        // Reset ward when province changes (only if not initializing)
+        if (!expanded || !customer || customer.provinceId !== watchedProvinceId) {
+          setValue('wardId', null);
+        }
       } catch (error) {
         console.error('Error loading wards:', error);
-        // Use mock data as fallback
-        const mockWards = [
-          { id: 1, name: 'Phường Bến Nghé', code: 'BN', districtId: watchedDistrictId },
-          { id: 2, name: 'Phường Bến Thành', code: 'BT', districtId: watchedDistrictId }
-        ];
-        setWards(mockWards);
+        // Fallback to customer ward if available and matches current province
+        if (expanded && customer && customer.wardId && customer.wardName && customer.wardCode && customer.provinceId === watchedProvinceId) {
+          const customerWard = {
+            id: customer.wardId,
+            name: customer.wardName,
+            code: customer.wardCode
+          };
+          setWards([customerWard]);
+        } else {
+          setWards([]);
+        }
       }
     };
 
     loadWards();
-  }, [watchedDistrictId]);
+  }, [watchedProvinceId, provinces, setValue, expanded, customer]);
 
   // Initialize form when expanded
   useEffect(() => {
     if (expanded && customer) {
-      // Populate form with customer data
-      Object.keys(customer).forEach((key) => {
-        if (key in defaultCustomerFormValues) {
-          setValue(key, customer[key]);
-        }
-      });
+      // Prepare form data with proper field mapping
+      const formData = {
+        ...defaultCustomerFormValues,
+        ...customer
+      };
 
-      // Set avatar
-      if (customer.avatar) {
-        setAvatar(customer.avatar);
+      // Normalize fields from API to form
+      if (!customer.status && typeof customer.isActive === 'boolean') {
+        formData.status = customer.isActive ? 'active' : 'inactive';
+      }
+      
+      // Handle ward ID from different API response formats
+      if (!customer.wardId && customer.wardEntityId) {
+        formData.wardId = customer.wardEntityId;
+      } else if (customer.wardId) {
+        formData.wardId = customer.wardId;
+      }
+
+      // Reset form with customer data
+      reset(formData);
+
+      // Set avatar with proper URL
+      const avatarUrl = getCustomerAvatarUrl(customer.avatar);
+      if (avatarUrl) {
+        setAvatar(avatarUrl);
       } else {
         setAvatar(defaultAvatar);
       }
     }
-  }, [expanded, customer, setValue]);
+  }, [expanded, customer, reset]);
 
   // Handle avatar change
   useEffect(() => {
@@ -189,6 +208,28 @@ export default function CustomerTableRow({ row, onEdit, onDelete }) {
     setSelectedImage(null);
     setAvatar(customer.avatar || defaultAvatar);
     reset();
+  };
+
+  // Handle amount change for numeric fields - giống CustomerFormDialog
+  const handleAmountChange = (e, field) => {
+    const rawValue = e.target.value.replace(/,/g, '');
+    const numericValue = parseFloat(rawValue) || 0;
+    
+    // Chỉ thêm 3 số 0 khi giá trị > 0, < 1000 và là số nguyên
+    if (numericValue > 0 && numericValue < 1000 && Number.isInteger(numericValue)) {
+      const finalValue = numericValue * 1000;
+      field.onChange(finalValue);
+    } else {
+      field.onChange(numericValue);
+    }
+  };
+
+  // Handle amount focus for numeric fields - giống CustomerFormDialog
+  const handleAmountFocus = (e, field) => {
+    // Chọn toàn bộ text khi field có giá trị 0
+    if (field.value === 0) {
+      e.target.select();
+    }
   };
 
   const onSubmit = async (data) => {
@@ -227,8 +268,8 @@ export default function CustomerTableRow({ row, onEdit, onDelete }) {
       setSelectedImage(null);
 
       // Refresh parent data
-      if (onEdit) {
-        onEdit();
+      if (onRefresh) {
+        onRefresh();
       }
     } catch (error) {
       const parsedError = parseApiError(error);
@@ -248,11 +289,8 @@ export default function CustomerTableRow({ row, onEdit, onDelete }) {
   };
 
   const formatCurrency = (value) => {
-    if (!value) return '0 ₫';
-    return new Intl.NumberFormat('vi-VN', {
-      style: 'currency',
-      currency: 'VND'
-    }).format(value);
+    if (!value) return 'đ 0';
+    return `đ ${new Intl.NumberFormat('vi-VN').format(value)}`;
   };
 
   const formatDate = (dateString) => {
@@ -283,7 +321,11 @@ export default function CustomerTableRow({ row, onEdit, onDelete }) {
         </TableCell>
         <TableCell sx={{ py: 1 }}>
           <Stack direction="row" spacing={1.5} alignItems="center">
-            <Avatar src={customer.avatar || defaultAvatar} alt={customer.name} sx={{ width: 32, height: 32 }} />
+            <Avatar 
+              src={getCustomerAvatarUrl(customer.avatar) || defaultAvatar} 
+              alt={customer.name} 
+              sx={{ width: 32, height: 32 }} 
+            />
             <Stack spacing={0}>
               <Typography variant="body2" sx={{ fontWeight: 500, lineHeight: 1.2 }}>
                 {customer.name}
@@ -306,8 +348,6 @@ export default function CustomerTableRow({ row, onEdit, onDelete }) {
             sx={{ height: 24, fontSize: '0.75rem' }}
           />
         </TableCell>
-        <TableCell sx={{ py: 1 }}>{customer.provinceName || '-'}</TableCell>
-        <TableCell sx={{ py: 1 }}>{customer.districtName || '-'}</TableCell>
         <TableCell align="right" sx={{ py: 1 }}>
           {formatCurrency(customer.currentDebt)}
         </TableCell>
@@ -348,14 +388,14 @@ export default function CustomerTableRow({ row, onEdit, onDelete }) {
 
       {/* Expandable Form Row */}
       <TableRow>
-        <TableCell colSpan={11} sx={{ p: 0, border: 0 }}>
+        <TableCell colSpan={9} sx={{ p: 0, border: 0 }}>
           <Collapse in={expanded} timeout="auto" unmountOnExit>
             <Box sx={{ p: 3, bgcolor: 'background.paper', borderTop: 1, borderColor: 'divider' }}>
-              <form onSubmit={handleSubmit(onSubmit)}>
+              <form onSubmit={handleSubmit(onSubmit)} noValidate>
                 <Grid container spacing={3}>
-                  {/* Avatar Section */}
-                  <Grid item xs={12} md={3}>
-                    <Stack spacing={2} alignItems="center">
+                  {/* Avatar Section - Center */}
+                  <Grid size={{ xs: 12 }}>
+                    <Stack spacing={2} alignItems="center" sx={{ mb: 3 }}>
                       <FormLabel
                         htmlFor={`customer-avatar-${customer.id}`}
                         sx={{
@@ -366,7 +406,7 @@ export default function CustomerTableRow({ row, onEdit, onDelete }) {
                           cursor: 'pointer'
                         }}
                       >
-                        <Avatar alt={customer.name} src={avatar} sx={{ width: 100, height: 100 }} />
+                        <Avatar alt={customer.name} src={avatar} sx={{ width: 120, height: 120 }} />
                         <Box
                           sx={{
                             position: 'absolute',
@@ -402,10 +442,10 @@ export default function CustomerTableRow({ row, onEdit, onDelete }) {
                   </Grid>
 
                   {/* Form Fields */}
-                  <Grid item xs={12} md={9}>
+                  <Grid size={{ xs: 12 }}>
                     <Grid container spacing={2}>
                       {/* Row 1 */}
-                      <Grid item xs={12} sm={6}>
+                      <Grid size={{ xs: 12, sm: 6 }}>
                         <Controller
                           name="name"
                           control={control}
@@ -414,14 +454,26 @@ export default function CustomerTableRow({ row, onEdit, onDelete }) {
                               {...field}
                               fullWidth
                               size="small"
-                              label="Tên khách hàng *"
+                              label="Tên khách hàng"
                               error={!!errors.name}
                               helperText={errors.name?.message}
+                              required
+                              sx={{
+                                '& .MuiOutlinedInput-root': {
+                                  height: '43px',
+                                  fontSize: '14px'
+                                },
+                                '& .MuiInputLabel-root': {
+                                  '& .MuiInputLabel-asterisk': {
+                                    color: 'error.main'
+                                  }
+                                }
+                              }}
                             />
                           )}
                         />
                       </Grid>
-                      <Grid item xs={12} sm={6}>
+                      <Grid size={{ xs: 12, sm: 6 }}>
                         <Controller
                           name="phone"
                           control={control}
@@ -430,16 +482,28 @@ export default function CustomerTableRow({ row, onEdit, onDelete }) {
                               {...field}
                               fullWidth
                               size="small"
-                              label="Số điện thoại *"
+                              label="Số điện thoại"
                               error={!!errors.phone}
                               helperText={errors.phone?.message}
+                              required
+                              sx={{
+                                '& .MuiOutlinedInput-root': {
+                                  height: '43px',
+                                  fontSize: '14px'
+                                },
+                                '& .MuiInputLabel-root': {
+                                  '& .MuiInputLabel-asterisk': {
+                                    color: 'error.main'
+                                  }
+                                }
+                              }}
                             />
                           )}
                         />
                       </Grid>
 
                       {/* Row 2 */}
-                      <Grid item xs={12} sm={6}>
+                      <Grid size={{ xs: 12, sm: 6 }}>
                         <Controller
                           name="email"
                           control={control}
@@ -452,11 +516,17 @@ export default function CustomerTableRow({ row, onEdit, onDelete }) {
                               type="email"
                               error={!!errors.email}
                               helperText={errors.email?.message}
+                              sx={{
+                                '& .MuiOutlinedInput-root': {
+                                  height: '43px',
+                                  fontSize: '14px'
+                                }
+                              }}
                             />
                           )}
                         />
                       </Grid>
-                      <Grid item xs={12} sm={6}>
+                      <Grid size={{ xs: 12, sm: 6 }}>
                         <Controller
                           name="taxCode"
                           control={control}
@@ -468,13 +538,19 @@ export default function CustomerTableRow({ row, onEdit, onDelete }) {
                               label="Mã số thuế"
                               error={!!errors.taxCode}
                               helperText={errors.taxCode?.message}
+                              sx={{
+                                '& .MuiOutlinedInput-root': {
+                                  height: '43px',
+                                  fontSize: '14px'
+                                }
+                              }}
                             />
                           )}
                         />
                       </Grid>
 
                       {/* Row 3 */}
-                      <Grid item xs={12} sm={6}>
+                      <Grid size={{ xs: 12, sm: 6 }}>
                         <Controller
                           name="cccd"
                           control={control}
@@ -486,11 +562,51 @@ export default function CustomerTableRow({ row, onEdit, onDelete }) {
                               label="Số CCCD"
                               error={!!errors.cccd}
                               helperText={errors.cccd?.message}
+                              sx={{
+                                '& .MuiOutlinedInput-root': {
+                                  height: '43px',
+                                  fontSize: '14px'
+                                }
+                              }}
                             />
                           )}
                         />
                       </Grid>
-                      <Grid item xs={12} sm={6}>
+                      <Grid size={{ xs: 12, sm: 6 }}>
+                        <Controller
+                          name="debtAmount"
+                          control={control}
+                          render={({ field }) => (
+                            <NumericFormat
+                              {...field}
+                              customInput={TextField}
+                              fullWidth
+                              size="small"
+                              label="Công nợ (VND)"
+                              placeholder="0"
+                              thousandSeparator=","
+                              isAllowed={(values) => {
+                                const { floatValue } = values;
+                                return floatValue >= 0;
+                              }}
+                              onChange={(e) => handleAmountChange(e, field)}
+                              onFocus={(e) => handleAmountFocus(e, field)}
+                              value={field.value}
+                              error={!!errors.debtAmount}
+                              helperText={errors.debtAmount?.message}
+                              sx={{
+                                '& .MuiOutlinedInput-root': {
+                                  height: '43px',
+                                  fontSize: '14px'
+                                }
+                              }}
+                            />
+                          )}
+                        />
+                      </Grid>
+
+                      {/* Row 4 */}
+                      <Grid size={{ xs: 12, sm: 6 }}>
                         <Controller
                           name="status"
                           control={control}
@@ -499,10 +615,22 @@ export default function CustomerTableRow({ row, onEdit, onDelete }) {
                               {...field}
                               fullWidth
                               size="small"
-                              label="Trạng thái *"
+                              label="Trạng thái"
                               select
                               error={!!errors.status}
                               helperText={errors.status?.message}
+                              required
+                              sx={{
+                                '& .MuiOutlinedInput-root': {
+                                  height: '43px',
+                                  fontSize: '14px'
+                                },
+                                '& .MuiInputLabel-root': {
+                                  '& .MuiInputLabel-asterisk': {
+                                    color: 'error.main'
+                                  }
+                                }
+                              }}
                             >
                               <MenuItem value="active">Hoạt động</MenuItem>
                               <MenuItem value="inactive">Ngừng hoạt động</MenuItem>
@@ -510,9 +638,12 @@ export default function CustomerTableRow({ row, onEdit, onDelete }) {
                           )}
                         />
                       </Grid>
+                      <Grid size={{ xs: 12, sm: 6 }}>
+                        {/* Empty grid for layout balance */}
+                      </Grid>
 
-                      {/* Row 4 - Address */}
-                      <Grid item xs={12}>
+                      {/* Row 5 - Address and Location */}
+                      <Grid size={{ xs: 6, sm: 6 }}>
                         <Controller
                           name="address"
                           control={control}
@@ -524,13 +655,24 @@ export default function CustomerTableRow({ row, onEdit, onDelete }) {
                               label="Địa chỉ"
                               error={!!errors.address}
                               helperText={errors.address?.message}
+                              required
+                              sx={{
+                                '& .MuiOutlinedInput-root': {
+                                  height: '43px',
+                                  fontSize: '14px'
+                                },
+                                '& .MuiInputLabel-root': {
+                                  '& .MuiInputLabel-asterisk': {
+                                    color: 'error.main'
+                                  }
+                                }
+                              }}
                             />
                           )}
                         />
                       </Grid>
 
-                      {/* Row 5 - Location */}
-                      <Grid item xs={12} sm={4}>
+                      <Grid size={{ xs: 3, sm: 3 }}>
                         <Controller
                           name="provinceId"
                           control={control}
@@ -542,8 +684,7 @@ export default function CustomerTableRow({ row, onEdit, onDelete }) {
                               value={provinces.find((p) => p.id === field.value) || null}
                               onChange={(event, newValue) => {
                                 field.onChange(newValue ? newValue.id : null);
-                                // Reset district and ward when province changes
-                                setValue('districtId', null);
+                                // Reset ward when province changes
                                 setValue('wardId', null);
                               }}
                               isOptionEqualToValue={(option, value) => option.id === value?.id}
@@ -553,42 +694,25 @@ export default function CustomerTableRow({ row, onEdit, onDelete }) {
                                   label="Tỉnh/Thành phố"
                                   error={!!errors.provinceId}
                                   helperText={errors.provinceId?.message}
+                                  required
+                                  sx={{
+                                    '& .MuiOutlinedInput-root': {
+                                      height: '43px',
+                                      fontSize: '14px'
+                                    },
+                                    '& .MuiInputLabel-root': {
+                                      '& .MuiInputLabel-asterisk': {
+                                        color: 'error.main'
+                                      }
+                                    }
+                                  }}
                                 />
                               )}
                             />
                           )}
                         />
                       </Grid>
-                      <Grid item xs={12} sm={4}>
-                        <Controller
-                          name="districtId"
-                          control={control}
-                          render={({ field }) => (
-                            <Autocomplete
-                              size="small"
-                              options={districts}
-                              getOptionLabel={(option) => option.name || ''}
-                              value={districts.find((d) => d.id === field.value) || null}
-                              onChange={(event, newValue) => {
-                                field.onChange(newValue ? newValue.id : null);
-                                // Reset ward when district changes
-                                setValue('wardId', null);
-                              }}
-                              isOptionEqualToValue={(option, value) => option.id === value?.id}
-                              disabled={!watchedProvinceId}
-                              renderInput={(params) => (
-                                <TextField
-                                  {...params}
-                                  label="Quận/Huyện"
-                                  error={!!errors.districtId}
-                                  helperText={errors.districtId?.message}
-                                />
-                              )}
-                            />
-                          )}
-                        />
-                      </Grid>
-                      <Grid item xs={12} sm={4}>
+                      <Grid size={{ xs: 3, sm: 3 }}>
                         <Controller
                           name="wardId"
                           control={control}
@@ -602,9 +726,27 @@ export default function CustomerTableRow({ row, onEdit, onDelete }) {
                                 field.onChange(newValue ? newValue.id : null);
                               }}
                               isOptionEqualToValue={(option, value) => option.id === value?.id}
-                              disabled={!watchedDistrictId}
+                              disabled={!watchedProvinceId}
                               renderInput={(params) => (
-                                <TextField {...params} label="Phường/Xã" error={!!errors.wardId} helperText={errors.wardId?.message} />
+                                <TextField 
+                                  {...params} 
+                                  label="Phường/Xã" 
+                                  placeholder={watchedProvinceId ? "Chọn phường/xã" : "Chọn tỉnh/TP trước"}
+                                  error={!!errors.wardId} 
+                                  helperText={errors.wardId?.message} 
+                                  required
+                                  sx={{
+                                    '& .MuiOutlinedInput-root': {
+                                      height: '43px',
+                                      fontSize: '14px'
+                                    },
+                                    '& .MuiInputLabel-root': {
+                                      '& .MuiInputLabel-asterisk': {
+                                        color: 'error.main'
+                                      }
+                                    }
+                                  }}
+                                />
                               )}
                             />
                           )}
@@ -612,7 +754,7 @@ export default function CustomerTableRow({ row, onEdit, onDelete }) {
                       </Grid>
 
                       {/* Readonly fields */}
-                      <Grid item xs={12} sm={6}>
+                      <Grid size={{ xs: 12, sm: 6 }}>
                         <TextField
                           fullWidth
                           size="small"
@@ -622,9 +764,15 @@ export default function CustomerTableRow({ row, onEdit, onDelete }) {
                             readOnly: true,
                             style: { backgroundColor: '#f5f5f5' }
                           }}
+                          sx={{
+                            '& .MuiOutlinedInput-root': {
+                              height: '43px',
+                              fontSize: '14px'
+                            }
+                          }}
                         />
                       </Grid>
-                      <Grid item xs={12} sm={6}>
+                      <Grid size={{ xs: 12, sm: 6 }}>
                         <TextField
                           fullWidth
                           size="small"
@@ -634,10 +782,16 @@ export default function CustomerTableRow({ row, onEdit, onDelete }) {
                             readOnly: true,
                             style: { backgroundColor: '#f5f5f5' }
                           }}
+                          sx={{
+                            '& .MuiOutlinedInput-root': {
+                              height: '43px',
+                              fontSize: '14px'
+                            }
+                          }}
                         />
                       </Grid>
 
-                      <Grid item xs={12} sm={6}>
+                      <Grid size={{ xs: 12, sm: 6 }}>
                         <TextField
                           fullWidth
                           size="small"
@@ -647,9 +801,15 @@ export default function CustomerTableRow({ row, onEdit, onDelete }) {
                             readOnly: true,
                             style: { backgroundColor: '#f5f5f5' }
                           }}
+                          sx={{
+                            '& .MuiOutlinedInput-root': {
+                              height: '43px',
+                              fontSize: '14px'
+                            }
+                          }}
                         />
                       </Grid>
-                      <Grid item xs={12} sm={6}>
+                      <Grid size={{ xs: 12, sm: 6 }}>
                         <TextField
                           fullWidth
                           size="small"
@@ -659,16 +819,22 @@ export default function CustomerTableRow({ row, onEdit, onDelete }) {
                             readOnly: true,
                             style: { backgroundColor: '#f5f5f5' }
                           }}
+                          sx={{
+                            '& .MuiOutlinedInput-root': {
+                              height: '43px',
+                              fontSize: '14px'
+                            }
+                          }}
                         />
                       </Grid>
 
                       {/* Action Buttons */}
-                      <Grid item xs={12}>
+                      <Grid size={{ xs: 12 }}>
                         <Stack direction="row" spacing={2} justifyContent="flex-end">
                           <Button variant="outlined" color="inherit" onClick={handleCancel} disabled={isSubmitting}>
                             Hủy
                           </Button>
-                          <Button type="submit" variant="contained" startIcon={<Save2 size={16} />} disabled={isSubmitting || !isDirty}>
+                          <Button type="submit" variant="contained" startIcon={<Save2 size={16} />} disabled={isSubmitting || (!isDirty && !selectedImage) || isRequiredMissing || hasRequiredErrors}>
                             {isSubmitting ? 'Đang lưu...' : 'Lưu thay đổi'}
                           </Button>
                         </Stack>
@@ -688,5 +854,6 @@ export default function CustomerTableRow({ row, onEdit, onDelete }) {
 CustomerTableRow.propTypes = {
   row: PropTypes.object.isRequired,
   onEdit: PropTypes.func,
-  onDelete: PropTypes.func.isRequired
+  onDelete: PropTypes.func.isRequired,
+  onRefresh: PropTypes.func
 };

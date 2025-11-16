@@ -23,7 +23,7 @@ export const supplierFormSchema = yup.object().shape({
     .matches(/^[0-9\-]*$/, 'Mã số thuế chỉ được chứa số và dấu gạch ngang')
     .max(20, 'Mã số thuế không được vượt quá 20 ký tự'),
 
-  address: yup.string().max(200, 'Địa chỉ không được vượt quá 200 ký tự'),
+  address: yup.string().required('Địa chỉ là bắt buộc').max(200, 'Địa chỉ không được vượt quá 200 ký tự'),
 
   provinceId: yup.number().nullable().typeError('Tỉnh/thành phố không hợp lệ'),
 

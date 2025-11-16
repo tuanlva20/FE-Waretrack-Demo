@@ -143,14 +143,6 @@ export default function SupplierTable({ data, pagination, loading, onRefresh, on
         }
       },
       {
-        header: 'Quận/Huyện',
-        accessorKey: 'districtName',
-        meta: {
-          align: 'left',
-          style: { minWidth: '120px', width: '140px' }
-        }
-      },
-      {
         header: 'Nợ cần trả',
         accessorKey: 'currentDebt',
         meta: { align: 'right' }
