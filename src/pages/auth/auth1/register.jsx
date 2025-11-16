@@ -1,21 +1,17 @@
 import { Link } from 'react-router-dom';
 
 // material-ui
-import CardMedia from '@mui/material/CardMedia';
 import Grid from '@mui/material/Grid';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
 // project-imports
+import GoogleOAuthButton from 'components/GoogleOAuthButton';
 import Logo from 'components/logo';
 import useAuth from 'hooks/useAuth';
-import AuthSocButton from 'sections/auth/AuthSocButton';
 import AuthDivider from 'sections/auth/AuthDivider';
 import AuthWrapper from 'sections/auth/AuthWrapper';
 import FirebaseRegister from 'sections/auth/auth-forms/AuthRegister';
-
-// assets
-import imgGoogle from 'assets/images/auth/google.svg';
 
 // ================================|| REGISTER ||================================ //
 
@@ -31,9 +27,7 @@ export default function Register() {
         <Grid size={12}>
           <Grid container spacing={1}>
             <Grid size={12}>
-              <AuthSocButton>
-                <CardMedia component="img" src={imgGoogle} alt="Facebook" sx={{ my: 0, mx: 1.25, width: 'auto' }} /> Đăng Nhập với Google
-              </AuthSocButton>
+              <GoogleOAuthButton mode="register" />
             </Grid>
           </Grid>
         </Grid>

@@ -11,6 +11,7 @@ import authReducer from 'contexts/auth-reducer/auth';
 // project-imports
 import Loader from 'components/Loader';
 import axios from 'utils/axios';
+import { googleLogin as googleLoginAPI } from 'api/google';
 
 const chance = new Chance();
 
@@ -198,11 +199,33 @@ export const JWTProvider = ({ children }) => {
 
   const updateProfile = () => {};
 
+  const googleLogin = async (idToken) => {
+    try {
+      const response = await googleLoginAPI(idToken);
+      const { access_token, user } = response.data;
+      
+      setSession(access_token);
+      dispatch({
+        type: LOGIN,
+        payload: {
+          isLoggedIn: true,
+          user
+        }
+      });
+      
+      // Redirect về dashboard
+      window.location.href = '/dashboard/default';
+    } catch (error) {
+      console.error('Google login failed:', error);
+      throw error;
+    }
+  };
+
   if (state.isInitialized === false) {
     return <Loader />;
   }
 
-  return <JWTContext.Provider value={{ ...state, login, logout, register, resetPassword, updateProfile }}>{children}</JWTContext.Provider>;
+  return <JWTContext.Provider value={{ ...state, login, logout, register, resetPassword, updateProfile, googleLogin }}>{children}</JWTContext.Provider>;
 };
 
 export default JWTContext;
