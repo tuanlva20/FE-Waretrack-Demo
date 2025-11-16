@@ -25,6 +25,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { getProvincesList, getWardsList } from 'api/address';
 import { createCustomer, updateCustomerData, uploadCustomerAvatar } from 'api/customer';
 import { openSnackbar } from 'api/snackbar';
+import ErrorAlert from 'components/ErrorAlert';
 import { getFriendlyErrorMessage, parseApiError } from 'utils/errorHandler';
 import { customerFormSchema, defaultCustomerFormValues } from './CustomerFormSchema';
 
@@ -40,6 +41,28 @@ export default function CustomerFormDialog({ open, onClose, customer, onSuccess 
   const [avatar, setAvatar] = useState(defaultAvatar);
   const [provinces, setProvinces] = useState([]);
   const [wards, setWards] = useState([]);
+  const [submitError, setSubmitError] = useState(null);
+
+  // Common styles for required fields
+  const requiredFieldSx = {
+    '& .MuiOutlinedInput-root': {
+      height: '43px',
+      fontSize: '14px'
+    },
+    '& .MuiInputLabel-root': {
+      '& .MuiInputLabel-asterisk': {
+        color: 'error.main'
+      }
+    }
+  };
+
+  // Common styles for optional fields
+  const optionalFieldSx = {
+    '& .MuiOutlinedInput-root': {
+      height: '43px',
+      fontSize: '14px'
+    }
+  };
 
   const isEdit = Boolean(customer);
   const dialogTitle = isEdit ? 'Cập nhật khách hàng' : 'Thêm khách hàng mới';
@@ -59,6 +82,11 @@ export default function CustomerFormDialog({ open, onClose, customer, onSuccess 
   });
 
   const watchedProvinceId = watch('provinceId');
+  const watchedAddress = watch('address');
+  const watchedWardId = watch('wardId');
+
+  const hasRequiredErrors = Boolean(errors.address || errors.provinceId || errors.wardId);
+  const isRequiredMissing = !watchedAddress || !watchedProvinceId || !watchedWardId;
 
   // Load provinces
   useEffect(() => {
@@ -114,6 +142,15 @@ export default function CustomerFormDialog({ open, onClose, customer, onSuccess 
           }
         });
 
+        // Normalize fields from API to form
+        if (!customer.status && typeof customer.isActive === 'boolean') {
+          setValue('status', customer.isActive ? 'active' : 'inactive');
+        }
+        // Ward may come as wardEntityId from API
+        if (!customer.wardId && customer.wardEntityId) {
+          setValue('wardId', customer.wardEntityId);
+        }
+
         // Set avatar
         if (customer.avatar) {
           setAvatar(customer.avatar);
@@ -126,6 +163,7 @@ export default function CustomerFormDialog({ open, onClose, customer, onSuccess 
         setAvatar(defaultAvatar);
       }
       setSelectedImage(null);
+      setSubmitError(null);
     }
   }, [open, isEdit, customer, setValue, reset]);
 
@@ -148,6 +186,7 @@ export default function CustomerFormDialog({ open, onClose, customer, onSuccess 
       setSelectedImage(null);
       setAvatar(defaultAvatar);
       reset();
+      setSubmitError(null);
       onClose();
     }
   };
@@ -193,6 +232,7 @@ export default function CustomerFormDialog({ open, onClose, customer, onSuccess 
     } catch (error) {
       const parsedError = parseApiError(error);
       const friendlyMessage = getFriendlyErrorMessage(parsedError);
+      setSubmitError(parsedError);
 
       openSnackbar({
         open: true,
@@ -211,7 +251,7 @@ export default function CustomerFormDialog({ open, onClose, customer, onSuccess 
     <Dialog open={open} onClose={handleClose} maxWidth="md" fullWidth aria-labelledby="customer-form-dialog-title">
       <DialogTitle id="customer-form-dialog-title">{dialogTitle}</DialogTitle>
 
-      <form onSubmit={handleSubmit(onSubmit)}>
+      <form onSubmit={handleSubmit(onSubmit)} noValidate>
         <DialogContent>
           <Grid container spacing={3}>
             {/* Avatar Section */}
@@ -275,9 +315,11 @@ export default function CustomerFormDialog({ open, onClose, customer, onSuccess 
                         {...field}
                         fullWidth
                         size="small"
-                        label="Tên khách hàng *"
+                        label="Tên khách hàng"
                         error={!!errors.name}
                         helperText={errors.name?.message}
+                        required
+                        sx={requiredFieldSx}
                       />
                     )}
                   />
@@ -291,9 +333,11 @@ export default function CustomerFormDialog({ open, onClose, customer, onSuccess 
                         {...field}
                         fullWidth
                         size="small"
-                        label="Số điện thoại *"
+                        label="Số điện thoại"
                         error={!!errors.phone}
                         helperText={errors.phone?.message}
+                        required
+                        sx={requiredFieldSx}
                       />
                     )}
                   />
@@ -313,6 +357,7 @@ export default function CustomerFormDialog({ open, onClose, customer, onSuccess 
                         type="email"
                         error={!!errors.email}
                         helperText={errors.email?.message}
+                        sx={optionalFieldSx}
                       />
                     )}
                   />
@@ -329,6 +374,7 @@ export default function CustomerFormDialog({ open, onClose, customer, onSuccess 
                         label="Mã số thuế"
                         error={!!errors.taxCode}
                         helperText={errors.taxCode?.message}
+                        sx={optionalFieldSx}
                       />
                     )}
                   />
@@ -347,6 +393,7 @@ export default function CustomerFormDialog({ open, onClose, customer, onSuccess 
                         label="Số CCCD"
                         error={!!errors.cccd}
                         helperText={errors.cccd?.message}
+                        sx={optionalFieldSx}
                       />
                     )}
                   />
@@ -360,10 +407,12 @@ export default function CustomerFormDialog({ open, onClose, customer, onSuccess 
                         {...field}
                         fullWidth
                         size="small"
-                        label="Trạng thái *"
+                        label="Trạng thái"
                         select
                         error={!!errors.status}
                         helperText={errors.status?.message}
+                        required
+                        sx={requiredFieldSx}
                       >
                         <MenuItem value="active">Hoạt động</MenuItem>
                         <MenuItem value="inactive">Ngừng hoạt động</MenuItem>
@@ -373,7 +422,7 @@ export default function CustomerFormDialog({ open, onClose, customer, onSuccess 
                 </Grid>
 
                 {/* Row 4 - Address and Location */}
-                <Grid size={{ xs: 12, sm: 6 }}>
+                <Grid size={{ xs: 6, sm: 6 }}>
                   <Controller
                     name="address"
                     control={control}
@@ -385,11 +434,13 @@ export default function CustomerFormDialog({ open, onClose, customer, onSuccess 
                         label="Địa chỉ"
                         error={!!errors.address}
                         helperText={errors.address?.message}
+                        required
+                        sx={requiredFieldSx}
                       />
                     )}
                   />
                 </Grid>
-                <Grid size={{ xs: 12, sm: 3 }}>
+                <Grid size={{ xs: 3, sm: 3 }}>
                   <Controller
                     name="provinceId"
                     control={control}
@@ -409,13 +460,15 @@ export default function CustomerFormDialog({ open, onClose, customer, onSuccess 
                             label="Tỉnh/Thành phố"
                             error={!!errors.provinceId}
                             helperText={errors.provinceId?.message}
+                            required
+                            sx={requiredFieldSx}
                           />
                         )}
                       />
                     )}
                   />
                 </Grid>
-                <Grid size={{ xs: 12, sm: 3 }}>
+                <Grid size={{ xs: 3, sm: 3 }}>
                   <Controller
                     name="wardId"
                     control={control}
@@ -431,22 +484,32 @@ export default function CustomerFormDialog({ open, onClose, customer, onSuccess 
                         isOptionEqualToValue={(option, value) => option.id === value?.id}
                         disabled={!watchedProvinceId}
                         renderInput={(params) => (
-                          <TextField {...params} label="Phường/Xã" placeholder={watchedProvinceId ? "Chọn phường/xã" : "Chọn tỉnh/TP trước"} error={!!errors.wardId} helperText={errors.wardId?.message} />
+                          <TextField 
+                          {...params} 
+                          label="Phường/Xã" 
+                          placeholder={watchedProvinceId ? "Chọn phường/xã" : "Chọn tỉnh/TP trước"} 
+                          error={!!errors.wardId} 
+                          helperText={errors.wardId?.message} 
+                          required 
+                          sx={requiredFieldSx} 
+                          />
                         )}
                       />
                     )}
                   />
                 </Grid>
               </Grid>
+              <ErrorAlert error={submitError} show={Boolean(submitError)} sx={{ mt: 2 }} />
             </Grid>
           </Grid>
+          
         </DialogContent>
 
         <DialogActions sx={{ p: 3, gap: 1 }}>
           <Button variant="outlined" color="inherit" onClick={handleClose} disabled={isSubmitting}>
             Hủy
           </Button>
-          <Button type="submit" variant="contained" startIcon={<Save2 size={16} />} disabled={isSubmitting || (!isDirty && !selectedImage)}>
+          <Button type="submit" variant="contained" startIcon={<Save2 size={16} />} disabled={isSubmitting || (!isDirty && !selectedImage) || isRequiredMissing || hasRequiredErrors}>
             {isSubmitting ? 'Đang lưu...' : isEdit ? 'Cập nhật' : 'Thêm mới'}
           </Button>
         </DialogActions>

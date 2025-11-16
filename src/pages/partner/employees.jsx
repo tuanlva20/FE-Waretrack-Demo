@@ -8,7 +8,7 @@ import Typography from '@mui/material/Typography';
 import { bulkDeleteEmployees, getEmployeesList, MOCK_EMPLOYEES } from 'api/employee';
 import { openSnackbar } from 'api/snackbar';
 import EmployeeFilter from 'sections/partner/employee/EmployeeFilter';
-import EmployeeTable from 'sections/partner/employee/EmployeeTable';
+import EmployeeTable from 'sections/partner/employee/table/EmployeeTable';
 import { getFriendlyErrorMessage, parseApiError } from 'utils/errorHandler';
 
 // ==============================|| EMPLOYEES PAGE ||============================== //
@@ -51,11 +51,11 @@ export default function EmployeesPage() {
       const response = await getEmployeesList(params);
 
       if (response && response.data) {
-        setEmployees(response.data.items || []);
+        setEmployees(response.data.content || []);
         setPagination((prev) => ({
           ...prev,
-          total: response.data.pagination?.total || 0,
-          totalPages: response.data.pagination?.totalPages || 0
+          total: response.data.totalElements || 0,
+          totalPages: response.data.totalPages || 0
         }));
       } else {
         // Fallback to mock data for development

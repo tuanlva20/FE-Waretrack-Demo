@@ -40,6 +40,20 @@ import PositionFormDialog from './PositionFormDialog';
 import ProvinceFormDialog from './ProvinceFormDialog';
 import WardFormDialog from './WardFormDialog';
 
+// Utility function to get full avatar URL
+const getEmployeeAvatarUrl = (avatarPath) => {
+  if (!avatarPath) return null;
+  
+  // If it's already a full URL, return as is
+  if (avatarPath.startsWith('http://') || avatarPath.startsWith('https://')) {
+    return avatarPath;
+  }
+  
+  // Build full URL from relative path
+  const baseURL = import.meta.env.VITE_APP_API_URL || 'http://localhost:2412/';
+  return `${baseURL}${avatarPath}`;
+};
+
 // assets
 import defaultAvatar from 'assets/images/users/default.png';
 import { Add, Calendar, Camera, CloseCircle, EyeSlash, Save2, Sms } from 'iconsax-reactjs';
@@ -186,9 +200,10 @@ export default function EmployeeFormDialog({ open, onClose, employee, onSuccess 
           }
         });
 
-        // Set avatar
-        if (employee.avatar) {
-          setAvatar(employee.avatar);
+        // Set avatar with proper URL
+        const avatarUrl = getEmployeeAvatarUrl(employee.avatar);
+        if (avatarUrl) {
+          setAvatar(avatarUrl);
         } else {
           setAvatar(defaultAvatar);
         }
@@ -229,16 +244,26 @@ export default function EmployeeFormDialog({ open, onClose, employee, onSuccess 
     }
   };
 
-  // Handle amount change for numeric fields
+  // Handle amount change for numeric fields - giống DeliveryTab
   const handleAmountChange = (e, field) => {
-    const value = e.target.value.replace(/,/g, '');
-    field.onChange(value);
+    const rawValue = e.target.value.replace(/,/g, '');
+    const numericValue = parseFloat(rawValue) || 0;
+    
+    // Chỉ thêm 3 số 0 khi giá trị > 0, < 1000 và là số nguyên
+    if (numericValue > 0 && numericValue < 1000 && Number.isInteger(numericValue)) {
+      const finalValue = numericValue * 1000;
+      field.onChange(finalValue);
+    } else {
+      field.onChange(numericValue);
+    }
   };
 
-  // Handle amount focus for numeric fields
+  // Handle amount focus for numeric fields - giống DeliveryTab
   const handleAmountFocus = (e, field) => {
-    const value = field.value || '';
-    e.target.value = value.toString();
+    // Chọn toàn bộ text khi field có giá trị 0
+    if (field.value === 0) {
+      e.target.select();
+    }
   };
 
   const onSubmit = async (data) => {

@@ -86,12 +86,36 @@ class ErrorCode {
 
     // Nếu response có cấu trúc chuẩn với errorCode và errorMessage từ BE
     if (data?.errorCode && data?.errorMessage) {
-      return new ErrorCode(data.errorCode, data.errorMessage);
+      const errorCode = new ErrorCode(data.errorCode, data.errorMessage);
+
+      // Thêm thông tin errors array nếu có
+      if (data?.errors && Array.isArray(data.errors)) {
+        errorCode.errors = data.errors;
+      }
+
+      // Thêm thông tin validationErrors nếu có (array hoặc object)
+      if (data?.validationErrors) {
+        errorCode.validationErrors = data.validationErrors;
+      }
+
+      // Thêm thông tin details nếu có
+      if (data?.details && Array.isArray(data.details)) {
+        errorCode.details = data.details;
+      }
+
+      return errorCode;
     }
 
     // Nếu response có cấu trúc chuẩn với code và errorMessage
     if (data?.code && data?.errorMessage) {
-      return new ErrorCode(data.code, data.errorMessage);
+      const errorCode = new ErrorCode(data.code, data.errorMessage);
+
+      // Thêm thông tin errors array nếu có
+      if (data?.errors && Array.isArray(data.errors)) {
+        errorCode.errors = data.errors;
+      }
+
+      return errorCode;
     }
 
     // Nếu chỉ có status code, tạo thông báo mặc định
@@ -105,8 +129,14 @@ class ErrorCode {
     };
 
     const errorMessage = data?.message || data?.error || defaultMessages[status] || 'Đã xảy ra lỗi. Vui lòng thử lại.';
+    const errorCode = new ErrorCode(status, errorMessage);
 
-    return new ErrorCode(status, errorMessage);
+    // Thêm thông tin errors array nếu có
+    if (data?.errors && Array.isArray(data.errors)) {
+      errorCode.errors = data.errors;
+    }
+
+    return errorCode;
   }
 }
 

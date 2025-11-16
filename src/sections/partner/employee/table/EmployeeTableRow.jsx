@@ -29,7 +29,21 @@ import { Controller, useForm } from 'react-hook-form';
 import { getDepartmentsList, getPositionsList, updateEmployee, uploadEmployeeAvatar } from 'api/employee';
 import { openSnackbar } from 'api/snackbar';
 import { getFriendlyErrorMessage, parseApiError } from 'utils/errorHandler';
-import { defaultEmployeeFormValues, employeeFormSchema } from './EmployeeFormSchema';
+import { defaultEmployeeFormValues, employeeFormSchema } from '../EmployeeFormSchema';
+
+// Utility function to get full avatar URL
+const getEmployeeAvatarUrl = (avatarPath) => {
+  if (!avatarPath) return null;
+  
+  // If it's already a full URL, return as is
+  if (avatarPath.startsWith('http://') || avatarPath.startsWith('https://')) {
+    return avatarPath;
+  }
+  
+  // Build full URL from relative path
+  const baseURL = import.meta.env.VITE_APP_API_URL || 'http://localhost:2412/';
+  return `${baseURL}${avatarPath}`;
+};
 
 // assets
 import defaultAvatar from 'assets/images/users/default.png';
@@ -128,9 +142,10 @@ export default function EmployeeTableRow({ row, onEdit, onDelete }) {
         }
       });
 
-      // Set avatar
-      if (employee.avatar) {
-        setAvatar(employee.avatar);
+      // Set avatar with proper URL
+      const avatarUrl = getEmployeeAvatarUrl(employee.avatar);
+      if (avatarUrl) {
+        setAvatar(avatarUrl);
       } else {
         setAvatar(defaultAvatar);
       }
@@ -158,7 +173,8 @@ export default function EmployeeTableRow({ row, onEdit, onDelete }) {
   const handleCancel = () => {
     setExpanded(false);
     setSelectedImage(null);
-    setAvatar(employee.avatar || defaultAvatar);
+    const avatarUrl = getEmployeeAvatarUrl(employee.avatar);
+    setAvatar(avatarUrl || defaultAvatar);
     reset();
   };
 
@@ -221,11 +237,8 @@ export default function EmployeeTableRow({ row, onEdit, onDelete }) {
   };
 
   const formatCurrency = (value) => {
-    if (!value) return '0 ₫';
-    return new Intl.NumberFormat('vi-VN', {
-      style: 'currency',
-      currency: 'VND'
-    }).format(value);
+    if (!value || value === 0) return '0 đ';
+    return new Intl.NumberFormat('vi-VN').format(value) + ' đ';
   };
 
   const formatDate = (dateString) => {
@@ -256,7 +269,7 @@ export default function EmployeeTableRow({ row, onEdit, onDelete }) {
         </TableCell>
         <TableCell sx={{ py: 1 }}>
           <Stack direction="row" spacing={1.5} alignItems="center">
-            <Avatar src={employee.avatar || defaultAvatar} alt={employee.fullName} sx={{ width: 32, height: 32 }} />
+            <Avatar src={getEmployeeAvatarUrl(employee.avatar) || defaultAvatar} alt={employee.fullName} sx={{ width: 32, height: 32 }} />
             <Stack spacing={0}>
               <Typography variant="body2" sx={{ fontWeight: 500, lineHeight: 1.2 }}>
                 {employee.fullName}
@@ -280,10 +293,10 @@ export default function EmployeeTableRow({ row, onEdit, onDelete }) {
         </TableCell>
         <TableCell sx={{ py: 1 }}>{employee.departmentName || '-'}</TableCell>
         <TableCell sx={{ py: 1 }}>{employee.positionName || '-'}</TableCell>
-        <TableCell align="right" sx={{ py: 1 }}>
+        <TableCell align="right" sx={{ py: 1, fontFamily: 'monospace', minWidth: '80px' }}>
           {formatCurrency(employee.debtAmount)}
         </TableCell>
-        <TableCell align="right" sx={{ py: 1 }}>
+        <TableCell align="right" sx={{ py: 1, fontFamily: 'monospace', minWidth: '80px' }}>
           {formatCurrency(employee.advanceAmount)}
         </TableCell>
         <TableCell align="center" sx={{ py: 1 }}>

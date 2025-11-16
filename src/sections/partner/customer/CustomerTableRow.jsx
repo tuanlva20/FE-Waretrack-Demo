@@ -48,6 +48,14 @@ export default function CustomerTableRow({ row, onEdit, onDelete }) {
   const [wards, setWards] = useState([]);
 
   const customer = row.original;
+  const isActive = customer?.isActive ?? customer?.status === 'active';
+  const fullAddress = [
+    customer?.address,
+    customer?.wardEntityName || customer?.wardName,
+    customer?.provinceName
+  ]
+    .filter(Boolean)
+    .join(', ');
 
   // Form setup
   const {
@@ -288,12 +296,13 @@ export default function CustomerTableRow({ row, onEdit, onDelete }) {
         </TableCell>
         <TableCell sx={{ py: 1 }}>{customer.phone}</TableCell>
         <TableCell sx={{ py: 1 }}>{customer.email || '-'}</TableCell>
+        <TableCell sx={{ py: 1 }}>{fullAddress || '-'}</TableCell>
         <TableCell sx={{ py: 1 }}>
           <Chip
-            label={customer.status === 'active' ? 'Hoạt động' : 'Ngừng hoạt động'}
+            label={isActive ? 'Hoạt động' : 'Ngừng hoạt động'}
             size="small"
-            color={customer.status === 'active' ? 'success' : 'error'}
-            variant={customer.status === 'active' ? 'filled' : 'outlined'}
+            color={isActive ? 'success' : 'error'}
+            variant={isActive ? 'filled' : 'outlined'}
             sx={{ height: 24, fontSize: '0.75rem' }}
           />
         </TableCell>

@@ -37,8 +37,14 @@ import { CloseCircle, Save2 } from 'iconsax-reactjs';
 const positionFormSchema = yup.object().shape({
   code: yup
     .string()
+    .nullable()
     .max(20, 'Mã chức vụ không được vượt quá 20 ký tự')
-    .matches(/^[A-Z0-9_]+$/, 'Mã chức vụ chỉ được chứa chữ hoa, số và dấu gạch dưới'),
+    .test('is-valid-code', 'Mã chức vụ chỉ được chứa chữ hoa, số và dấu gạch dưới', function(value) {
+      // Cho phép chuỗi rỗng hoặc null
+      if (!value || value === '') return true;
+      // Kiểm tra regex nếu có giá trị
+      return /^[A-Z0-9_]+$/.test(value);
+    }),
   name: yup
     .string()
     .required('Tên chức vụ là bắt buộc')
@@ -73,26 +79,6 @@ export default function PositionFormDialog({ open, onClose, onSuccess, departmen
     defaultValues
   });
 
-  // Common styles for required fields
-  const requiredFieldSx = {
-    '& .MuiOutlinedInput-root': {
-      height: '43px',
-      fontSize: '14px'
-    },
-    '& .MuiInputLabel-root': {
-      '& .MuiInputLabel-asterisk': {
-        color: 'error.main'
-      }
-    }
-  };
-
-  // Common styles for optional fields
-  const optionalFieldSx = {
-    '& .MuiOutlinedInput-root': {
-      height: '43px',
-      fontSize: '14px'
-    }
-  };
 
   // Style for InputLabel with required asterisk
   const requiredLabelSx = {
@@ -105,7 +91,6 @@ export default function PositionFormDialog({ open, onClose, onSuccess, departmen
       color: 'error.main'
     }
   };
-
   // Load departments if not provided
   useEffect(() => {
     if (departments.length > 0) {
@@ -215,6 +200,11 @@ export default function PositionFormDialog({ open, onClose, onSuccess, departmen
                           error={!!errors.departmentId}
                           InputLabelProps={{ shrink: true }}
                           size="medium"
+                          sx={{
+                            '& .MuiOutlinedInput-root': {
+                              height: '51px'
+                            }
+                          }}
                         />
                       )}
                     />

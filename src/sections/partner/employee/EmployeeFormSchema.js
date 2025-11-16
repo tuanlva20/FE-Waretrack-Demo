@@ -5,10 +5,16 @@ import * as yup from 'yup';
 export const employeeFormSchema = yup.object().shape({
   username: yup
     .string()
-    .required('Tên đăng nhập là bắt buộc')
-    .min(3, 'Tên đăng nhập phải có ít nhất 3 ký tự')
+    .nullable()
+    .test('username-optional', 'Tên đăng nhập phải có ít nhất 3 ký tự', function (value) {
+      if (!value || value === '') return true; // Allow empty
+      return value.length >= 3;
+    })
     .max(50, 'Tên đăng nhập không được vượt quá 50 ký tự')
-    .matches(/^[a-zA-Z0-9._-]+$/, 'Tên đăng nhập chỉ được chứa chữ, số, dấu chấm, gạch dưới và gạch ngang'),
+    .test('username-format', 'Tên đăng nhập chỉ được chứa chữ, số, dấu chấm, gạch dưới và gạch ngang', function (value) {
+      if (!value || value === '') return true; // Allow empty
+      return /^[a-zA-Z0-9._-]+$/.test(value);
+    }),
 
   email: yup.string().required('Email là bắt buộc').email('Email không hợp lệ').max(100, 'Email không được vượt quá 100 ký tự'),
 
@@ -39,9 +45,23 @@ export const employeeFormSchema = yup.object().shape({
   status: yup.string().required('Trạng thái là bắt buộc').oneOf(['active', 'inactive'], 'Trạng thái không hợp lệ'),
 
   birthDate: yup
-    .string()
+    .mixed()
     .nullable()
-    .matches(/^\d{4}-\d{2}-\d{2}$/, 'Ngày sinh phải có định dạng YYYY-MM-DD'),
+    .test('birthDate-format', 'Ngày sinh không hợp lệ', function (value) {
+      if (!value) return true; // Allow empty/null
+
+      // If it's a Date object, it's valid
+      if (value instanceof Date && !isNaN(value.getTime())) {
+        return true;
+      }
+
+      // If it's a string, check format DD/MM/YYYY
+      if (typeof value === 'string') {
+        return /^[0-9]{2}\/[0-9]{2}\/[0-9]{4}$/.test(value);
+      }
+
+      return false;
+    }),
 
   notes: yup.string().max(500, 'Ghi chú không được vượt quá 500 ký tự'),
 
@@ -62,9 +82,9 @@ export const employeeFormSchema = yup.object().shape({
       return value.length === 12;
     }),
 
-  departmentId: yup.number().nullable().typeError('Phòng ban là bắt buộc'),
+  departmentId: yup.number().nullable().required('Phòng ban là bắt buộc').typeError('Phòng ban là bắt buộc'),
 
-  positionId: yup.number().nullable().typeError('Chức danh là bắt buộc'),
+  positionId: yup.number().nullable().required('Chức danh là bắt buộc').typeError('Chức danh là bắt buộc'),
 
   debtAmount: yup.number().nullable().min(0, 'Số nợ không được âm').typeError('Số nợ phải là số'),
 
@@ -86,8 +106,8 @@ export const defaultEmployeeFormValues = {
   districtId: null,
   wardId: null,
   cccd: '',
-  departmentId: '',
-  positionId: '',
+  departmentId: null,
+  positionId: null,
   debtAmount: 0,
   advanceAmount: 0
 };

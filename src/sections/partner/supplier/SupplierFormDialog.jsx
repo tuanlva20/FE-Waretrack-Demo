@@ -34,6 +34,27 @@ export default function SupplierFormDialog({ open, onClose, supplier, onSuccess 
   const [provinces, setProvinces] = useState([]);
   const [wards, setWards] = useState([]);
 
+  // Common styles for required fields
+  const requiredFieldSx = {
+    '& .MuiOutlinedInput-root': {
+      height: '43px',
+      fontSize: '14px'
+    },
+    '& .MuiInputLabel-root': {
+      '& .MuiInputLabel-asterisk': {
+        color: 'error.main'
+      }
+    }
+  };
+
+  // Common styles for optional fields
+  const optionalFieldSx = {
+    '& .MuiOutlinedInput-root': {
+      height: '43px',
+      fontSize: '14px'
+    }
+  };
+
   const isEdit = Boolean(supplier);
   const dialogTitle = isEdit ? 'Cập nhật nhà cung cấp' : 'Thêm nhà cung cấp mới';
 
@@ -181,9 +202,11 @@ export default function SupplierFormDialog({ open, onClose, supplier, onSuccess 
                       {...field}
                       fullWidth
                       size="small"
-                      label="Tên nhà cung cấp *"
+                      label="Tên nhà cung cấp"
                       error={!!errors.name}
                       helperText={errors.name?.message}
+                      required
+                      sx={requiredFieldSx}
                     />
                   )}
                 />
@@ -197,9 +220,11 @@ export default function SupplierFormDialog({ open, onClose, supplier, onSuccess 
                       {...field}
                       fullWidth
                       size="small"
-                      label="Số điện thoại *"
+                      label="Số điện thoại"
                       error={!!errors.phone}
                       helperText={errors.phone?.message}
+                      required
+                      sx={requiredFieldSx}
                     />
                   )}
                 />
@@ -219,6 +244,7 @@ export default function SupplierFormDialog({ open, onClose, supplier, onSuccess 
                       type="email"
                       error={!!errors.email}
                       helperText={errors.email?.message}
+                      sx={optionalFieldSx}
                     />
                   )}
                 />
@@ -235,6 +261,7 @@ export default function SupplierFormDialog({ open, onClose, supplier, onSuccess 
                       label="Mã số thuế"
                       error={!!errors.taxCode}
                       helperText={errors.taxCode?.message}
+                      sx={optionalFieldSx}
                     />
                   )}
                 />
@@ -250,10 +277,12 @@ export default function SupplierFormDialog({ open, onClose, supplier, onSuccess 
                       {...field}
                       fullWidth
                       size="small"
-                      label="Trạng thái *"
+                      label="Trạng thái"
                       select
                       error={!!errors.status}
                       helperText={errors.status?.message}
+                      required
+                      sx={requiredFieldSx}
                     >
                       <MenuItem value="active">Hoạt động</MenuItem>
                       <MenuItem value="inactive">Ngừng hoạt động</MenuItem>
@@ -263,7 +292,7 @@ export default function SupplierFormDialog({ open, onClose, supplier, onSuccess 
               </Grid>
 
               {/* Row 4 - Address and Location */}
-              <Grid size={{ xs: 12, sm: 6 }}>
+              <Grid size={{ xs: 6, sm: 6 }}>
                 <Controller
                   name="address"
                   control={control}
@@ -275,11 +304,12 @@ export default function SupplierFormDialog({ open, onClose, supplier, onSuccess 
                       label="Địa chỉ"
                       error={!!errors.address}
                       helperText={errors.address?.message}
+                      sx={optionalFieldSx}
                     />
                   )}
                 />
               </Grid>
-              <Grid size={{ xs: 12, sm: 3 }}>
+              <Grid size={{ xs: 12, sm: 6 }}>
                 <Controller
                   name="provinceId"
                   control={control}
@@ -294,13 +324,13 @@ export default function SupplierFormDialog({ open, onClose, supplier, onSuccess 
                       }}
                       isOptionEqualToValue={(option, value) => option.id === value?.id}
                       renderInput={(params) => (
-                        <TextField {...params} label="Tỉnh/Thành phố" error={!!errors.provinceId} helperText={errors.provinceId?.message} />
+                        <TextField {...params} label="Tỉnh/Thành phố" error={!!errors.provinceId} helperText={errors.provinceId?.message} sx={optionalFieldSx} />
                       )}
                     />
                   )}
                 />
               </Grid>
-              <Grid size={{ xs: 12, sm: 3 }}>
+              <Grid size={{ xs: 12, sm: 6 }}>
                 <Controller
                   name="wardId"
                   control={control}
@@ -316,7 +346,7 @@ export default function SupplierFormDialog({ open, onClose, supplier, onSuccess 
                       isOptionEqualToValue={(option, value) => option.id === value?.id}
                       disabled={!watchedProvinceId}
                       renderInput={(params) => (
-                        <TextField {...params} label="Phường/Xã" placeholder={watchedProvinceId ? "Chọn phường/xã" : "Chọn tỉnh/TP trước"} error={!!errors.wardId} helperText={errors.wardId?.message} />
+                        <TextField {...params} label="Phường/Xã" placeholder={watchedProvinceId ? "Chọn phường/xã" : "Chọn tỉnh/TP trước"} error={!!errors.wardId} helperText={errors.wardId?.message} sx={optionalFieldSx} />
                       )}
                     />
                   )}

@@ -25,14 +25,22 @@ export const customerFormSchema = yup.object().shape({
 
   cccd: yup
     .string()
-    .matches(/^[0-9]*$/, 'Số CCCD chỉ được chứa số')
-    .length(12, 'Số CCCD phải có đúng 12 số'),
+    .nullable()
+    .transform((value) => (value === '' ? null : value))
+    .test('cccd-format', 'Số CCCD chỉ được chứa số', (value) => {
+      if (!value) return true;
+      return /^[0-9]*$/.test(value);
+    })
+    .test('cccd-length', 'Số CCCD phải có đúng 12 số', (value) => {
+      if (!value) return true;
+      return value.length === 12;
+    }),
 
-  address: yup.string().max(200, 'Địa chỉ không được vượt quá 200 ký tự'),
+  address: yup.string().required('Địa chỉ là bắt buộc').max(200, 'Địa chỉ không được vượt quá 200 ký tự'),
 
-  provinceId: yup.number().nullable().typeError('Tỉnh/thành phố không hợp lệ'),
+  provinceId: yup.number().required('Tỉnh/thành phố là bắt buộc').typeError('Tỉnh/thành phố không hợp lệ'),
 
-  wardId: yup.number().nullable().typeError('Phường/xã không hợp lệ'),
+  wardId: yup.number().required('Phường/xã là bắt buộc').typeError('Phường/xã không hợp lệ'),
 
   status: yup.string().required('Trạng thái là bắt buộc').oneOf(['active', 'inactive'], 'Trạng thái không hợp lệ')
 });

@@ -5,7 +5,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
 // project-imports
-import { bulkDeleteCustomers, getCustomersList, MOCK_CUSTOMERS } from 'api/customer';
+import { getCustomersList, MOCK_CUSTOMERS } from 'api/customer';
 import { openSnackbar } from 'api/snackbar';
 import CustomerFilter from 'sections/partner/customer/CustomerFilter';
 import CustomerTable from 'sections/partner/customer/CustomerTable';
@@ -51,11 +51,25 @@ export default function CustomersPage() {
       const response = await getCustomersList(params);
 
       if (response && response.data) {
-        setCustomers(response.data.items || []);
+        // Normalize different API shapes
+        const payload = response.data;
+        const items = payload.items || payload.content || [];
+        const total =
+          (payload.pagination && payload.pagination.total) !== undefined
+            ? payload.pagination.total
+            : payload.totalElements || 0;
+        const totalPages =
+          (payload.pagination && payload.pagination.totalPages) !== undefined
+            ? payload.pagination.totalPages
+            : payload.totalPages || 0;
+        const size = payload.pageSize || payload.size;
+
+        setCustomers(items);
         setPagination((prev) => ({
           ...prev,
-          total: response.data.pagination?.total || 0,
-          totalPages: response.data.pagination?.totalPages || 0
+          total,
+          totalPages,
+          pageSize: size || prev.pageSize
         }));
       } else {
         // Fallback to mock data for development
@@ -140,35 +154,35 @@ export default function CustomersPage() {
   };
 
   // Handle bulk delete
-  const handleBulkDelete = async (selectedIds) => {
-    if (!selectedIds || selectedIds.length === 0) return;
+  // const handleBulkDelete = async (selectedIds) => {
+  //   if (!selectedIds || selectedIds.length === 0) return;
 
-    try {
-      await bulkDeleteCustomers(selectedIds);
+  //   try {
+  //     await bulkDeleteCustomers(selectedIds);
 
-      openSnackbar({
-        open: true,
-        message: `Đã xóa ${selectedIds.length} khách hàng thành công`,
-        variant: 'alert',
-        alert: { color: 'success' }
-      });
+  //     openSnackbar({
+  //       open: true,
+  //       message: `Đã xóa ${selectedIds.length} khách hàng thành công`,
+  //       variant: 'alert',
+  //       alert: { color: 'success' }
+  //     });
 
-      // Refresh data
-      loadCustomers();
-    } catch (error) {
-      const parsedError = parseApiError(error);
-      const friendlyMessage = getFriendlyErrorMessage(parsedError);
+  //     // Refresh data
+  //     loadCustomers();
+  //   } catch (error) {
+  //     const parsedError = parseApiError(error);
+  //     const friendlyMessage = getFriendlyErrorMessage(parsedError);
 
-      openSnackbar({
-        open: true,
-        message: `Lỗi khi xóa khách hàng: ${friendlyMessage}`,
-        variant: 'alert',
-        alert: { color: 'error' }
-      });
+  //     openSnackbar({
+  //       open: true,
+  //       message: `Lỗi khi xóa khách hàng: ${friendlyMessage}`,
+  //       variant: 'alert',
+  //       alert: { color: 'error' }
+  //     });
 
-      console.error('Error bulk deleting customers:', parsedError);
-    }
-  };
+  //     console.error('Error bulk deleting customers:', parsedError);
+  //   }
+  // };
 
   return (
     <Stack spacing={3}>
@@ -188,7 +202,6 @@ export default function CustomersPage() {
         onRefresh={handleRefresh}
         onPageChange={handlePageChange}
         onPageSizeChange={handlePageSizeChange}
-        onBulkDelete={handleBulkDelete}
       />
     </Stack>
   );

@@ -465,20 +465,6 @@ export default function WardFormDialog({ open, onClose, onSuccess, provinces = [
         >
           {isSyncing ? 'Đang đồng bộ...' : 'Đồng bộ dữ liệu'}
         </Button>
-        <Button
-          variant="outlined"
-          color="inherit"
-          startIcon={<CloseCircle />}
-          onClick={handleClose}
-          disabled={isSubmitting || isSyncing}
-          sx={{ 
-            order: { xs: 3, sm: 3 },
-            minHeight: '40px',
-            flex: { xs: 1, sm: 'none' }
-          }}
-        >
-          Hủy bỏ
-        </Button>
       </DialogActions>
     </Dialog>
   );

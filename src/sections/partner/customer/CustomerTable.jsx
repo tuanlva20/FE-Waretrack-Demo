@@ -130,8 +130,16 @@ export default function CustomerTable({ data, pagination, loading, onRefresh, on
         }
       },
       {
+        header: 'Địa chỉ',
+        accessorKey: 'address',
+        meta: {
+          align: 'left',
+          style: { minWidth: '240px', width: '320px' }
+        }
+      },
+      {
         header: 'Trạng thái',
-        accessorKey: 'status',
+        accessorFn: (row) => (row?.isActive ? 'active' : 'inactive'),
         meta: { align: 'center' }
       },
       {

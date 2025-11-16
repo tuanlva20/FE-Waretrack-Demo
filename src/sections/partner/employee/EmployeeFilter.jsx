@@ -171,7 +171,7 @@ export default function EmployeeFilter({ filters, onFiltersChange, onClearFilter
               isOptionEqualToValue={(option, value) => option.id === value?.id}
               loading={loading}
               sx={{
-                minWidth: 160
+                minWidth: 120
               }}
               renderInput={(params) => (
                 <TextField
@@ -202,7 +202,7 @@ export default function EmployeeFilter({ filters, onFiltersChange, onClearFilter
               disabled={!filters.departmentId}
               loading={loading}
               sx={{
-                minWidth: 200
+                minWidth: 140
               }}
               renderInput={(params) => (
                 <TextField

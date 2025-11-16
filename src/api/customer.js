@@ -162,7 +162,7 @@ export function handlerCustomerDialog(modal) {
 
 // ==============================|| ENHANCED CUSTOMER API ||============================== //
 
-const API_URL = '/api/v1/customers';
+const API_URL = '/api/customers';
 
 /**
  * Get customers list with pagination and filters
@@ -179,7 +179,7 @@ const API_URL = '/api/v1/customers';
  */
 export const getCustomersList = async (params = {}) => {
   try {
-    const response = await axios.get(API_URL, { params });
+    const response = await axios.get(`${API_URL}${endpoints.list}`, { params });
     return response.data;
   } catch (error) {
     throw error;
@@ -207,7 +207,7 @@ export const getCustomerDetail = async (id) => {
  */
 export const createCustomer = async (customerData) => {
   try {
-    const response = await axios.post(API_URL, customerData);
+    const response = await axios.post(`${API_URL}${endpoints.insert}`, customerData);
     return response.data.data;
   } catch (error) {
     throw error;
@@ -222,7 +222,7 @@ export const createCustomer = async (customerData) => {
  */
 export const updateCustomerData = async (id, customerData) => {
   try {
-    const response = await axios.put(`${API_URL}/${id}`, customerData);
+    const response = await axios.put(`${API_URL}${endpoints.update}`, { id, ...customerData });
     return response.data.data;
   } catch (error) {
     throw error;

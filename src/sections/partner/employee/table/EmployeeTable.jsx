@@ -10,12 +10,12 @@ import ListItemText from '@mui/material/ListItemText';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
+import { useTheme } from '@mui/material/styles';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import Typography from '@mui/material/Typography';
-import { useTheme } from '@mui/material/styles';
 
 // third-party
 import { rankItem } from '@tanstack/match-sorter-utils';
@@ -24,8 +24,8 @@ import { getCoreRowModel, getFilteredRowModel, getPaginationRowModel, getSortedR
 // project-imports
 import MainCard from 'components/MainCard';
 import { TablePagination } from 'components/third-party/react-table';
-import AlertEmployeeDelete from './AlertEmployeeDelete';
-import EmployeeFormDialog from './EmployeeFormDialog';
+import AlertEmployeeDelete from '../dialog/AlertEmployeeDelete';
+import EmployeeFormDialog from '../dialog/EmployeeFormDialog';
 import EmployeeTableHead from './EmployeeTableHead';
 import EmployeeTableRow from './EmployeeTableRow';
 
@@ -151,7 +151,7 @@ export default function EmployeeTable({ data, pagination, loading, onRefresh, on
         }
       },
       {
-        header: 'Nợ',
+        header: 'Công nợ',
         accessorKey: 'debtAmount',
         meta: { align: 'right' }
       },
