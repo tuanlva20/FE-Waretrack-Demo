@@ -99,6 +99,7 @@ const CategoryGoodsPricing = Loadable(lazy(() => import('pages/category/goods/pr
 
 // render - transaction
 const OrderList = Loadable(lazy(() => import('pages/transaction/order/list')));
+const ReturnList = Loadable(lazy(() => import('pages/transaction/return/list')));
 
 // render - partner
 const EmployeesPage = Loadable(lazy(() => import('pages/partner/employees')));
@@ -740,6 +741,10 @@ const MainRoutes = {
             {
               path: 'order',
               element: <OrderList />
+            },
+            {
+              path: 'return',
+              element: <ReturnList />
             }
           ]
         },

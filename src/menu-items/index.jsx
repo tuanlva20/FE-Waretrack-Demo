@@ -10,12 +10,13 @@ import samplePage from './sample-page';
 import support from './support';
 import transaction from './transaction';
 import widget from './widget';
+import manager from './manager';
 
 // ==============================|| MENU ITEMS ||============================== //
 
 const menuItems = {
   // items: [widget, category, transaction, partner, adminPanel, applications, formsTables, chartsMap, samplePage, pages, support]
-  items: [category, transaction, partner]
+  items: [category, transaction, manager, partner]
 };
 
 export default menuItems;

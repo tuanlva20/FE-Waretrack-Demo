@@ -24,6 +24,14 @@ const transaction = {
       icon: icons.order
     },
     {
+      id: 'tra-hang',
+      title: 'Trả hàng',
+      type: 'item',
+      url: '/transaction/return',
+      breadcrumbs: false,
+      icon: icons.order
+    },
+    {
       id: 'hoa-don',
       title: 'Hóa đơn',
       type: 'item',
