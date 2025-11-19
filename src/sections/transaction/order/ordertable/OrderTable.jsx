@@ -35,15 +35,17 @@ import MainCard from 'components/MainCard';
 import TabPanel from 'components/TabPanel';
 import { a11yProps } from 'components/a11yProps';
 import {
-  TablePagination
+  IndeterminateCheckbox,
+  TablePaginationorder
 } from 'components/third-party/react-table';
 import { ORDER_STATUS_COLORS } from 'types/order';
+import DeliveryAssignmentDialog from '../DeliveryAssignmentDialog';
 import OrderFilter from '../OrderFilter';
 import OrderTableHead from './OrderTableHead';
 import OrderTableRow from './OrderTableRow';
 
 // assets
-import { Add, Document, DocumentText, TickCircle } from 'iconsax-reactjs';
+import { Add, Document, DocumentText, TickCircle, TruckFast } from 'iconsax-reactjs';
 
 const fuzzyFilter = (row, columnId, value, addMeta) => {
   const itemRank = rankItem(row.getValue(columnId), value);
@@ -64,13 +66,15 @@ export default function OrderTable({
   onEditOrder,
   onViewOrderDetail,
   filters,
-  onFiltersChange
+  onFiltersChange,
+  onDeliveryAssign
 }) {
   const theme = useTheme();
   const [sorting, setSorting] = useState([{ id: 'createdAt', desc: true }]);
   const [globalFilter, setGlobalFilter] = useState('');
   const [selectedRows, setSelectedRows] = useState([]);
   const [activeTab, setActiveTab] = useState(0);
+  const [deliveryDialogOpen, setDeliveryDialogOpen] = useState(false);
 
   // Function to calculate STT based on pagination
   const calculateSTT = useCallback((rowIndex) => {
@@ -82,6 +86,23 @@ export default function OrderTable({
   // Columns config cho bảng đơn hàng
   const columns = useMemo(() => {
     return [
+      {
+        id: 'select',
+        header: ({ table }) => (
+          <IndeterminateCheckbox
+            checked={selectedRows.length > 0 && selectedRows.length === data.length}
+            indeterminate={selectedRows.length > 0 && selectedRows.length < data.length}
+            onChange={handleSelectAll}
+          />
+        ),
+        cell: ({ row }) => (
+          <IndeterminateCheckbox
+            checked={selectedRows.includes(row.index)}
+            onChange={() => handleSelectRow(row.index)}
+          />
+        ),
+        meta: { align: 'center' }
+      },
       { 
         header: 'STT', 
         accessorKey: 'id', 
@@ -325,6 +346,26 @@ export default function OrderTable({
     onViewOrderDetail(order);
   };
 
+  // Handle delivery assignment
+  const handleOpenDeliveryDialog = () => {
+    setDeliveryDialogOpen(true);
+  };
+
+  const handleCloseDeliveryDialog = () => {
+    setDeliveryDialogOpen(false);
+  };
+
+  const handleDeliveryAssignConfirm = async (deliveryData) => {
+    if (onDeliveryAssign) {
+      await onDeliveryAssign(deliveryData);
+      setSelectedRows([]);
+    }
+  };
+
+  const getSelectedOrders = () => {
+    return selectedRows.map(index => data[index]);
+  };
+
   // Handle tab change
   const handleTabChange = (event, newValue) => {
     setActiveTab(newValue);
@@ -408,10 +449,20 @@ export default function OrderTable({
             >
               <Stack direction="row" sx={{ gap: 2, alignItems: 'center' }}>
                 {selectedRows.length > 0 && (
-                  <Chip 
-                    label={`${selectedRows.length} đơn hàng đã chọn`}
-                    color="info"
-                  />
+                  <>
+                    <Chip 
+                      label={`${selectedRows.length} đơn hàng đã chọn`}
+                      color="info"
+                    />
+                    <Button
+                      variant="outlined"
+                      color="primary"
+                      startIcon={<TruckFast />}
+                      onClick={handleOpenDeliveryDialog}
+                    >
+                      Cài đặt giao hàng
+                    </Button>
+                  </>
                 )}
               </Stack>
 
@@ -491,6 +542,14 @@ export default function OrderTable({
           </TabPanel>
         ))}
       </MainCard>
+
+      {/* Delivery Assignment Dialog */}
+      <DeliveryAssignmentDialog
+        open={deliveryDialogOpen}
+        onClose={handleCloseDeliveryDialog}
+        selectedOrders={getSelectedOrders()}
+        onConfirm={handleDeliveryAssignConfirm}
+      />
     </>
   );
 }
@@ -506,5 +565,6 @@ OrderTable.propTypes = {
   onEditOrder: PropTypes.func,
   onViewOrderDetail: PropTypes.func,
   filters: PropTypes.object.isRequired,
-  onFiltersChange: PropTypes.func.isRequired
+  onFiltersChange: PropTypes.func.isRequired,
+  onDeliveryAssign: PropTypes.func
 };

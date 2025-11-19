@@ -101,6 +101,10 @@ const CategoryGoodsPricing = Loadable(lazy(() => import('pages/category/goods/pr
 const OrderList = Loadable(lazy(() => import('pages/transaction/order/list')));
 const ReturnList = Loadable(lazy(() => import('pages/transaction/return/list')));
 
+// render - manager
+const DeliveryManagement = Loadable(lazy(() => import('pages/manager/delivery')));
+const PromotionManagement = Loadable(lazy(() => import('pages/manager/promotion')));
+
 // render - partner
 const EmployeesPage = Loadable(lazy(() => import('pages/partner/employees')));
 const CustomersPage = Loadable(lazy(() => import('pages/partner/customers')));
@@ -745,6 +749,19 @@ const MainRoutes = {
             {
               path: 'return',
               element: <ReturnList />
+            }
+          ]
+        },
+        {
+          path: 'manager',
+          children: [
+            {
+              path: 'delivery',
+              element: <DeliveryManagement />
+            },
+            {
+              path: 'promotion',
+              element: <PromotionManagement />
             }
           ]
         },

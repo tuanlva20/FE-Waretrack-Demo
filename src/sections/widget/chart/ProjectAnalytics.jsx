@@ -2,7 +2,7 @@ import PropTypes from 'prop-types';
 import { useEffect, useState } from 'react';
 
 // material-ui
-import { useTheme } from '@mui/material/styles';
+import Box from '@mui/material/Box';
 import FormControl from '@mui/material/FormControl';
 import Grid from '@mui/material/Grid';
 import List from '@mui/material/List';
@@ -12,10 +12,8 @@ import ListItemText from '@mui/material/ListItemText';
 import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
 import Stack from '@mui/material/Stack';
-import Tab from '@mui/material/Tab';
-import Tabs from '@mui/material/Tabs';
+import { useTheme } from '@mui/material/styles';
 import Typography from '@mui/material/Typography';
-import Box from '@mui/material/Box';
 
 // third-party
 import ReactApexChart from 'react-apexcharts';
@@ -28,14 +26,7 @@ import MainCard from 'components/MainCard';
 import { ThemeMode } from 'config';
 
 // assets
-import { ArrowDown, ArrowSwapHorizontal, ArrowUp, Bookmark, Chart, Edit, HomeTrendUp, Maximize4, ShoppingCart } from 'iconsax-reactjs';
-
-function a11yProps(index) {
-  return {
-    id: `simple-tab-${index}`,
-    'aria-controls': `simple-tabpanel-${index}`
-  };
-}
+import { ArrowDown, ArrowSwapHorizontal, ArrowUp, Chart, Edit, HomeTrendUp, Maximize4, Money, TrendUp } from 'iconsax-reactjs';
 
 // ==============================|| CHART ||============================== //
 
@@ -93,7 +84,7 @@ function EcommerceDataChart({ data }) {
   useEffect(() => {
     setOptions((prevState) => ({
       ...prevState,
-      colors: [theme.palette.primary.main, theme.palette.primary.main],
+      colors: [theme.palette.success.main, theme.palette.primary.dark],
       xaxis: {
         categories: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul'],
         labels: {
@@ -143,74 +134,28 @@ function EcommerceDataChart({ data }) {
 // ==============================|| CHART WIDGET - PROJECT ANALYTICS ||============================== //
 
 export default function ProjectAnalytics() {
-  const [value, setValue] = useState(0);
   const [age, setAge] = useState('30');
 
   const chartData = [
-    [
-      {
-        name: 'Net Profit',
-        data: [76, 85, 101, 98, 87, 105, 91]
-      },
-      {
-        name: 'Revenue',
-        data: [44, 55, 57, 56, 61, 58, 63]
-      }
-    ],
-    [
-      {
-        name: 'Net Profit',
-        data: [80, 101, 90, 65, 120, 105, 85]
-      },
-      {
-        name: 'Revenue',
-        data: [45, 30, 57, 45, 78, 48, 63]
-      }
-    ],
-    [
-      {
-        name: 'Net Profit',
-        data: [79, 85, 107, 95, 83, 115, 97]
-      },
-      {
-        name: 'Revenue',
-        data: [48, 56, 50, 54, 68, 53, 65]
-      }
-    ],
-    [
-      {
-        name: 'Net Profit',
-        data: [90, 111, 105, 55, 70, 65, 75]
-      },
-      {
-        name: 'Revenue',
-        data: [55, 80, 57, 45, 38, 48, 43]
-      }
-    ]
+    {
+      name: 'Lợi nhuận',
+      data: [76, 85, 101, 98, 87, 105, 91]
+    },
+    {
+      name: 'Doanh thu',
+      data: [44, 55, 57, 56, 61, 58, 63]
+    }
   ];
 
-  const [data, setData] = useState(chartData[0]);
+  const [data, setData] = useState(chartData);
 
   const handleChangeSelect = (event) => {
     setAge(event.target.value);
   };
 
-  const handleChange = (event, newValue) => {
-    setValue(newValue);
-    setData(chartData[newValue]);
-  };
-
   return (
     <MainCard content={false}>
       <Box sx={{ width: '100%' }}>
-        <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
-          <Tabs value={value} onChange={handleChange} aria-label="basic tabs example" sx={{ px: 3, pt: 1, '& .MuiTab-root': { mb: 0.5 } }}>
-            <Tab label="Overview" {...a11yProps(0)} />
-            <Tab label="Marketing" {...a11yProps(1)} />
-            <Tab label="Project" {...a11yProps(2)} />
-            <Tab label="Order" {...a11yProps(2)} />
-          </Tabs>
-        </Box>
         <Box sx={{ p: 3 }}>
           <Grid container spacing={2}>
             <Grid size={{ xs: 12, md: 8 }}>
@@ -219,9 +164,9 @@ export default function ProjectAnalytics() {
                   <Box sx={{ minWidth: 120 }}>
                     <FormControl fullWidth>
                       <Select id="demo-simple-select" value={age} onChange={handleChangeSelect}>
-                        <MenuItem value={10}>Today</MenuItem>
-                        <MenuItem value={20}>Weekly</MenuItem>
-                        <MenuItem value={30}>Monthly</MenuItem>
+                        <MenuItem value={10}>Hôm nay</MenuItem>
+                        <MenuItem value={20}>Hàng tuần</MenuItem>
+                        <MenuItem value={30}>Hàng tháng</MenuItem>
                       </Select>
                     </FormControl>
                   </Box>
@@ -257,7 +202,7 @@ export default function ProjectAnalytics() {
                     </Avatar>
                   </ListItemAvatar>
                   <ListItemText
-                    primary={<Typography sx={{ color: 'text.secondary' }}>Total Sales</Typography>}
+                    primary={<Typography sx={{ color: 'text.secondary' }}>Tổng đơn bán</Typography>}
                     secondary={<Typography variant="subtitle1">1,800</Typography>}
                   />
                 </ListItem>
@@ -278,7 +223,7 @@ export default function ProjectAnalytics() {
                     </Avatar>
                   </ListItemAvatar>
                   <ListItemText
-                    primary={<Typography sx={{ color: 'text.secondary' }}>Revenue</Typography>}
+                    primary={<Typography sx={{ color: 'text.secondary' }}>Doanh thu</Typography>}
                     secondary={<Typography variant="subtitle1">$5,667</Typography>}
                   />
                 </ListItem>
@@ -295,11 +240,11 @@ export default function ProjectAnalytics() {
                 >
                   <ListItemAvatar>
                     <Avatar variant="rounded" color="secondary" sx={{ color: 'text.secondary' }}>
-                      <ShoppingCart />
+                      <Money />
                     </Avatar>
                   </ListItemAvatar>
                   <ListItemText
-                    primary={<Typography sx={{ color: 'text.secondary' }}>Abandon Cart</Typography>}
+                    primary={<Typography sx={{ color: 'text.secondary' }}>Chi phí</Typography>}
                     secondary={<Typography variant="subtitle1">128</Typography>}
                   />
                 </ListItem>
@@ -315,11 +260,11 @@ export default function ProjectAnalytics() {
                 >
                   <ListItemAvatar>
                     <Avatar variant="rounded" color="secondary" sx={{ color: 'text.secondary' }}>
-                      <Bookmark />
+                      <TrendUp />
                     </Avatar>
                   </ListItemAvatar>
                   <ListItemText
-                    primary={<Typography sx={{ color: 'text.secondary' }}>Ads Spent</Typography>}
+                    primary={<Typography sx={{ color: 'text.secondary' }}>Lợi nhuận</Typography>}
                     secondary={<Typography variant="subtitle1">$2,500</Typography>}
                   />
                 </ListItem>

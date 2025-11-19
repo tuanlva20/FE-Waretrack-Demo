@@ -7,6 +7,7 @@ import Button from '@mui/material/Button';
 import { useSnackbar } from 'notistack';
 
 // project-imports
+import { assignDelivery } from 'api/delivery';
 import { getOrderList } from 'api/order';
 import MainCard from 'components/MainCard';
 import OrderDetailDialog from 'sections/transaction/order/OrderDetailDialog';
@@ -303,6 +304,18 @@ export default function OrderListPage() {
     }
   }, [handleRefresh]);
 
+  // Handle delivery assignment
+  const handleDeliveryAssign = useCallback(async (deliveryData) => {
+    try {
+      await assignDelivery(deliveryData);
+      enqueueSnackbar('Cài đặt giao hàng thành công', { variant: 'success' });
+      handleRefresh();
+    } catch (error) {
+      console.error('Error assigning delivery:', error);
+      enqueueSnackbar('Lỗi khi cài đặt giao hàng', { variant: 'error' });
+    }
+  }, [enqueueSnackbar, handleRefresh]);
+
   // Show error state
   if (error) {
     return (
@@ -340,6 +353,7 @@ export default function OrderListPage() {
         onViewOrderDetail={handleViewOrderDetail}
         filters={filters}
         onFiltersChange={handleFiltersChange}
+        onDeliveryAssign={handleDeliveryAssign}
       />
 
       {/* Create/Edit Order Dialog */}
