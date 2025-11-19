@@ -35,8 +35,7 @@ import MainCard from 'components/MainCard';
 import TabPanel from 'components/TabPanel';
 import { a11yProps } from 'components/a11yProps';
 import {
-  IndeterminateCheckbox,
-  TablePaginationorder
+  IndeterminateCheckbox
 } from 'components/third-party/react-table';
 import { ORDER_STATUS_COLORS } from 'types/order';
 import DeliveryAssignmentDialog from '../DeliveryAssignmentDialog';

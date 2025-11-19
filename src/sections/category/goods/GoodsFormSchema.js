@@ -98,11 +98,19 @@ export const goodsBasicInfoSchema = yup.object({
 
   weight: yup.number().nullable().min(0, 'Trọng lượng phải lớn hơn hoặc bằng 0').max(999999, 'Trọng lượng không được quá 999,999'),
 
+  basicUnitId: yup
+    .mixed()
+    .required('Đơn vị cơ bản là bắt buộc')
+    .test('is-valid-unit', 'Vui lòng chọn đơn vị cơ bản', function (value) {
+      if (value === null || value === undefined || value === '') return false;
+      return !isNaN(Number(value)) && Number(value) > 0;
+    }),
+
   unitId: yup
     .mixed()
-    .required('Đơn vị tính là bắt buộc')
+    .nullable()
     .test('is-valid-unit', 'Vui lòng chọn đơn vị tính', function (value) {
-      if (value === null || value === undefined || value === '') return false;
+      if (value === null || value === undefined || value === '') return true; // Optional now
       return !isNaN(Number(value)) && Number(value) > 0;
     })
 });
@@ -184,6 +192,7 @@ export const defaultGoodsFormValues = {
   salePrice: 0,
   stock: null,
   weight: null,
+  basicUnitId: null,
   unitId: null,
   description: '',
   images: [],

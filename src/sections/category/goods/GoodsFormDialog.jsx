@@ -39,6 +39,7 @@ import CategoryFormDialog from './CategoryFormDialog';
 import { defaultGoodsFormValues, goodsFormSchema } from './GoodsFormSchema';
 import GoodsImportDialog from './GoodsImportDialog';
 import UnitFormDialog from './UnitFormDialog';
+import UnitsAccordion from './UnitsAccordion';
 
 // assets
 import { Add, CloseCircle, DocumentUpload, InfoCircle, Save2 } from 'iconsax-reactjs';
@@ -77,6 +78,7 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
   const [showBrandDialog, setShowBrandDialog] = useState(false);
   const [showUnitDialog, setShowUnitDialog] = useState(false);
   const [productImages, setProductImages] = useState([]);
+  const [additionalUnits, setAdditionalUnits] = useState([]);
 
   const isEdit = Boolean(editData);
   const dialogTitle = isEdit ? 'Sửa hàng hóa' : 'Thêm hàng hóa mới';
@@ -201,6 +203,7 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
         reset(defaultGoodsFormValues);
         setProductImages([]);
       }
+      setAdditionalUnits([]);
       setTabValue(0);
     }
   }, [open, isEdit, editData, reset, setValue]);
@@ -236,6 +239,7 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
       }
     });
     setProductImages([]);
+    setAdditionalUnits([]);
     
     setShowCategoryDialog(false);
     setShowBrandDialog(false);
@@ -360,12 +364,14 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
             }
           }
         });
+      
+      // Step 3: Add additional units to form data
+      formData.additionalUnits = additionalUnits;
     
-      let result;
       if (isEdit) {
-        result = await updateGoods(editData.id, formData);
+        await updateGoods(editData.id, formData);
       } else {
-        result = await createGoods(formData);
+        await createGoods(formData);
       }
 
       // Show success message
@@ -550,16 +556,18 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
                                     ...params.InputProps,
                                     endAdornment: (
                                       <>
-                                        <IconButton 
-                                          size="small"
-                                          onClick={(e) => {
-                                            e.stopPropagation();
-                                            setShowCategoryDialog(true);
-                                          }}
-                                          sx={{ mr: 0.5 }}
-                                        >
-                                          <Add size={16} />
-                                        </IconButton>
+                                        <Tooltip title="Thêm nhóm hàng" placement="top" arrow>
+                                          <IconButton 
+                                            size="small"
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              setShowCategoryDialog(true);
+                                            }}
+                                            sx={{ mr: 0.5 }}
+                                          >
+                                            <Add size={16} />
+                                          </IconButton>
+                                        </Tooltip>
                                         {params.InputProps.endAdornment}
                                       </>
                                     )
@@ -605,16 +613,18 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
                                     ...params.InputProps,
                                     endAdornment: (
                                       <>
-                                        <IconButton 
-                                          size="small"
-                                          onClick={(e) => {
-                                            e.stopPropagation();
-                                            setShowBrandDialog(true);
-                                          }}
-                                          sx={{ mr: 0.5 }}
-                                        >
-                                          <Add size={16} />
-                                        </IconButton>
+                                        <Tooltip title="Thêm thương hiệu" placement="top" arrow>
+                                          <IconButton 
+                                            size="small"
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              setShowBrandDialog(true);
+                                            }}
+                                            sx={{ mr: 0.5 }}
+                                          >
+                                            <Add size={16} />
+                                          </IconButton>
+                                        </Tooltip>
                                         {params.InputProps.endAdornment}
                                       </>
                                     )
@@ -626,60 +636,6 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
                         />
                       </Box>
 
-                      {/* Đơn vị tính */}
-                      <Box>
-                        <Typography variant="body2" fontWeight={500} sx={{ mb: 1 }}>
-                          Đơn vị tính <span style={{ color: 'red' }}>*</span>
-                        </Typography>
-                        <Controller
-                          name="unitId"
-                          control={control}
-                          render={({ field }) => (
-                            <Autocomplete
-                              size="small"
-                              options={localUnits}
-                              getOptionLabel={(option) => option.name || ''}
-                              value={localUnits.find(u => u.id === field.value) || null}
-                              onChange={(event, newValue) => {
-                                field.onChange(newValue ? newValue.id : null);
-                              }}
-                              isOptionEqualToValue={(option, value) => option.id === value?.id}
-                              sx={{
-                                '& .MuiOutlinedInput-root': {
-                                  height: '40px'
-                                }
-                              }}
-                              renderInput={(params) => (
-                                <TextField
-                                  {...params}
-                                  size="small"
-                                  placeholder="Chọn đơn vị tính"
-                                  error={!!errors.unitId}
-                                  helperText={errors.unitId?.message}
-                                  InputProps={{
-                                    ...params.InputProps,
-                                    endAdornment: (
-                                      <>
-                                        <IconButton 
-                                          size="small"
-                                          onClick={(e) => {
-                                            e.stopPropagation();
-                                            setShowUnitDialog(true);
-                                          }}
-                                          sx={{ mr: 0.5 }}
-                                        >
-                                          <Add size={16} />
-                                        </IconButton>
-                                        {params.InputProps.endAdornment}
-                                      </>
-                                    )
-                                  }}
-                                />
-                              )}
-                            />
-                          )}
-                        />
-                      </Box>
                     </Stack>
                   </Grid>
 
@@ -970,6 +926,25 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
                           )}
                         />
                       </Box>
+
+                      {/* Units Accordion */}
+                      <Controller
+                        name="basicUnitId"
+                        control={control}
+                        render={({ field }) => (
+                          <UnitsAccordion
+                            basicUnitId={field.value}
+                            onBasicUnitChange={field.onChange}
+                            additionalUnits={additionalUnits}
+                            onAdditionalUnitsChange={setAdditionalUnits}
+                            units={localUnits}
+                            errors={errors}
+                            theme={theme}
+                            onShowUnitDialog={() => setShowUnitDialog(true)}
+                            salePrice={watch('salePrice') ? parseInt(watch('salePrice').toString().replace(/[^\d]/g, '')) : 0}
+                          />
+                        )}
+                      />
                     </Stack>
                   </Grid>
                 </Grid>
