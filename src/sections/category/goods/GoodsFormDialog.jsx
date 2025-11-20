@@ -90,11 +90,12 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
     reset,
     setValue,
     watch,
+    trigger,
     formState: { errors, isValid, isDirty, isSubmitted, touchedFields, dirtyFields }
   } = useForm({
     resolver: yupResolver(goodsFormSchema),
     defaultValues: defaultGoodsFormValues,
-    mode: 'onBlur' // Validate on blur for better UX
+    mode: 'onChange' // Validate on change to enable save button immediately
   });
 
 
@@ -133,14 +134,13 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
         // Populate form with edit data
         Object.keys(editData).forEach(key => {
           if (key in defaultGoodsFormValues) {
-            setValue(key, editData[key], { shouldValidate: true, shouldDirty: true });
+            setValue(key, editData[key], { shouldValidate: false, shouldDirty: false });
           }
         });
         
-        // Trigger validation after setting all values
-        setTimeout(() => {
-          // Force validation trigger
-          watch();
+        // Trigger validation after setting all values to enable save button
+        setTimeout(async () => {
+          await trigger();
         }, 100);
         
         // Load existing images if available
@@ -198,12 +198,19 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
         } else {
           setProductImages([]);
         }
+        
+        // Load additional units if available
+        if (editData.additionalUnits && Array.isArray(editData.additionalUnits)) {
+          setAdditionalUnits(editData.additionalUnits);
+        } else {
+          setAdditionalUnits([]);
+        }
       } else {
         // Reset to default values for new goods
         reset(defaultGoodsFormValues);
         setProductImages([]);
+        setAdditionalUnits([]);
       }
-      setAdditionalUnits([]);
       setTabValue(0);
     }
   }, [open, isEdit, editData, reset, setValue]);

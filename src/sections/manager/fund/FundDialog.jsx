@@ -1,0 +1,771 @@
+import PropTypes from 'prop-types';
+import { forwardRef, useCallback, useEffect, useMemo, useState } from 'react';
+
+// material-ui
+import AppBar from '@mui/material/AppBar';
+import Autocomplete from '@mui/material/Autocomplete';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import CircularProgress from '@mui/material/CircularProgress';
+import Dialog from '@mui/material/Dialog';
+import Divider from '@mui/material/Divider';
+import Grid from '@mui/material/Grid';
+import IconButton from '@mui/material/IconButton';
+import MenuItem from '@mui/material/MenuItem';
+import Select from '@mui/material/Select';
+import Slide from '@mui/material/Slide';
+import Stack from '@mui/material/Stack';
+import TextField from '@mui/material/TextField';
+import Toolbar from '@mui/material/Toolbar';
+import Tooltip from '@mui/material/Tooltip';
+import Typography from '@mui/material/Typography';
+import { useTheme } from '@mui/material/styles';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
+import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
+
+// third-party
+import { yupResolver } from '@hookform/resolvers/yup';
+import { Controller, useForm } from 'react-hook-form';
+import * as yup from 'yup';
+
+// project-imports
+import {
+    createPayment,
+    createReceipt,
+    formatTransactionForAPI,
+    getPaymentCategories,
+    getReceiptCategories,
+    searchPersons,
+    validateFundTransaction
+} from 'api/fund';
+import { getUsersList } from 'api/order';
+import { openSnackbar } from 'api/snackbar';
+import { PERSON_TYPE } from 'types/fund';
+import { parseApiError } from 'utils/errorHandler';
+
+// assets
+import { Add, CloseCircle, Printer, Save2 } from 'iconsax-reactjs';
+
+// ==============================|| TRANSITION ||============================== //
+
+const Transition = forwardRef((props, ref) => <Slide direction="up" ref={ref} {...props} />);
+
+// ==============================|| VALIDATION SCHEMA ||============================== //
+
+const transactionSchema = yup.object().shape({
+  code: yup.string().max(50, 'Mã phiếu không được vượt quá 50 ký tự'),
+  transactionDate: yup.date().required('Thời gian là bắt buộc'),
+  categoryId: yup.number().required('Loại thu/chi là bắt buộc'),
+  amount: yup.number().min(1, 'Số tiền phải lớn hơn 0').required('Số tiền là bắt buộc'),
+  personType: yup.string().required('Đối tượng là bắt buộc'),
+  personId: yup.number().required('Tên người nộp/nhận là bắt buộc').nullable(),
+  employeeId: yup.number().required('Nhân viên là bắt buộc'),
+  notes: yup.string().max(500, 'Ghi chú không được vượt quá 500 ký tự'),
+  isAccountingConfirmed: yup.boolean()
+});
+
+// ==============================|| FUND DIALOG ||============================== //
+
+export default function FundDialog({ open, onClose, type = 'receipt', initialData = null }) {
+  const theme = useTheme();
+  const fullScreen = useMediaQuery(theme.breakpoints.down('sm'));
+
+  // States
+  const [categories, setCategories] = useState([]);
+  const [employees, setEmployees] = useState([]);
+  const [persons, setPersons] = useState([]);
+  const [orders, setOrders] = useState([]);
+  const [selectedOrders, setSelectedOrders] = useState([]);
+  const [loadingCategories, setLoadingCategories] = useState(false);
+  const [loadingEmployees, setLoadingEmployees] = useState(false);
+  const [loadingPersons, setLoadingPersons] = useState(false);
+  const [loadingOrders, setLoadingOrders] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  // Form
+  const {
+    control,
+    handleSubmit,
+    reset,
+    watch,
+    setValue,
+    formState: { errors }
+  } = useForm({
+    resolver: yupResolver(transactionSchema),
+    defaultValues: {
+      code: '',
+      transactionDate: new Date(),
+      categoryId: '',
+      amount: 0,
+      personType: PERSON_TYPE.CUSTOMER,
+      personId: null,
+      employeeId: '',
+      notes: '',
+      isAccountingConfirmed: false
+    }
+  });
+
+  const personType = watch('personType');
+  const amount = watch('amount');
+  const employeeId = watch('employeeId');
+  const personId = watch('personId');
+
+  // Check if form is valid for submission
+  const isFormValid = useMemo(() => {
+    return amount > 0 && employeeId && personId;
+  }, [amount, employeeId, personId]);
+
+  // Dialog title
+  const dialogTitle = useMemo(() => {
+    const typeLabel = type === 'receipt' ? 'thu' : 'chi';
+    return initialData ? `Sửa phiếu ${typeLabel}` : `Lập phiếu ${typeLabel}`;
+  }, [type, initialData]);
+
+  // Load categories
+  const loadCategories = useCallback(async () => {
+    setLoadingCategories(true);
+    try {
+      const fetchFunc = type === 'receipt' ? getReceiptCategories : getPaymentCategories;
+      const data = await fetchFunc();
+      setCategories(data);
+      
+      // Set default category if available
+      if (data.length > 0 && !initialData) {
+        const defaultCategory = data.find((cat) => cat.isDefault);
+        if (defaultCategory) {
+          setValue('categoryId', defaultCategory.id);
+        }
+      }
+    } catch (error) {
+      console.error('Error loading categories:', error);
+      openSnackbar({
+        open: true,
+        message: 'Không thể tải danh sách loại thu/chi',
+        variant: 'alert',
+        alert: { color: 'error' }
+      });
+    } finally {
+      setLoadingCategories(false);
+    }
+  }, [type, initialData, setValue]);
+
+  // Load employees
+  const loadEmployees = useCallback(async () => {
+    setLoadingEmployees(true);
+    try {
+      const data = await getUsersList();
+      setEmployees(data);
+    } catch (error) {
+      console.error('Error loading employees:', error);
+      openSnackbar({
+        open: true,
+        message: 'Không thể tải danh sách nhân viên',
+        variant: 'alert',
+        alert: { color: 'error' }
+      });
+    } finally {
+      setLoadingEmployees(false);
+    }
+  }, []);
+
+  // Search persons
+  const handleSearchPersons = useCallback(
+    async (searchTerm) => {
+      if (!searchTerm || searchTerm.length < 2) {
+        setPersons([]);
+        return;
+      }
+
+      setLoadingPersons(true);
+      try {
+        const data = await searchPersons(searchTerm, personType, 20);
+        setPersons(data);
+      } catch (error) {
+        console.error('Error searching persons:', error);
+      } finally {
+        setLoadingPersons(false);
+      }
+    },
+    [personType]
+  );
+
+  // Search orders (only for receipt type)
+  const handleSearchOrders = useCallback(async (searchTerm) => {
+    if (!searchTerm || searchTerm.length < 2) {
+      setOrders([]);
+      return;
+    }
+
+    setLoadingOrders(true);
+    try {
+      const response = await getOrderList({
+        search: searchTerm,
+        page: 1,
+        pageSize: 20,
+        sortBy: 'createdAt',
+        sortDirection: 'desc'
+      });
+      setOrders(response.orders || []);
+    } catch (error) {
+      console.error('Error searching orders:', error);
+    } finally {
+      setLoadingOrders(false);
+    }
+  }, []);
+
+  // Calculate total amount from selected orders
+  useEffect(() => {
+    if (selectedOrders.length > 0) {
+      const total = selectedOrders.reduce((sum, order) => sum + (order.totalAmount || 0), 0);
+      setValue('amount', total);
+    }
+  }, [selectedOrders, setValue]);
+
+  // Initialize form with data
+  useEffect(() => {
+    if (initialData) {
+      reset({
+        code: initialData.code || '',
+        transactionDate: initialData.transactionDate ? new Date(initialData.transactionDate) : new Date(),
+        categoryId: initialData.category?.id || '',
+        amount: initialData.amount || 0,
+        personType: initialData.person?.type || PERSON_TYPE.CUSTOMER,
+        personId: initialData.person?.id || null,
+        employeeId: initialData.employee?.id || '',
+        notes: initialData.notes || '',
+        isAccountingConfirmed: initialData.isAccountingConfirmed || false
+      });
+
+      // Set person for autocomplete
+      if (initialData.person) {
+        setPersons([initialData.person]);
+      }
+    } else {
+      reset({
+        code: '',
+        transactionDate: new Date(),
+        categoryId: '',
+        amount: 0,
+        personType: PERSON_TYPE.CUSTOMER,
+        personId: null,
+        employeeId: '',
+        notes: '',
+        isAccountingConfirmed: false
+      });
+      setPersons([]);
+    }
+  }, [initialData, reset]);
+
+  // Load data on open
+  useEffect(() => {
+    if (open) {
+      loadCategories();
+      loadEmployees();
+    }
+  }, [open, loadCategories, loadEmployees]);
+
+  // Handle submit
+  const onSubmit = async (data, saveAndPrint = false) => {
+    setSubmitting(true);
+
+    try {
+      // Validate
+      const validation = validateFundTransaction(data, type);
+      if (!validation.isValid) {
+        openSnackbar({
+          open: true,
+          message: validation.errors[0],
+          variant: 'alert',
+          alert: { color: 'error' }
+        });
+        setSubmitting(false);
+        return;
+      }
+
+      // Format data
+      const formattedData = formatTransactionForAPI(data, type);
+
+      // Submit
+      const createFunc = type === 'receipt' ? createReceipt : createPayment;
+      await createFunc(formattedData);
+
+      openSnackbar({
+        open: true,
+        message: `${type === 'receipt' ? 'Lập phiếu thu' : 'Lập phiếu chi'} thành công`,
+        variant: 'alert',
+        alert: { color: 'success' }
+      });
+
+      // TODO: Handle print if saveAndPrint is true
+
+      onClose(true); // Pass true to indicate success
+    } catch (error) {
+      const parsedError = parseApiError(error);
+      openSnackbar({
+        open: true,
+        message: parsedError.message || 'Có lỗi xảy ra',
+        variant: 'alert',
+        alert: { color: 'error' }
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // Handle close
+  const handleClose = useCallback(() => {
+    if (!submitting) {
+      onClose(false);
+    }
+  }, [submitting, onClose]);
+
+  return (
+    <Dialog
+      fullScreen={fullScreen}
+      maxWidth="md"
+      fullWidth
+      open={open}
+      onClose={handleClose}
+      TransitionComponent={Transition}
+      keepMounted={false}
+    >
+      <AppBar sx={{ position: 'relative', boxShadow: 'none' }}>
+        <Toolbar>
+          <Typography variant="h5" sx={{ flex: 1, color: 'white' }}>
+            {dialogTitle}
+          </Typography>
+          <IconButton edge="end" color="inherit" onClick={handleClose} disabled={submitting}>
+            <CloseCircle />
+          </IconButton>
+        </Toolbar>
+      </AppBar>
+
+      <Box sx={{ p: 3 }}>
+        <form onSubmit={handleSubmit((data) => onSubmit(data, false))}>
+          <Grid container spacing={3}>
+            {/* Column 1 */}
+            <Grid size={{ xs: 12, md: 4 }}>
+              <Stack spacing={2.5}>
+                {/* Code */}
+                <Box>
+                  <Typography variant="body2" fontWeight={500} sx={{ mb: 1 }}>
+                    Mã phiếu
+                  </Typography>
+                  <Controller
+                    name="code"
+                    control={control}
+                    render={({ field }) => (
+                      <TextField
+                        {...field}
+                        placeholder="Tự động"
+                        fullWidth
+                        size="small"
+                        error={!!errors.code}
+                        helperText={errors.code?.message || ''}
+                        sx={{
+                          '& .MuiOutlinedInput-root': {
+                            height: '43px'
+                          }
+                        }}
+                      />
+                    )}
+                  />
+                </Box>
+
+                {/* Transaction Date */}
+                <Box>
+                  <Typography variant="body2" fontWeight={500} sx={{ mb: 1 }}>
+                    Thời gian
+                  </Typography>
+                  <Controller
+                    name="transactionDate"
+                    control={control}
+                    render={({ field }) => (
+                      <LocalizationProvider dateAdapter={AdapterDateFns}>
+                        <DateTimePicker
+                          {...field}
+                          disabled
+                          format="dd/MM/yyyy HH:mm"
+                          slotProps={{
+                            textField: {
+                              fullWidth: true,
+                              size: 'small',
+                              error: !!errors.transactionDate,
+                              helperText: errors.transactionDate?.message,
+                              sx: {
+                                '& .MuiOutlinedInput-root': {
+                                  height: '40px'
+                                }
+                              }
+                            }
+                          }}
+                        />
+                      </LocalizationProvider>
+                    )}
+                  />
+                </Box>
+
+                {/* Category */}
+                <Box>
+                  <Typography variant="body2" fontWeight={500} sx={{ mb: 1 }}>
+                    Loại {type === 'receipt' ? 'thu' : 'chi'} <span style={{ color: 'red' }}>*</span>
+                  </Typography>
+                  <Controller
+                    name="categoryId"
+                    control={control}
+                    render={({ field }) => (
+                      <Autocomplete
+                        {...field}
+                        size="small"
+                        options={categories}
+                        getOptionLabel={(option) => option.name || ''}
+                        loading={loadingCategories}
+                        onChange={(event, newValue) => {
+                          field.onChange(newValue?.id || null);
+                        }}
+                        sx={{
+                          '& .MuiOutlinedInput-root': {
+                            height: '43px'
+                          }
+                        }}
+                        renderInput={(params) => (
+                          <TextField
+                            {...params}
+                            size="small"
+                            placeholder={`Chọn loại ${type === 'receipt' ? 'thu' : 'chi'}`}
+                            error={!!errors.categoryId}
+                            helperText={errors.categoryId?.message}
+                            InputProps={{
+                              ...params.InputProps,
+                              endAdornment: (
+                                <>
+                                  {loadingCategories && <CircularProgress size={20} />}
+                                  <Tooltip title={`Thêm loại ${type === 'receipt' ? 'thu' : 'chi'}`} placement="top" arrow>
+                                    <IconButton size="small" sx={{ mr: 0.5 }}>
+                                      <Add size={16} />
+                                    </IconButton>
+                                  </Tooltip>
+                                  {params.InputProps.endAdornment}
+                                </>
+                              )
+                            }}
+                          />
+                        )}
+                      />
+                    )}
+                  />
+                </Box>
+
+                {/* Amount */}
+                <Box>
+                  <Typography variant="body2" fontWeight={500} sx={{ mb: 1 }}>
+                    Tổng tiền {type === 'receipt' ? 'thu' : 'chi'} <span style={{ color: 'red' }}>*</span>
+                  </Typography>
+                  <Controller
+                    name="amount"
+                    control={control}
+                    render={({ field }) => (
+                      <TextField
+                        {...field}
+                        fullWidth
+                        size="small"
+                        placeholder="0"
+                        error={!!errors.amount}
+                        helperText={errors.amount?.message}
+                        sx={{
+                          '& .MuiOutlinedInput-root': {
+                            height: '43px'
+                          }
+                        }}
+                        value={field.value !== null && field.value !== undefined ? field.value.toLocaleString('vi-VN') : ''}
+                        onChange={(e) => {
+                          const value = e.target.value.replace(/[^\d]/g, '');
+                          if (value === '' || value === '0') {
+                            field.onChange(0);
+                          } else {
+                            const numericValue = parseInt(value);
+                            field.onChange(isNaN(numericValue) ? 0 : numericValue);
+                          }
+                        }}
+                        onFocus={(e) => {
+                          if (field.value === 0) {
+                            setTimeout(() => e.target.select(), 0);
+                          }
+                        }}
+                        onBlur={(e) => {
+                          if (e.target.value === '' || e.target.value === '0') {
+                            field.onChange(0);
+                          }
+                        }}
+                      />
+                    )}
+                  />
+                </Box>
+
+              </Stack>
+            </Grid>
+
+            {/* Column 2 */}
+            <Grid size={{ xs: 12, md: 4 }}>
+              <Stack spacing={2.5}>
+                {/* Orders - Only for receipt type */}
+                {type === 'receipt' && (
+                  <Box>
+                    <Typography variant="body2" fontWeight={500} sx={{ mb: 1 }}>
+                      Thanh toán cho các hóa đơn
+                    </Typography>
+                    <Tooltip title="Tìm kiếm theo mã hóa đơn, khách hàng, nhân viên,..." placement="top" arrow>
+                      <Autocomplete
+                        multiple
+                        size="small"
+                        options={orders}
+                        getOptionLabel={(option) => option.code || ''}
+                        loading={loadingOrders}
+                        value={selectedOrders}
+                        onChange={(event, newValue) => {
+                          setSelectedOrders(newValue);
+                        }}
+                        onInputChange={(event, newInputValue) => {
+                          handleSearchOrders(newInputValue);
+                        }}
+                        sx={{
+                          '& .MuiOutlinedInput-root': {
+                            height: '43px'
+                          }
+                        }}
+                      renderInput={(params) => (
+                        <TextField
+                          {...params}
+                          size="small"
+                          placeholder="Tìm kiếm theo mã hóa đơn, khách hàng, nhân viên"
+                          InputProps={{
+                            ...params.InputProps,
+                            endAdornment: (
+                              <>
+                                {loadingOrders && <CircularProgress size={20} />}
+                                {params.InputProps.endAdornment}
+                              </>
+                            )
+                          }}
+                        />
+                      )}
+                      renderOption={(props, option) => (
+                        <li {...props}>
+                          <Stack spacing={0.5} sx={{ width: '100%' }}>
+                            <Stack direction="row" spacing={1} alignItems="center">
+                              <Typography variant="body2" fontWeight={600}>
+                                {option.code}
+                              </Typography>
+                              <Chip label={option.status} size="small" color="primary" />
+                            </Stack>
+                            <Typography variant="caption" color="text.secondary">
+                              Khách: {option.customer?.name || 'N/A'} | NV: {option.employee?.name || 'N/A'}
+                            </Typography>
+                            <Stack direction="row" justifyContent="space-between">
+                              <Typography variant="caption" color="text.secondary">
+                                Ngày: {option.orderDate ? new Date(option.orderDate).toLocaleDateString('vi-VN') : 'N/A'}
+                              </Typography>
+                              <Typography variant="caption" fontWeight={600} color="primary.main">
+                                {(option.totalAmount || 0).toLocaleString('vi-VN')} VNĐ
+                              </Typography>
+                            </Stack>
+                          </Stack>
+                        </li>
+                      )}
+                      renderTags={(value, getTagProps) =>
+                        value.map((option, index) => (
+                          <Chip
+                            {...getTagProps({ index })}
+                            key={option.id}
+                            label={option.code}
+                            size="small"
+                          />
+                        ))
+                      }
+                      />
+                    </Tooltip>
+                  </Box>
+                )}
+
+                {/* Person Search */}
+                <Box>
+                  <Typography variant="body2" fontWeight={500} sx={{ mb: 1 }}>
+                    Tên người {type === 'receipt' ? 'nộp' : 'nhận'} <span style={{ color: 'red' }}>*</span>
+                  </Typography>
+                  <Controller
+                    name="personId"
+                    control={control}
+                    render={({ field }) => (
+                      <Autocomplete
+                        {...field}
+                        size="small"
+                        options={persons}
+                        getOptionLabel={(option) => option.name || ''}
+                        loading={loadingPersons}
+                        onChange={(event, newValue) => {
+                          field.onChange(newValue?.id || null);
+                        }}
+                        onInputChange={(event, newInputValue) => {
+                          handleSearchPersons(newInputValue);
+                        }}
+                        sx={{
+                          '& .MuiOutlinedInput-root': {
+                            height: '43px'
+                          },
+                        }}
+                        renderInput={(params) => (
+                          <TextField
+                            {...params}
+                            size="small"
+                            placeholder="Tìm kiếm"
+                            error={!!errors.personId}
+                            helperText={errors.personId?.message}
+                            InputProps={{
+                              ...params.InputProps,
+                              endAdornment: (
+                                <>
+                                  {loadingPersons && <CircularProgress size={20} />}
+                                  <Tooltip title={`Thêm người ${type === 'receipt' ? 'nộp' : 'nhận'}`} placement="top" arrow>
+                                    <IconButton size="small" sx={{ mr: 0.5 }}>
+                                      <Add size={16} />
+                                    </IconButton>
+                                  </Tooltip>
+                                  {params.InputProps.endAdornment}
+                                </>
+                              )
+                            }}
+                          />
+                        )}
+                        renderOption={(props, option) => (
+                          <li {...props}>
+                            <Stack>
+                              <Typography variant="body2">{option.name}</Typography>
+                              {option.phone && (
+                                <Typography variant="caption" color="text.secondary">
+                                  {option.phone}
+                                </Typography>
+                              )}
+                            </Stack>
+                          </li>
+                        )}
+                        disabled={personType === PERSON_TYPE.OTHER}
+                      />
+                    )}
+                  />
+                </Box>
+
+                {/* Employee */}
+                <Box>
+                  <Typography variant="body2" fontWeight={500} sx={{ mb: 1 }}>
+                    Nhân viên {type === 'receipt' ? 'thu' : 'chi'} <span style={{ color: 'red' }}>*</span>
+                  </Typography>
+                  <Controller
+                    name="employeeId"
+                    control={control}
+                    render={({ field }) => (
+                      <Select
+                        {...field}
+                        displayEmpty
+                        fullWidth
+                        size="small"
+                        disabled={loadingEmployees}
+                        error={!!errors.employeeId}
+                        sx={{
+                          height: '43px'
+                        }}
+                      >
+                        <MenuItem value="" disabled>
+                          --Chọn nhân viên--
+                        </MenuItem>
+                        {employees.map((emp) => (
+                          <MenuItem key={emp.id} value={emp.id}>
+                            {emp.name}
+                          </MenuItem>
+                        ))}
+                      </Select>
+                    )}
+                  />
+                  {errors.employeeId && (
+                    <Typography variant="caption" color="error" sx={{ mt: 0.5, display: 'block' }}>
+                      {errors.employeeId.message}
+                    </Typography>
+                  )}
+                </Box>
+              </Stack>
+            </Grid>
+
+            {/* Column 3 */}
+            <Grid size={{ xs: 12, md: 4 }}>
+              <Stack spacing={2.5}>
+                {/* Notes */}
+                <Box>
+                  <Typography variant="body2" fontWeight={500} sx={{ mb: 1 }}>
+                    Ghi chú
+                  </Typography>
+                  <Controller
+                    name="notes"
+                    control={control}
+                    render={({ field }) => (
+                      <TextField
+                        {...field}
+                        placeholder="Nhập ghi chú"
+                        multiline
+                        rows={4}
+                        fullWidth
+                        size="small"
+                        error={!!errors.notes}
+                        helperText={errors.notes?.message}
+                      />
+                    )}
+                  />
+                </Box>
+              </Stack>
+            </Grid>
+          </Grid>
+
+          <Divider sx={{ my: 3 }} />
+
+          {/* Actions */}
+          <Stack direction="row" spacing={2} justifyContent="flex-end">
+            <Button
+              variant="outlined"
+              color="secondary"
+              onClick={handleClose}
+              disabled={submitting}
+              startIcon={<CloseCircle />}
+            >
+              Bỏ qua
+            </Button>
+            <Button
+              variant="outlined"
+              color="primary"
+              onClick={handleSubmit((data) => onSubmit(data, true))}
+              disabled={submitting || !isFormValid}
+              startIcon={<Printer />}
+            >
+              Lưu & In
+            </Button>
+            <Button
+              type="submit"
+              variant="contained"
+              color="success"
+              disabled={submitting || !isFormValid}
+              startIcon={submitting ? <CircularProgress size={20} /> : <Save2 />}
+            >
+              Lưu
+            </Button>
+          </Stack>
+        </form>
+      </Box>
+    </Dialog>
+  );
+}
+
+FundDialog.propTypes = {
+  open: PropTypes.bool.isRequired,
+  onClose: PropTypes.func.isRequired,
+  type: PropTypes.oneOf(['receipt', 'payment']).isRequired,
+  initialData: PropTypes.object
+};

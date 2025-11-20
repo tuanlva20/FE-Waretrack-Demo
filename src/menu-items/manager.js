@@ -1,11 +1,12 @@
 
 // assets
-import { Gift, TruckFast } from 'iconsax-reactjs';
+import { Gift, TruckFast, Wallet2 } from 'iconsax-reactjs';
 
 // icons
 const icons = {
   delivery: TruckFast,
-  promotion: Gift
+  promotion: Gift,
+  fund: Wallet2
 };
 
 // ==============================|| MENU ITEMS - MANAGER ||============================== //
@@ -30,6 +31,14 @@ const manager = {
         url: '/manager/promotion',
         breadcrumbs: false,
         icon: icons.promotion
+    },
+    {
+      id: 'so-quy',
+      title: 'Sổ quỹ',
+      type: 'item',
+      url: '/manager/fund',
+      breadcrumbs: false,
+      icon: icons.fund
     }
   ]
 };

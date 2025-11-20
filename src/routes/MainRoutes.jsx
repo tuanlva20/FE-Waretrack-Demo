@@ -104,6 +104,7 @@ const ReturnList = Loadable(lazy(() => import('pages/transaction/return/list')))
 // render - manager
 const DeliveryManagement = Loadable(lazy(() => import('pages/manager/delivery')));
 const PromotionManagement = Loadable(lazy(() => import('pages/manager/promotion')));
+const FundManagement = Loadable(lazy(() => import('pages/manager/fund')));
 
 // render - partner
 const EmployeesPage = Loadable(lazy(() => import('pages/partner/employees')));
@@ -762,6 +763,10 @@ const MainRoutes = {
             {
               path: 'promotion',
               element: <PromotionManagement />
+            },
+            {
+              path: 'fund',
+              element: <FundManagement />
             }
           ]
         },

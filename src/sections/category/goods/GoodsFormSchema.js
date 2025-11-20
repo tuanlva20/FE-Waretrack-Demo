@@ -92,6 +92,23 @@ export const goodsBasicInfoSchema = yup.object({
         });
       }
       return true;
+    })
+    .test('sale-price-less-than-cost', 'Giá bán không được nhỏ hơn giá vốn', function (value) {
+      const { costPrice } = this.parent;
+      const numValue = Number(value);
+      const numCostPrice = Number(costPrice);
+      
+      // Skip validation if either value is not set or is 0
+      if (!value || numValue === 0 || !costPrice || numCostPrice === 0) return true;
+      
+      // Check if sale price is less than cost price
+      if (numValue < numCostPrice) {
+        return this.createError({
+          message: 'Giá bán không được nhỏ hơn giá vốn',
+          path: 'salePrice'
+        });
+      }
+      return true;
     }),
 
   stock: yup.number().nullable().max(999999999, 'Tồn kho không được quá 999,999,999'),

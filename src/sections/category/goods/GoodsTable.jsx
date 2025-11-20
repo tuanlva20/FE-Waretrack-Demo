@@ -134,6 +134,51 @@ export default function GoodsTable({ data, pagination, categories, brands, units
           />
         )
       },
+          {
+        header: 'Hành động',
+        id: 'actions',
+        meta: { align: 'center' },
+        cell: ({ row }) => (
+          <Stack direction="row" spacing={0.5} justifyContent="center">
+            <Tooltip title="Sửa">
+              <IconButton
+                color="primary"
+                size="small"
+                onClick={() => handleEdit(row.original)}
+                sx={{
+                  '& svg': {
+                    shapeRendering: 'geometricPrecision',
+                    textRendering: 'geometricPrecision',
+                    imageRendering: 'crisp-edges',
+                    WebkitFontSmoothing: 'antialiased',
+                    MozOsxFontSmoothing: 'grayscale'
+                  }
+                }}
+              >
+                <Edit size={16} />
+              </IconButton>
+            </Tooltip>
+            <Tooltip title="Xóa">
+              <IconButton
+                color="error"
+                size="small"
+                onClick={() => handleDelete(row.original)}
+                sx={{
+                  '& svg': {
+                    shapeRendering: 'geometricPrecision',
+                    textRendering: 'geometricPrecision',
+                    imageRendering: 'crisp-edges',
+                    WebkitFontSmoothing: 'antialiased',
+                    MozOsxFontSmoothing: 'grayscale'
+                  }
+                }}
+              >
+                <Trash size={16} />
+              </IconButton>
+            </Tooltip>
+          </Stack>
+        )
+      },
       { 
         header: 'STT', 
         accessorKey: 'id', 
@@ -300,51 +345,6 @@ export default function GoodsTable({ data, pagination, categories, brands, units
             color={getValue() ? 'success' : 'default'}
             variant={getValue() ? 'filled' : 'outlined'}
           />
-        )
-      },
-      {
-        header: 'Hành động',
-        id: 'actions',
-        meta: { align: 'center' },
-        cell: ({ row }) => (
-          <Stack direction="row" spacing={0.5} justifyContent="center">
-            <Tooltip title="Sửa">
-              <IconButton
-                color="primary"
-                size="small"
-                onClick={() => handleEdit(row.original)}
-                sx={{
-                  '& svg': {
-                    shapeRendering: 'geometricPrecision',
-                    textRendering: 'geometricPrecision',
-                    imageRendering: 'crisp-edges',
-                    WebkitFontSmoothing: 'antialiased',
-                    MozOsxFontSmoothing: 'grayscale'
-                  }
-                }}
-              >
-                <Edit size={16} />
-              </IconButton>
-            </Tooltip>
-            <Tooltip title="Xóa">
-              <IconButton
-                color="error"
-                size="small"
-                onClick={() => handleDelete(row.original)}
-                sx={{
-                  '& svg': {
-                    shapeRendering: 'geometricPrecision',
-                    textRendering: 'geometricPrecision',
-                    imageRendering: 'crisp-edges',
-                    WebkitFontSmoothing: 'antialiased',
-                    MozOsxFontSmoothing: 'grayscale'
-                  }
-                }}
-              >
-                <Trash size={16} />
-              </IconButton>
-            </Tooltip>
-          </Stack>
         )
       }
     ];

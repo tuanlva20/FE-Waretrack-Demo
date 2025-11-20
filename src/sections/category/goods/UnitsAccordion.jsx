@@ -41,7 +41,7 @@ export default function UnitsAccordion({
   onShowUnitDialog,
   salePrice = 0
 }) {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(true);
   const [conversionRate, setConversionRate] = useState('');
   const [selectedUnit, setSelectedUnit] = useState(null);
   const [isDefaultUnit, setIsDefaultUnit] = useState(false);
