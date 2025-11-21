@@ -21,7 +21,7 @@ import * as yup from 'yup';
 import { updateOrderStatus } from 'api/order';
 import { openSnackbar } from 'api/snackbar';
 import { ORDER_STATUS } from 'types/order';
-import { parseApiError } from 'utils/errorHandler';
+import { getErrorMessage, parseApiError } from 'utils/errorHandler';
 
 // assets
 import { CloseCircle, Save2 } from 'iconsax-reactjs';
@@ -86,7 +86,7 @@ export default function ConfirmOrderDialog({ open, onClose, order, onSuccess }) 
       
       openSnackbar({
         open: true,
-        message: `Lỗi khi xác nhận đơn hàng: ${parsedError.message}`,
+        message: `Lỗi khi xác nhận đơn hàng: ${getErrorMessage(parsedError)}`,
         variant: 'alert',
         alert: { color: 'error' }
       });

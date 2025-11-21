@@ -188,7 +188,7 @@ export default function OrderFilter({
         {/* Search and Filters Row */}
         <Grid container spacing={2} alignItems="center">
           {/* Search Input */}
-          <Grid item xs={12} md={4}>
+          <Grid size={{ xs: 12, md: 4 }}>
             <TextField
               ref={searchInputRef}
               fullWidth
@@ -220,7 +220,7 @@ export default function OrderFilter({
           </Grid>
 
           {/* Status Filter */}
-          <Grid item xs={12} md={1.5}>
+          <Grid size={{ xs: 12, md: 1.5 }}>
             <FormControl fullWidth size="small" sx={{ height: '40px' }}>
               <InputLabel>Trạng thái</InputLabel>
               <Select
@@ -241,7 +241,7 @@ export default function OrderFilter({
           </Grid>
 
           {/* Sales Channel Filter */}
-          <Grid item xs={12} md={1.5}>
+          <Grid size={{ xs: 12, md: 1.5 }}>
             <FormControl fullWidth size="small" sx={{ height: '40px' }}>
               <InputLabel>Kênh bán</InputLabel>
               <Select
@@ -258,7 +258,7 @@ export default function OrderFilter({
           </Grid>
 
           {/* Start Date Filter */}
-          <Grid item xs={12} md={1.5}>
+          <Grid size={{ xs: 12, md: 1.5 }}>
             <DatePicker
               label="Từ ngày"
               value={startDate}
@@ -288,7 +288,7 @@ export default function OrderFilter({
           </Grid>
 
           {/* End Date Filter */}
-          <Grid item xs={12} md={1.5}>
+          <Grid size={{ xs: 12, md: 1.5 }}>
             <DatePicker
               label="Đến ngày"
               value={endDate}
@@ -318,7 +318,7 @@ export default function OrderFilter({
           </Grid>
 
           {/* Sort Filter */}
-          <Grid item xs={12} md={1}>
+          <Grid size={{ xs: 12, md: 1 }}>
             <FormControl fullWidth size="small" sx={{ height: '40px' }}>
               <InputLabel>Sắp xếp</InputLabel>
               <Select
@@ -340,7 +340,7 @@ export default function OrderFilter({
           </Grid>
 
           {/* Refresh Button */}
-          <Grid item xs={12} md={1}>
+          <Grid size={{ xs: 12, md: 1 }}>
             <Button
               fullWidth
               variant="outlined"

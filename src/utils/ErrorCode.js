@@ -24,6 +24,32 @@ class ErrorCode {
   }
 
   /**
+   * Lấy validation errors
+   * @returns {Object|Array|null} Validation errors
+   */
+  getValidationErrors() {
+    return this.validationErrors || null;
+  }
+
+  /**
+   * Lấy errors array
+   * @returns {Array|null} Errors array
+   */
+  getErrors() {
+    return this.errors || null;
+  }
+
+  /**
+   * Kiểm tra xem có validation errors không
+   * @returns {boolean}
+   */
+  hasValidationErrors() {
+    return !!(this.validationErrors && 
+      ((Array.isArray(this.validationErrors) && this.validationErrors.length > 0) ||
+       (typeof this.validationErrors === 'object' && Object.keys(this.validationErrors).length > 0)));
+  }
+
+  /**
    * Kiểm tra xem có phải lỗi 401 (Unauthorized) không
    * @returns {boolean}
    */
@@ -60,10 +86,24 @@ class ErrorCode {
    * @returns {Object}
    */
   toObject() {
-    return {
+    const obj = {
       code: this.code,
       errorMessage: this.errorMessage
     };
+
+    if (this.validationErrors) {
+      obj.validationErrors = this.validationErrors;
+    }
+
+    if (this.errors) {
+      obj.errors = this.errors;
+    }
+
+    if (this.details) {
+      obj.details = this.details;
+    }
+
+    return obj;
   }
 
   /**

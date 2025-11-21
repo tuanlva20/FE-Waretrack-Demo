@@ -1,6 +1,9 @@
 import PropTypes from 'prop-types';
 import { useEffect, useRef, useState } from 'react';
 
+// hooks
+import useAuth from 'hooks/useAuth';
+
 // material-ui
 import AppBar from '@mui/material/AppBar';
 import Box from '@mui/material/Box';
@@ -26,6 +29,7 @@ import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
 import TextField from '@mui/material/TextField';
 import Toolbar from '@mui/material/Toolbar';
+import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
@@ -49,11 +53,13 @@ import {
   validateOrderData
 } from 'api/order';
 import { openSnackbar } from 'api/snackbar';
+import { NoteIcon } from 'assets/icons';
 import { ORDER_STATUS, SALES_CHANNEL } from 'types/order';
-import { parseApiError } from 'utils/errorHandler';
+import { getErrorMessage, parseApiError } from 'utils/errorHandler';
 import DebtInfoSection from './section/DebtInfoSection';
 import DeliveryTab from './tabs/DeliveryTab';
 import QuickSaleTab from './tabs/QuickSaleTab';
+import UnitSelectionDialog from './UnitSelectionDialog';
 
 // assets
 import {
@@ -84,9 +90,9 @@ const orderFormSchema = yup.object().shape({
   expectedDeliveryDate: yup.date(),
   notes: yup.string(),
   salesChannel: yup.string().required('Kênh bán là bắt buộc'),
-  customerId: yup.number().required('Khách hàng là bắt buộc'),
-  receiverId: yup.number().required('Người nhận đặt là bắt buộc'),
-  creatorId: yup.number().required('Người tạo là bắt buộc'),
+  customerId: yup.number().nullable(),
+  receiverId: yup.number().nullable(),
+  creatorId: yup.number().nullable(),
   priceTable: yup.string().required('Bảng giá là bắt buộc'),
   discountAmount: yup.number().min(0, 'Giảm giá không được âm'),
   paidAmount: yup.number().min(0, 'Số tiền đã trả không được âm'),
@@ -119,6 +125,7 @@ export default function OrderDialog({ open, onClose, editData = null }) {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const isTablet = useMediaQuery(theme.breakpoints.between('md', 'lg'));
+  const { user } = useAuth();
   
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [activeTab, setActiveTab] = useState(0);
@@ -141,6 +148,9 @@ export default function OrderDialog({ open, onClose, editData = null }) {
   });
   const [currentPage, setCurrentPage] = useState(1);
   const [isDataLoaded, setIsDataLoaded] = useState(false);
+  const [unitDialogOpen, setUnitDialogOpen] = useState(false);
+  const [selectedGoodsForUnit, setSelectedGoodsForUnit] = useState(null);
+  const [expandedItemNotes, setExpandedItemNotes] = useState({});
   
   // Debt information
   const [debtInfo, setDebtInfo] = useState({
@@ -258,9 +268,14 @@ export default function OrderDialog({ open, onClose, editData = null }) {
         // Reset to default values for new order
         reset(defaultOrderFormValues);
         setOrderItems([]);
+        
+        // Set creatorId from current user
+        if (user && user.id) {
+          setValue('creatorId', user.id, { shouldValidate: true });
+        }
       }
     }
-  }, [open, isEdit, editData, reset, setValue]);
+  }, [open, isEdit, editData, reset, setValue, user]);
 
   const handleClose = () => {
     reset(defaultOrderFormValues);
@@ -404,12 +419,108 @@ export default function OrderDialog({ open, onClose, editData = null }) {
 
   // Handle add item to order
   const handleAddItem = (goods) => {
-    const existingItemIndex = orderItems.findIndex(item => item.goodsId === goods.id);
+    // Kiểm tra xem hàng hóa có additionalUnits không
+    const hasAdditionalUnits = goods.additionalUnits && goods.additionalUnits.length > 0;
+    
+    if (hasAdditionalUnits) {
+      // Hiển thị dialog để chọn đơn vị
+      setSelectedGoodsForUnit(goods);
+      setUnitDialogOpen(true);
+    } else {
+      // Không có additionalUnits, thêm trực tiếp với đơn vị cơ bản
+      addItemToOrder(goods, {
+        unitId: goods.unitId || 0,
+        unitName: goods.unitName || 'Thùng',
+        salePrice: goods.salePrice || goods.costPrice || 0,
+        conversionRate: 1
+      }, 1);
+    }
+  };
+
+  // Handle confirm unit selection from dialog
+  const handleConfirmUnitSelection = (selectedUnits) => {
+    if (!selectedGoodsForUnit || !selectedUnits || selectedUnits.length === 0) return;
+    
+    // Tạo danh sách items mới từ các đơn vị đã chọn
+    const newItems = [];
+    
+    selectedUnits.forEach(unit => {
+      const existingItemIndex = orderItems.findIndex(
+        item => item.goodsId === selectedGoodsForUnit.id && item.unitId === unit.unitId
+      );
+      
+      if (existingItemIndex >= 0) {
+        // Nếu item đã tồn tại, cập nhật số lượng
+        const updatedItem = {
+          ...orderItems[existingItemIndex],
+          quantity: orderItems[existingItemIndex].quantity + unit.quantity
+        };
+        updatedItem.totalPrice = updatedItem.quantity * updatedItem.salePrice;
+        newItems.push({ index: existingItemIndex, item: updatedItem });
+      } else {
+        // Tạo item mới
+        const newItem = {
+          goodsId: selectedGoodsForUnit.id,
+          goodsCode: selectedGoodsForUnit.code,
+          goodsName: selectedGoodsForUnit.name,
+          quantity: unit.quantity,
+          unitId: unit.unitId,
+          unitPrice: unit.salePrice,
+          discount: 0,
+          salePrice: unit.salePrice,
+          totalPrice: unit.salePrice * unit.quantity,
+          unitName: unit.unitName,
+          conversionRate: unit.conversionRate || 1,
+          isPromotion: false,
+          stock: selectedGoodsForUnit.stock || 0,
+          notes: '',
+          availableUnits: [
+            {
+              unitId: selectedGoodsForUnit.unitId || 0,
+              unitName: selectedGoodsForUnit.basicUnitName || selectedGoodsForUnit.unitName || 'Thùng',
+              salePrice: selectedGoodsForUnit.salePrice || selectedGoodsForUnit.costPrice || 0,
+              conversionRate: 1,
+              isBasicUnit: true
+            },
+            ...(selectedGoodsForUnit.additionalUnits || []).map(u => ({ ...u, isBasicUnit: false }))
+          ]
+        };
+        newItems.push({ index: -1, item: newItem });
+      }
+    });
+    
+    // Cập nhật orderItems một lần duy nhất
+    setOrderItems(prevItems => {
+      const updatedItems = [...prevItems];
+      
+      newItems.forEach(({ index, item }) => {
+        if (index >= 0) {
+          // Cập nhật item đã tồn tại
+          updatedItems[index] = item;
+        } else {
+          // Thêm item mới
+          updatedItems.push(item);
+        }
+      });
+      
+      return updatedItems;
+    });
+    
+    // Đóng dialog
+    setUnitDialogOpen(false);
+    setSelectedGoodsForUnit(null);
+  };
+
+  // Helper function to add item to order with specific unit
+  const addItemToOrder = (goods, unit, quantity = 1) => {
+    const existingItemIndex = orderItems.findIndex(
+      item => item.goodsId === goods.id && item.unitId === unit.unitId
+    );
     
     if (existingItemIndex >= 0) {
-      // Update quantity if item already exists
+      // Update quantity if item with same unit already exists
       const newItems = [...orderItems];
-      newItems[existingItemIndex].quantity += 1;
+      newItems[existingItemIndex].quantity += quantity;
       newItems[existingItemIndex].totalPrice = newItems[existingItemIndex].quantity * newItems[existingItemIndex].salePrice;
       setOrderItems(newItems);
     } else {
@@ -418,18 +529,31 @@ export default function OrderDialog({ open, onClose, editData = null }) {
         goodsId: goods.id,
         goodsCode: goods.code,
         goodsName: goods.name,
-        quantity: 1,
-        unitPrice: goods.salePrice || goods.costPrice || 0,
+        quantity: quantity,
+        unitId: unit.unitId,
+        unitPrice: unit.salePrice,
         discount: 0,
-        salePrice: goods.salePrice || goods.costPrice || 0,
-        totalPrice: goods.salePrice || goods.costPrice || 0,
-        unitName: goods.unitName || 'Thùng',
+        salePrice: unit.salePrice,
+        totalPrice: unit.salePrice * quantity,
+        unitName: unit.unitName,
+        conversionRate: unit.conversionRate || 1,
         isPromotion: false,
-        stock: goods.stock || 0
+        stock: goods.stock || 0,
+        notes: '',
+        // Lưu thông tin additionalUnits để sử dụng khi thay đổi đơn vị
+        availableUnits: [
+          {
+            unitId: goods.unitId || 0,
+            unitName: goods.basicUnitName || goods.unitName || 'Thùng',
+            salePrice: goods.salePrice || goods.costPrice || 0,
+            conversionRate: 1,
+            isBasicUnit: true
+          },
+          ...(goods.additionalUnits || []).map(u => ({ ...u, isBasicUnit: false }))
+        ]
       };
       setOrderItems([...orderItems, newItem]);
     }
-    
   };
 
   // Handle remove item from order
@@ -449,6 +573,44 @@ export default function OrderDialog({ open, onClose, editData = null }) {
     newItems[index].quantity = quantity;
     newItems[index].totalPrice = quantity * newItems[index].salePrice;
     setOrderItems(newItems);
+  };
+
+  // Handle update item unit
+  const handleUpdateItemUnit = (index, newUnitId) => {
+    const item = orderItems[index];
+    if (!item.availableUnits) return;
+
+    // Tìm thông tin đơn vị mới
+    const newUnit = item.availableUnits.find(u => u.unitId === newUnitId);
+    if (!newUnit) return;
+
+    // Cập nhật item với đơn vị và giá mới
+    const newItems = [...orderItems];
+    newItems[index] = {
+      ...newItems[index],
+      unitId: newUnit.unitId,
+      unitName: newUnit.unitName,
+      salePrice: newUnit.salePrice,
+      unitPrice: newUnit.salePrice,
+      conversionRate: newUnit.conversionRate || 1,
+      totalPrice: newItems[index].quantity * newUnit.salePrice
+    };
+    setOrderItems(newItems);
+  };
+
+  // Handle update item notes
+  const handleUpdateItemNotes = (index, notes) => {
+    const newItems = [...orderItems];
+    newItems[index].notes = notes;
+    setOrderItems(newItems);
+  };
+
+  // Handle toggle item notes visibility
+  const handleToggleItemNotes = (index) => {
+    setExpandedItemNotes(prev => ({
+      ...prev,
+      [index]: !prev[index]
+    }));
   };
 
   // Helper function to parse VND currency with comma separator
@@ -517,17 +679,22 @@ export default function OrderDialog({ open, onClose, editData = null }) {
 
 
   const onSubmit = async (data) => {
-    setIsSubmitting(true);
-    
     try {
+      setIsSubmitting(true);
+      
       // Validate order data
       const orderData = {
         ...data,
         items: orderItems
       };
       
+      console.log('Order data before validation:', orderData);
+      
       const validation = validateOrderData(orderData);
+      console.log('Validation result:', validation);
+      
       if (!validation.isValid) {
+        console.error('Validation failed:', validation.errors);
         openSnackbar({
           open: true,
           message: validation.errors.join(', '),
@@ -539,20 +706,25 @@ export default function OrderDialog({ open, onClose, editData = null }) {
 
       // Format data for API
       const formattedData = formatOrderForAPI(orderData);
+      console.log('Formatted data for API:', formattedData);
       
       let result;
       if (isEdit) {
         result = await updateOrder(editData.id, formattedData);
       } else {
+        console.log('Creating new order...');
         result = await createOrder(formattedData);
       }
+
+      console.log('Order created successfully:', result);
 
       // Show success message
       openSnackbar({
         open: true,
         message: `${isEdit ? 'Cập nhật' : 'Tạo'} đơn hàng thành công`,
         variant: 'alert',
-        alert: { color: 'success' }
+        alert: { color: 'success' },
+        anchorOrigin: { vertical: 'bottom', horizontal: 'left' }
       });
 
       // Close dialog and refresh parent data
@@ -562,14 +734,16 @@ export default function OrderDialog({ open, onClose, editData = null }) {
     } catch (error) {
       const parsedError = parseApiError(error);
       
+      console.error('Error in onSubmit:', error);
+      console.error('Parsed error:', parsedError);
+      
       openSnackbar({
         open: true,
-        message: `Lỗi khi ${isEdit ? 'cập nhật' : 'tạo'} đơn hàng: ${parsedError.message}`,
+        message: `Lỗi khi ${isEdit ? 'cập nhật' : 'tạo'} đơn hàng: ${getErrorMessage(parsedError)}`,
         variant: 'alert',
-        alert: { color: 'error' }
+        alert: { color: 'error' },
+        anchorOrigin: { vertical: 'bottom', horizontal: 'left' }
       });
-      
-      console.error('Error saving order:', parsedError);
     } finally {
       setIsSubmitting(false);
     }
@@ -617,12 +791,21 @@ export default function OrderDialog({ open, onClose, editData = null }) {
             <Stack direction="row" spacing={1}>
               <Button
                 variant="contained"
-                color="inherit"
                 startIcon={<Save2 />}
                 onClick={handleSubmit(onSubmit)}
                 disabled={isSubmitting || orderItems.length === 0}
+                sx={{
+                  bgcolor: 'white',
+                  color: 'primary.main',
+                  '&:hover': {
+                    bgcolor: 'primary.100'
+                  },
+                  '&:disabled': {
+                    color: 'grey.500'
+                  }
+                }}
               >
-                {isMobile ? 'Lưu' : 'Lưu'}
+                Đặt hàng
               </Button>
             </Stack>
           </Toolbar>
@@ -942,7 +1125,7 @@ export default function OrderDialog({ open, onClose, editData = null }) {
                           <TextField
                             {...field}
                             fullWidth
-                            size={isMobile ? "medium" : "small"}
+                            size={"small"}
                             placeholder="Tự động tạo"
                             disabled
                           />
@@ -959,7 +1142,7 @@ export default function OrderDialog({ open, onClose, editData = null }) {
                       </Typography>
                       <TextField
                         fullWidth
-                        size={isMobile ? "medium" : "small"}
+                        size={"small"}
                         value={new Date().toLocaleString('vi-VN')}
                         disabled
                       />
@@ -1057,18 +1240,31 @@ export default function OrderDialog({ open, onClose, editData = null }) {
                                 >
                                   {item.goodsCode}
                                 </Typography>
-                                <IconButton
-                                  size="small"
-                                  color="error"
-                                  onClick={() => handleRemoveItem(index)}
-                                  sx={{ 
-                                    p: 0.25,
-                                    ml: 0.5,
-                                    '&:hover': { bgcolor: 'error.lighter' }
-                                  }}
-                                >
-                                  <Trash size={12} />
-                                </IconButton>
+                                <Tooltip title={expandedItemNotes[index] ? 'Ẩn ghi chú' : 'Thêm ghi chú'} arrow>
+                                  <IconButton
+                                    size="small"
+                                    onClick={() => handleToggleItemNotes(index)}
+                                    sx={{ 
+                                      p: 0.25,
+                                      '&:hover': { bgcolor: 'primary.lighter' }
+                                    }}
+                                  >
+                                    <NoteIcon style={{ width: 14, height: 14, color: expandedItemNotes[index] ? '#1976d2' : 'inherit' }} />
+                                  </IconButton>
+                                </Tooltip>
+                                <Tooltip title="Xóa sản phẩm" arrow>
+                                  <IconButton
+                                    size="small"
+                                    color="error"
+                                    onClick={() => handleRemoveItem(index)}
+                                    sx={{ 
+                                      p: 0.25,
+                                      '&:hover': { bgcolor: 'error.lighter' }
+                                    }}
+                                  >
+                                    <Trash size={12} />
+                                  </IconButton>
+                                </Tooltip>
                               </Stack>
                               <Typography 
                                 variant="caption"
@@ -1148,7 +1344,8 @@ export default function OrderDialog({ open, onClose, editData = null }) {
                               }}
                             >
                               <Select
-                                value={item.unitName || 'Thùng'}
+                                value={item.unitId || 0}
+                                onChange={(e) => handleUpdateItemUnit(index, e.target.value)}
                                 sx={{ 
                                   height: 24,
                                   fontSize: '0.7rem',
@@ -1161,10 +1358,21 @@ export default function OrderDialog({ open, onClose, editData = null }) {
                                   }
                                 }}
                               >
-                                <MenuItem value="Lúc" sx={{ fontSize: '0.7rem' }}>Lúc</MenuItem>
-                                <MenuItem value="Thùng" sx={{ fontSize: '0.7rem' }}>Thùng</MenuItem>
-                                <MenuItem value="Hộp" sx={{ fontSize: '0.7rem' }}>Hộp</MenuItem>
-                                <MenuItem value="Gói" sx={{ fontSize: '0.7rem' }}>Gói</MenuItem>
+                                {item.availableUnits && item.availableUnits.length > 0 ? (
+                                  item.availableUnits.map((unit) => (
+                                    <MenuItem 
+                                      key={unit.unitId} 
+                                      value={unit.unitId} 
+                                      sx={{ fontSize: '0.7rem' }}
+                                    >
+                                      {unit.unitName}
+                                    </MenuItem>
+                                  ))
+                                ) : (
+                                  <MenuItem value={0} sx={{ fontSize: '0.7rem' }}>
+                                    {item.unitName || 'Thùng'}
+                                  </MenuItem>
+                                )}
                               </Select>
                             </FormControl>
 
@@ -1202,6 +1410,29 @@ export default function OrderDialog({ open, onClose, editData = null }) {
                               </Typography>
                             </Box>
                           </Stack>
+
+                          {/* Notes Section for Item - Collapsible */}
+                          {expandedItemNotes[index] && (
+                            <Box sx={{ mt: 0.75, pt: 0.75, borderTop: '1px solid', borderColor: 'divider' }}>
+                              <TextField
+                                fullWidth
+                                size="small"
+                                placeholder="Ghi chú cho sản phẩm này..."
+                                value={item.notes || ''}
+                                onChange={(e) => handleUpdateItemNotes(index, e.target.value)}
+                                multiline
+                                rows={2}
+                                sx={{
+                                  '& .MuiOutlinedInput-root': {
+                                    fontSize: '0.75rem'
+                                  },
+                                  '& .MuiOutlinedInput-input': {
+                                    padding: '6px 8px'
+                                  }
+                                }}
+                              />
+                            </Box>
+                          )}
                         </Paper>
                       ))}
                     </Stack>
@@ -1369,7 +1600,11 @@ export default function OrderDialog({ open, onClose, editData = null }) {
                       fontSize: isMobile ? '1rem' : '1rem',
                       fontWeight: 700
                     }}
-                    onClick={handleSubmit(onSubmit)}
+                    onClick={(e) => {
+                      console.log('Button clicked!');
+                      console.log('Form state:', { isSubmitting, orderItems: orderItems.length, debtExceeded: debtInfoCalculated.isDebtExceeded, receiverId: watchedValues.receiverId, customerId: watchedValues.customerId });
+                      handleSubmit(onSubmit)(e);
+                    }}
                     disabled={isSubmitting || orderItems.length === 0 || debtInfoCalculated.isDebtExceeded || !((activeTab === 0 && watchedValues.receiverId) || (activeTab === 1 && watchedValues.customerId))}
                   >
                     ĐẶT HÀNG
@@ -1381,6 +1616,17 @@ export default function OrderDialog({ open, onClose, editData = null }) {
         </Box>
 
       </Dialog>
+
+      {/* Unit Selection Dialog */}
+      <UnitSelectionDialog
+        open={unitDialogOpen}
+        onClose={() => {
+          setUnitDialogOpen(false);
+          setSelectedGoodsForUnit(null);
+        }}
+        goods={selectedGoodsForUnit}
+        onConfirm={handleConfirmUnitSelection}
+      />
 
     </LocalizationProvider>
   );

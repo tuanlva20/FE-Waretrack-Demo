@@ -52,7 +52,7 @@ export default function QuickSaleTab({
           control={control}
           render={({ field }) => (
             <Autocomplete
-              size={isMobile ? "medium" : "small"}
+              size={"small"}
               options={users}
               getOptionLabel={(option) => option.name || ''}
               value={users.find(u => u.id === field.value) || null}

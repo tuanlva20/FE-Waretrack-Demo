@@ -24,11 +24,11 @@ import { useTheme } from '@mui/material/styles';
 // third-party
 import { rankItem } from '@tanstack/match-sorter-utils';
 import {
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable
+    getCoreRowModel,
+    getFilteredRowModel,
+    getPaginationRowModel,
+    getSortedRowModel,
+    useReactTable
 } from '@tanstack/react-table';
 import { NumericFormat } from 'react-number-format';
 
@@ -36,8 +36,8 @@ import { NumericFormat } from 'react-number-format';
 import { getGoodsDetail } from 'api/goods';
 import MainCard from 'components/MainCard';
 import {
-  IndeterminateCheckbox,
-  TablePagination
+    IndeterminateCheckbox,
+    TablePagination
 } from 'components/third-party/react-table';
 import { getFirstGoodsImageUrl } from 'utils/getGoodsImageUrl';
 import AlertBulkDelete from './AlertBulkDelete';
@@ -326,13 +326,40 @@ export default function GoodsTable({ data, pagination, categories, brands, units
         accessorKey: 'unitName',
         meta: { 
           align: 'center',
-          style: { minWidth: '100px', width: '120px' }
+          style: { minWidth: '150px', width: '200px' }
         },
-        cell: ({ getValue }) => (
-          <Typography variant="body2">
-            {getValue() || '-'}
-          </Typography>
-        )
+        cell: ({ row }) => {
+          const basicUnitName = row.original.basicUnitName || row.original.unitName || '-';
+          const additionalUnits = row.original.additionalUnits || [];
+          
+          // Build unit display: basicUnitName, unitName1, unitName2, ...
+          const unitNames = [basicUnitName];
+          if (additionalUnits.length > 0) {
+            additionalUnits.forEach(unit => {
+              if (unit.unitName) {
+                unitNames.push(unit.unitName);
+              }
+            });
+          }
+          
+          const displayText = unitNames.join(', ');
+          
+          return (
+            <Tooltip title={displayText} arrow>
+              <Typography 
+                variant="body2"
+                sx={{ 
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                  maxWidth: '100%'
+                }}
+              >
+                {displayText}
+              </Typography>
+            </Tooltip>
+          );
+        }
       },
       {
         header: 'Trạng thái',

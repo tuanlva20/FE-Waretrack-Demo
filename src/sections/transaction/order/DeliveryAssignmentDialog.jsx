@@ -124,7 +124,7 @@ export default function DeliveryAssignmentDialog({ open, onClose, selectedOrders
       <DialogContent dividers>
         <Grid container spacing={3}>
           {/* Selected orders info */}
-          <Grid item xs={12}>
+          <Grid size={12}>
             <Box
               sx={{
                 p: 2,
@@ -144,7 +144,7 @@ export default function DeliveryAssignmentDialog({ open, onClose, selectedOrders
           </Grid>
 
           {/* Delivery person selector */}
-          <Grid item xs={12}>
+          <Grid size={12}>
             <FormControl fullWidth error={Boolean(errors.employeeId)}>
               <InputLabel id="employee-select-label">Nhân viên giao hàng *</InputLabel>
               <Select
@@ -174,7 +174,7 @@ export default function DeliveryAssignmentDialog({ open, onClose, selectedOrders
 
           {/* Selected employee info */}
           {selectedEmployee && (
-            <Grid item xs={12}>
+            <Grid size={12}>
               <Box
                 sx={{
                   p: 2,
@@ -206,7 +206,7 @@ export default function DeliveryAssignmentDialog({ open, onClose, selectedOrders
           )}
 
           {/* Delivery date picker */}
-          <Grid item xs={12}>
+          <Grid size={12}>
             <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={viLocale}>
               <FormControl fullWidth error={Boolean(errors.deliveryDate)}>
                 <DateTimePicker

@@ -245,12 +245,9 @@ export async function getPriceTablesList() {
 export function validateOrderData(orderData) {
   const errors = [];
 
-  if (!orderData.customerId) {
-    errors.push('Khách hàng là bắt buộc');
-  }
-
-  if (!orderData.creatorId) {
-    errors.push('Người tạo là bắt buộc');
+  // Kiểm tra customerId hoặc receiverId - ít nhất một trong hai phải có
+  if (!orderData.customerId && !orderData.receiverId) {
+    errors.push('Phải chọn khách hàng hoặc nhân viên nhận hàng');
   }
 
   if (!orderData.salesChannel) {

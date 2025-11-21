@@ -35,7 +35,8 @@ import MainCard from 'components/MainCard';
 import TabPanel from 'components/TabPanel';
 import { a11yProps } from 'components/a11yProps';
 import {
-  IndeterminateCheckbox
+  IndeterminateCheckbox,
+  TablePagination
 } from 'components/third-party/react-table';
 import { ORDER_STATUS_COLORS } from 'types/order';
 import DeliveryAssignmentDialog from '../DeliveryAssignmentDialog';
@@ -44,7 +45,7 @@ import OrderTableHead from './OrderTableHead';
 import OrderTableRow from './OrderTableRow';
 
 // assets
-import { Add, Document, DocumentText, TickCircle, TruckFast } from 'iconsax-reactjs';
+import { Add, TruckFast } from 'iconsax-reactjs';
 
 const fuzzyFilter = (row, columnId, value, addMeta) => {
   const itemRank = rankItem(row.getValue(columnId), value);
@@ -74,6 +75,7 @@ export default function OrderTable({
   const [selectedRows, setSelectedRows] = useState([]);
   const [activeTab, setActiveTab] = useState(0);
   const [deliveryDialogOpen, setDeliveryDialogOpen] = useState(false);
+  const [expandedRow, setExpandedRow] = useState(null);
 
   // Function to calculate STT based on pagination
   const calculateSTT = useCallback((rowIndex) => {
@@ -113,10 +115,10 @@ export default function OrderTable({
         accessorKey: 'code',
         meta: { 
           align: 'left',
-          style: { minWidth: '120px' }
+          style: { minWidth: '100px' }
         },
         cell: ({ getValue }) => (
-          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'primary.main' }}>
+          <Typography variant="body2" sx={{ fontWeight: 600, color: 'primary.main', fontSize: '0.8125rem' }}>
             {getValue()}
           </Typography>
         )
@@ -126,19 +128,14 @@ export default function OrderTable({
         accessorKey: 'createdAt',
         meta: { 
           align: 'center',
-          style: { minWidth: '140px' }
+          style: { minWidth: '90px' }
         },
         cell: ({ getValue }) => {
           const date = new Date(getValue());
           return (
-            <Stack spacing={0.5}>
-              <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                {date.toLocaleDateString('vi-VN')}
-              </Typography>
-              <Typography variant="caption" color="textSecondary">
-                {date.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
-              </Typography>
-            </Stack>
+            <Typography variant="body2" sx={{ fontSize: '0.8125rem' }}>
+              {date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: '2-digit' })}
+            </Typography>
           );
         }
       },
@@ -147,19 +144,25 @@ export default function OrderTable({
         accessorKey: 'customer',
         meta: { 
           align: 'left',
-          style: { minWidth: '200px' }
+          style: { minWidth: '130px', maxWidth: '180px' }
         },
         cell: ({ getValue }) => {
           const customer = getValue();
           return (
-            <Stack spacing={0.5}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+            <Tooltip title={`${customer?.name || 'N/A'} - ${customer?.phone || ''}`} placement="top">
+              <Typography 
+                variant="body2" 
+                sx={{ 
+                  fontWeight: 600,
+                  fontSize: '0.8125rem',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap'
+                }}
+              >
                 {customer?.name || 'N/A'}
               </Typography>
-              <Typography variant="caption" color="textSecondary">
-                {customer?.code || ''} • {customer?.phone || ''}
-              </Typography>
-            </Stack>
+            </Tooltip>
           );
         }
       },
@@ -168,21 +171,16 @@ export default function OrderTable({
         accessorKey: 'expectedDeliveryDate',
         meta: { 
           align: 'center',
-          style: { minWidth: '140px' }
+          style: { minWidth: '90px' }
         },
         cell: ({ getValue }) => {
           const date = getValue() ? new Date(getValue()) : null;
-          if (!date) return <Typography variant="body2" color="textSecondary">Chưa xác định</Typography>;
+          if (!date) return <Typography variant="caption" color="textSecondary">-</Typography>;
           
           return (
-            <Stack spacing={0.5}>
-              <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                {date.toLocaleDateString('vi-VN')}
-              </Typography>
-              <Typography variant="caption" color="textSecondary">
-                {date.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
-              </Typography>
-            </Stack>
+            <Typography variant="body2" sx={{ fontSize: '0.8125rem' }}>
+              {date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: '2-digit' })}
+            </Typography>
           );
         }
       },
@@ -205,18 +203,29 @@ export default function OrderTable({
         }
       },
       {
-        header: 'Người nhận đặt',
+        header: 'Người nhận hàng',
         accessorKey: 'receiver',
         meta: { 
           align: 'left',
-          style: { minWidth: '150px' }
+          style: { minWidth: '110px', maxWidth: '140px' }
         },
         cell: ({ getValue }) => {
           const receiver = getValue();
           return (
-            <Typography variant="body2" sx={{ fontWeight: 500 }}>
-              {receiver?.name || 'N/A'}
-            </Typography>
+            <Tooltip title={receiver?.name || 'N/A'} placement="top">
+              <Typography 
+                variant="body2" 
+                sx={{ 
+                  fontWeight: 500,
+                  fontSize: '0.8125rem',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap'
+                }}
+              >
+                {receiver?.name || 'N/A'}
+              </Typography>
+            </Tooltip>
           );
         }
       },
@@ -225,14 +234,25 @@ export default function OrderTable({
         accessorKey: 'creator',
         meta: { 
           align: 'left',
-          style: { minWidth: '150px' }
+          style: { minWidth: '110px', maxWidth: '140px' }
         },
         cell: ({ getValue }) => {
           const creator = getValue();
           return (
-            <Typography variant="body2" sx={{ fontWeight: 500 }}>
-              {creator?.name || 'N/A'}
-            </Typography>
+            <Tooltip title={creator?.name || 'N/A'} placement="top">
+              <Typography 
+                variant="body2" 
+                sx={{ 
+                  fontWeight: 500,
+                  fontSize: '0.8125rem',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap'
+                }}
+              >
+                {creator?.name || 'N/A'}
+              </Typography>
+            </Tooltip>
           );
         }
       },
@@ -241,7 +261,7 @@ export default function OrderTable({
         accessorKey: 'notes',
         meta: { 
           align: 'left',
-          style: { minWidth: '200px' }
+          style: { minWidth: '100px', maxWidth: '150px' }
         },
         cell: ({ getValue }) => {
           const notes = getValue();
@@ -250,7 +270,7 @@ export default function OrderTable({
               <Typography 
                 variant="body2" 
                 sx={{ 
-                  maxWidth: '200px',
+                  fontSize: '0.8125rem',
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
                   whiteSpace: 'nowrap'
@@ -284,18 +304,23 @@ export default function OrderTable({
       {
         header: 'Tổng tiền',
         accessorKey: 'totalAmount',
-        meta: { align: 'right' },
+        meta: { align: 'right', style: { minWidth: '100px' } },
         cell: ({ getValue }) => (
-          <NumericFormat
-            value={getValue()}
-            displayType="text"
-            thousandSeparator=","
-            suffix=" ₫"
-            style={{ 
-              fontWeight: 600,
-              color: theme.palette.primary.main
-            }}
-          />
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 0.5 }}>
+            <NumericFormat
+              value={getValue()}
+              displayType="text"
+              thousandSeparator=","
+              style={{ 
+                fontWeight: 600,
+                fontSize: '0.8125rem',
+                color: theme.palette.primary.main
+              }}
+            />
+            <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.8125rem', color: theme.palette.primary.main }}>
+              ₫
+            </Typography>
+          </Box>
         )
       }
     ];
@@ -341,8 +366,8 @@ export default function OrderTable({
     });
   };
 
-  const handleRowClick = (order) => {
-    onViewOrderDetail(order);
+  const handleRowClick = (orderId) => {
+    setExpandedRow(expandedRow === orderId ? null : orderId);
   };
 
   // Handle delivery assignment
@@ -391,18 +416,18 @@ export default function OrderTable({
   const tabs = [
     { 
       label: 'Tất cả', 
-      icon: <DocumentText size={20} />, 
-      tabType: 'all' 
+      tabType: 'all',
+      count: pagination?.total || 0 
     },
     { 
       label: 'Phiếu tạm', 
-      icon: <Document size={20} />, 
-      tabType: 'temporary' 
+      tabType: 'temporary',
+      count: null // Will be shown when active
     },
     { 
       label: 'Đã xử lý', 
-      icon: <TickCircle size={20} />, 
-      tabType: 'processed' 
+      tabType: 'processed',
+      count: null // Will be shown when active
     }
   ];
 
@@ -426,15 +451,29 @@ export default function OrderTable({
             onChange={handleTabChange}
             aria-label="order tabs"
           >
-            {tabs.map((tab, index) => (
-              <Tab
-                key={index}
-                label={tab.label}
-                icon={tab.icon}
-                iconPosition="start"
-                {...a11yProps(index)}
-              />
-            ))}
+            {tabs.map((tab, index) => {
+              const isActive = activeTab === index;
+              const displayCount = isActive ? (pagination?.total || 0) : null;
+              
+              return (
+                <Tab
+                  key={index}
+                  label={tab.label}
+                  icon={
+                    displayCount !== null && displayCount > 0 ? (
+                      <Chip 
+                        label={displayCount} 
+                        color={index === 0 ? "primary" : "default"}
+                        variant="light" 
+                        size="small" 
+                      />
+                    ) : null
+                  }
+                  iconPosition="end"
+                  {...a11yProps(index)}
+                />
+              );
+            })}
           </Tabs>
         </Box>
 
@@ -489,13 +528,24 @@ export default function OrderTable({
                   </Alert>
                 </Box>
               ) : (
-                <Table stickyHeader>
+                <Table 
+                  stickyHeader
+                  size="small"
+                  sx={{
+                    '& .MuiTableCell-root': {
+                      py: 1,
+                      px: 1.5,
+                      fontSize: '0.8125rem'
+                    },
+                    '& .MuiTableCell-head': {
+                      py: 1.5,
+                      fontWeight: 600,
+                      fontSize: '0.8125rem'
+                    }
+                  }}
+                >
                   <TableHead>
-                    <OrderTableHead 
-                      table={table} 
-                      selectedRows={selectedRows}
-                      onSelectAll={handleSelectAll}
-                    />
+                    <OrderTableHead table={table} />
                   </TableHead>
                   <TableBody>
                     {table.getRowModel().rows.map((row, index) => (
@@ -505,7 +555,10 @@ export default function OrderTable({
                         index={index}
                         selected={selectedRows.includes(index)}
                         onSelect={() => handleSelectRow(index)}
-                        onClick={() => handleRowClick(row.original)}
+                        onClick={() => handleRowClick(row.original.id)}
+                        expanded={expandedRow === row.original.id}
+                        order={row.original}
+                        onRefresh={onRefresh}
                       />
                     ))}
                   </TableBody>

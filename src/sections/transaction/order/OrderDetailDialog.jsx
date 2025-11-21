@@ -186,7 +186,7 @@ export default function OrderDetailDialog({ open, onClose, order, onRefresh }) {
                   <Grid size={4}>
                     <Box sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: 1 }}>
                       <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>
-                        Người nhận đặt
+                        Người đặt hàng
                       </Typography>
                       <Typography variant="subtitle2" sx={{ fontWeight: 500 }}>
                         {order.receiver?.name || 'N/A'}

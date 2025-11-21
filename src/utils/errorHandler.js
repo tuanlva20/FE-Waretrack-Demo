@@ -299,3 +299,110 @@ export const logError = (errorCode, context = '') => {
     console.groupEnd();
   }
 };
+
+/**
+ * Lấy error message từ parsed error để hiển thị cho người dùng
+ * Bao gồm cả validationErrors nếu có
+ * 
+ * @param {ErrorCode|Object} parsedError - Parsed error object
+ * @returns {string} Error message
+ * 
+ * @example
+ * // API response với validationErrors dạng object
+ * {
+ *   errorCode: "VAL_001",
+ *   errorMessage: "Dữ liệu không hợp lệ",
+ *   validationErrors: {
+ *     name: ["Tên không được để trống", "Tên phải có ít nhất 3 ký tự"],
+ *     email: "Email không đúng định dạng"
+ *   }
+ * }
+ * // Output: "Dữ liệu không hợp lệ. name: Tên không được để trống; name: Tên phải có ít nhất 3 ký tự; email: Email không đúng định dạng"
+ * 
+ * @example
+ * // API response với validationErrors dạng array
+ * {
+ *   errorCode: "VAL_001",
+ *   errorMessage: "Dữ liệu không hợp lệ",
+ *   validationErrors: [
+ *     { field: "name", message: "Tên không được để trống" },
+ *     { field: "email", message: "Email không đúng định dạng" }
+ *   ]
+ * }
+ * // Output: "Dữ liệu không hợp lệ. name: Tên không được để trống; email: Email không đúng định dạng"
+ * 
+ * @example
+ * // API response với errors array
+ * {
+ *   errorCode: "ORD_001",
+ *   errorMessage: "Không thể tạo đơn hàng",
+ *   errors: ["Sản phẩm không đủ tồn kho", "Khách hàng đã vượt hạn mức công nợ"]
+ * }
+ * // Output: "Không thể tạo đơn hàng. Sản phẩm không đủ tồn kho; Khách hàng đã vượt hạn mức công nợ"
+ */
+export const getErrorMessage = (parsedError) => {
+  if (!parsedError) {
+    return 'Đã xảy ra lỗi';
+  }
+
+  let mainMessage = '';
+
+  // Lấy main error message
+  if (typeof parsedError.getErrorMessage === 'function') {
+    mainMessage = parsedError.getErrorMessage();
+  } else if (parsedError.errorMessage) {
+    mainMessage = parsedError.errorMessage;
+  } else if (parsedError.message) {
+    mainMessage = parsedError.message;
+  } else {
+    mainMessage = 'Đã xảy ra lỗi';
+  }
+
+  // Thêm validationErrors nếu có
+  const validationMessages = [];
+  
+  if (parsedError.validationErrors) {
+    // Nếu validationErrors là object (key-value pairs)
+    if (typeof parsedError.validationErrors === 'object' && !Array.isArray(parsedError.validationErrors)) {
+      Object.entries(parsedError.validationErrors).forEach(([field, errors]) => {
+        if (Array.isArray(errors)) {
+          errors.forEach(error => {
+            validationMessages.push(`${field}: ${error}`);
+          });
+        } else if (typeof errors === 'string') {
+          validationMessages.push(`${field}: ${errors}`);
+        }
+      });
+    }
+    // Nếu validationErrors là array
+    else if (Array.isArray(parsedError.validationErrors)) {
+      parsedError.validationErrors.forEach(error => {
+        if (typeof error === 'string') {
+          validationMessages.push(error);
+        } else if (error.field && error.message) {
+          validationMessages.push(`${error.field}: ${error.message}`);
+        } else if (error.message) {
+          validationMessages.push(error.message);
+        }
+      });
+    }
+  }
+
+  // Thêm errors array nếu có
+  if (parsedError.errors && Array.isArray(parsedError.errors)) {
+    parsedError.errors.forEach(error => {
+      if (typeof error === 'string') {
+        validationMessages.push(error);
+      } else if (error.message) {
+        validationMessages.push(error.message);
+      }
+    });
+  }
+
+  // Kết hợp main message với validation messages
+  if (validationMessages.length > 0) {
+    return `${mainMessage}. ${validationMessages.join('; ')}`;
+  }
+
+  return mainMessage;
+};

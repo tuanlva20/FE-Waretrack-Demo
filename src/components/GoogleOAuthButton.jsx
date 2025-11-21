@@ -10,6 +10,7 @@ import { useSnackbar } from 'notistack';
 // project-imports
 import useAuth from 'hooks/useAuth';
 import AuthSocButton from 'sections/auth/AuthSocButton';
+import { getErrorMessage } from 'utils/errorHandler';
 
 // assets
 import imgGoogle from 'assets/images/auth/google.svg';
@@ -65,7 +66,8 @@ export default function GoogleOAuthButton({ mode = 'login', onSuccess, onError }
         enqueueSnackbar('Đăng nhập Google thành công!', { variant: 'success' });
         onSuccess?.();
       } catch (error) {
-        const errorMessage = error?.message || 'Đăng nhập Google thất bại. Vui lòng thử lại.';
+        // Sử dụng getErrorMessage để xử lý ErrorCode object từ axios interceptor
+        const errorMessage = getErrorMessage(error) || 'Đăng nhập Google thất bại. Vui lòng thử lại.';
         enqueueSnackbar(errorMessage, { variant: 'error' });
         onError?.(errorMessage);
       }
