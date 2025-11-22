@@ -32,13 +32,13 @@ import { NumericFormat } from 'react-number-format';
 
 // project-imports
 import MainCard from 'components/MainCard';
+import OrderStatusChip from 'components/OrderStatusChip';
 import TabPanel from 'components/TabPanel';
 import { a11yProps } from 'components/a11yProps';
 import {
   IndeterminateCheckbox,
   TablePagination
 } from 'components/third-party/react-table';
-import { ORDER_STATUS_COLORS } from 'types/order';
 import DeliveryAssignmentDialog from '../DeliveryAssignmentDialog';
 import OrderFilter from '../OrderFilter';
 import OrderTableHead from './OrderTableHead';
@@ -64,6 +64,7 @@ export default function OrderTable({
   onPageSizeChange,
   onCreateOrder,
   onEditOrder,
+  onProcessOrder,
   onViewOrderDetail,
   filters,
   onFiltersChange,
@@ -190,16 +191,7 @@ export default function OrderTable({
         meta: { align: 'center' },
         cell: ({ getValue }) => {
           const status = getValue();
-          const color = ORDER_STATUS_COLORS[status] || 'default';
-          
-          return (
-            <Chip
-              label={status}
-              color={color}
-              size="small"
-              sx={{ fontWeight: 500 }}
-            />
-          );
+          return <OrderStatusChip status={status} />;
         }
       },
       {
@@ -559,6 +551,7 @@ export default function OrderTable({
                         expanded={expandedRow === row.original.id}
                         order={row.original}
                         onRefresh={onRefresh}
+                        onProcessOrder={onProcessOrder}
                       />
                     ))}
                   </TableBody>

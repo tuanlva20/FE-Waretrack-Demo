@@ -49,6 +49,7 @@ export default function OrderListPage() {
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [showDetailDialog, setShowDetailDialog] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState(null);
+  const [isProcessMode, setIsProcessMode] = useState(false);
 
   // Fetch data function
   const fetchData = useCallback(async () => {
@@ -285,6 +286,14 @@ export default function OrderListPage() {
   // Handle edit order
   const handleEditOrder = useCallback((order) => {
     setSelectedOrder(order);
+    setIsProcessMode(false);
+    setShowCreateDialog(true);
+  }, []);
+
+  // Handle process order (xử lý đơn hàng)
+  const handleProcessOrder = useCallback((order) => {
+    setSelectedOrder(order);
+    setIsProcessMode(true);
     setShowCreateDialog(true);
   }, []);
 
@@ -299,6 +308,7 @@ export default function OrderListPage() {
     setShowCreateDialog(false);
     setShowDetailDialog(false);
     setSelectedOrder(null);
+    setIsProcessMode(false);
     if (shouldRefresh) {
       handleRefresh();
     }
@@ -350,6 +360,7 @@ export default function OrderListPage() {
         onPageSizeChange={handlePageSizeChange}
         onCreateOrder={handleCreateOrder}
         onEditOrder={handleEditOrder}
+        onProcessOrder={handleProcessOrder}
         onViewOrderDetail={handleViewOrderDetail}
         filters={filters}
         onFiltersChange={handleFiltersChange}
@@ -361,6 +372,7 @@ export default function OrderListPage() {
         open={showCreateDialog}
         onClose={handleDialogClose}
         editData={selectedOrder}
+        isProcessMode={isProcessMode}
       />
 
       {/* Order Detail Dialog */}

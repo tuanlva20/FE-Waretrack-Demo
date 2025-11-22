@@ -6,6 +6,7 @@ import AppBar from '@mui/material/AppBar';
 import Autocomplete from '@mui/material/Autocomplete';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
 import CircularProgress from '@mui/material/CircularProgress';
 import Dialog from '@mui/material/Dialog';
 import Divider from '@mui/material/Divider';
@@ -40,7 +41,7 @@ import {
     searchPersons,
     validateFundTransaction
 } from 'api/fund';
-import { getUsersList } from 'api/order';
+import { getOrderList, getUsersList } from 'api/order';
 import { openSnackbar } from 'api/snackbar';
 import { PERSON_TYPE } from 'types/fund';
 import { parseApiError } from 'utils/errorHandler';
@@ -68,7 +69,7 @@ const transactionSchema = yup.object().shape({
 
 // ==============================|| FUND DIALOG ||============================== //
 
-export default function FundDialog({ open, onClose, type = 'receipt', initialData = null }) {
+export default function FundDialog({ open, onClose, type = 'receipt', initialData = null, orderData = null }) {
   const theme = useTheme();
   const fullScreen = useMediaQuery(theme.breakpoints.down('sm'));
 
@@ -218,10 +219,50 @@ export default function FundDialog({ open, onClose, type = 'receipt', initialDat
   // Calculate total amount from selected orders
   useEffect(() => {
     if (selectedOrders.length > 0) {
-      const total = selectedOrders.reduce((sum, order) => sum + (order.totalAmount || 0), 0);
+      const total = selectedOrders.reduce((sum, order) => {
+        // Calculate from items if totalAmount not available
+        const orderTotal = order.totalAmount || 
+          ((order.items?.reduce((itemSum, item) => itemSum + item.totalPrice, 0) || 0) - (order.discountAmount || 0));
+        return sum + orderTotal;
+      }, 0);
       setValue('amount', total);
     }
   }, [selectedOrders, setValue]);
+
+  // Initialize with orderData if provided
+  useEffect(() => {
+    if (orderData && open) {
+      // Set selected orders with the provided order
+      setSelectedOrders([orderData]);
+      
+      // Set amount from order
+      const finalTotal = (orderData.items?.reduce((sum, item) => sum + item.totalPrice, 0) || 0) - (orderData.discountAmount || 0);
+      setValue('amount', finalTotal);
+      
+      // Set person from order (customer or receiver)
+      if (orderData.customer) {
+        const customerPerson = {
+          id: orderData.customer.id,
+          name: orderData.customer.name,
+          phone: orderData.customer.phone,
+          type: 'customer'
+        };
+        setPersons([customerPerson]);
+        setValue('personId', customerPerson.id);
+        setValue('personType', 'customer');
+      } else if (orderData.receiver) {
+        const receiverPerson = {
+          id: orderData.receiver.id,
+          name: orderData.receiver.name,
+          phone: orderData.receiver.phone,
+          type: 'employee'
+        };
+        setPersons([receiverPerson]);
+        setValue('personId', receiverPerson.id);
+        setValue('personType', 'employee');
+      }
+    }
+  }, [orderData, open, setValue]);
 
   // Initialize form with data
   useEffect(() => {
@@ -242,7 +283,8 @@ export default function FundDialog({ open, onClose, type = 'receipt', initialDat
       if (initialData.person) {
         setPersons([initialData.person]);
       }
-    } else {
+    } else if (!orderData) {
+      // Only reset if no orderData (orderData will be handled by its own useEffect)
       reset({
         code: '',
         transactionDate: new Date(),
@@ -255,8 +297,9 @@ export default function FundDialog({ open, onClose, type = 'receipt', initialDat
         isAccountingConfirmed: false
       });
       setPersons([]);
+      setSelectedOrders([]);
     }
-  }, [initialData, reset]);
+  }, [initialData, orderData, reset]);
 
   // Load data on open
   useEffect(() => {
@@ -522,6 +565,7 @@ export default function FundDialog({ open, onClose, type = 'receipt', initialDat
                         size="small"
                         options={orders}
                         getOptionLabel={(option) => option.code || ''}
+                        isOptionEqualToValue={(option, value) => option.id === value.id}
                         loading={loadingOrders}
                         value={selectedOrders}
                         onChange={(event, newValue) => {
@@ -599,10 +643,11 @@ export default function FundDialog({ open, onClose, type = 'receipt', initialDat
                     control={control}
                     render={({ field }) => (
                       <Autocomplete
-                        {...field}
                         size="small"
                         options={persons}
                         getOptionLabel={(option) => option.name || ''}
+                        isOptionEqualToValue={(option, value) => option.id === value?.id}
+                        value={persons.find(p => p.id === field.value) || null}
                         loading={loadingPersons}
                         onChange={(event, newValue) => {
                           field.onChange(newValue?.id || null);
@@ -767,5 +812,6 @@ FundDialog.propTypes = {
   open: PropTypes.bool.isRequired,
   onClose: PropTypes.func.isRequired,
   type: PropTypes.oneOf(['receipt', 'payment']).isRequired,
-  initialData: PropTypes.object
+  initialData: PropTypes.object,
+  orderData: PropTypes.object
 };

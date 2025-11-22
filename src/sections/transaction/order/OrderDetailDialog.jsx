@@ -26,7 +26,8 @@ import { useTheme } from '@mui/material/styles';
 import { NumericFormat } from 'react-number-format';
 
 // project-imports
-import { ORDER_STATUS_COLORS, ORDER_STATUS_WORKFLOW } from 'types/order';
+import OrderStatusChip from 'components/OrderStatusChip';
+import { ORDER_STATUS_WORKFLOW } from 'types/order';
 import CompleteOrderDialog from './workflow/CompleteOrderDialog';
 import ConfirmOrderDialog from './workflow/ConfirmOrderDialog';
 import DeliveryInfoDialog from './workflow/DeliveryInfoDialog';
@@ -133,12 +134,7 @@ export default function OrderDetailDialog({ open, onClose, order, onRefresh }) {
                       <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>
                         Trạng thái
                       </Typography>
-                      <Chip
-                        label={order.status}
-                        color={ORDER_STATUS_COLORS[order.status] || 'default'}
-                        size="small"
-                        sx={{ fontWeight: 500 }}
-                      />
+                      <OrderStatusChip status={order.status} />
                     </Box>
                   </Grid>
                   <Grid size={3}>

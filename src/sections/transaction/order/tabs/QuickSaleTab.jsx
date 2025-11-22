@@ -50,26 +50,42 @@ export default function QuickSaleTab({
         <Controller
           name="receiverId"
           control={control}
-          render={({ field }) => (
-            <Autocomplete
-              size={"small"}
-              options={users}
-              getOptionLabel={(option) => option.name || ''}
-              value={users.find(u => u.id === field.value) || null}
-              onChange={(event, newValue) => {
-                field.onChange(newValue ? newValue.id : null);
-              }}
-              isOptionEqualToValue={(option, value) => option.id === value?.id}
-              renderInput={(params) => (
-                <TextField
-                  {...params}
-                  size={isMobile ? "medium" : "small"}
-                  placeholder="Chọn nhân viên"
-                  error={!!errors.receiverId}
-                />
-              )}
-            />
-          )}
+          render={({ field }) => {
+            // Type-safe comparison: convert both to string for comparison
+            // Handle null/undefined field.value
+            const selectedUser = field.value != null 
+              ? users.find(u => String(u.id) === String(field.value))
+              : null;
+            
+            return (
+              <Autocomplete
+                size={"small"}
+                options={users}
+                getOptionLabel={(option) => option.name || ''}
+                value={selectedUser || null}
+                onChange={(event, newValue) => {
+                  field.onChange(newValue ? newValue.id : null);
+                }}
+                filterOptions={(options, { inputValue }) => {
+                  if (!inputValue) return options;
+                  const searchLower = inputValue.toLowerCase();
+                  return options.filter(option => 
+                    option.name?.toLowerCase().includes(searchLower) ||
+                    option.phone?.includes(inputValue)
+                  );
+                }}
+                isOptionEqualToValue={(option, value) => String(option.id) === String(value?.id)}
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    size={isMobile ? "medium" : "small"}
+                    placeholder="Tìm theo tên hoặc SĐT"
+                    error={!!errors.receiverId}
+                  />
+                )}
+              />
+            );
+          }}
         />
       </Box>
 

@@ -93,6 +93,7 @@ const orderFormSchema = yup.object().shape({
   customerId: yup.number().nullable(),
   receiverId: yup.number().nullable(),
   creatorId: yup.number().nullable(),
+  driverId: yup.number().nullable(),
   priceTable: yup.string().required('Bảng giá là bắt buộc'),
   discountAmount: yup.number().min(0, 'Giảm giá không được âm'),
   paidAmount: yup.number().min(0, 'Số tiền đã trả không được âm'),
@@ -111,6 +112,7 @@ const defaultOrderFormValues = {
   customerId: null,
   receiverId: null,
   creatorId: null,
+  driverId: null,
   priceTable: 'Bảng giá chung',
   discountAmount: 0,
   paidAmount: 0,
@@ -121,7 +123,7 @@ const defaultOrderFormValues = {
   items: []
 };
 
-export default function OrderDialog({ open, onClose, editData = null }) {
+export default function OrderDialog({ open, onClose, editData = null, isProcessMode = false }) {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const isTablet = useMediaQuery(theme.breakpoints.between('md', 'lg'));
@@ -160,7 +162,7 @@ export default function OrderDialog({ open, onClose, editData = null }) {
   });
 
   const isEdit = Boolean(editData);
-  const dialogTitle = isEdit ? 'Sửa đơn hàng' : 'Tạo đơn hàng mới';
+  const dialogTitle = isProcessMode ? 'Xử lý đơn hàng' : (isEdit ? 'Sửa đơn hàng' : 'Tạo đơn hàng mới');
 
   // Form setup
   const {
@@ -212,14 +214,6 @@ export default function OrderDialog({ open, onClose, editData = null }) {
           
           // Set default price table for new orders
           setPriceTables([{ id: 1, name: 'Bảng giá chung', isDefault: true }]);
-          
-          console.log('Data loaded successfully:', {
-            customers: customersData.length,
-            users: usersData.length,
-            categories: categoriesData.length,
-            goods: goodsResponse.goods?.length || 0,
-            pagination: goodsResponse.pagination
-          });
         } catch (error) {
           console.error('Error loading data:', error);
           
@@ -255,12 +249,26 @@ export default function OrderDialog({ open, onClose, editData = null }) {
 
   // Reset form when dialog opens/closes or edit data changes
   useEffect(() => {
-    if (open) {
+    if (open && isDataLoaded) {
       if (isEdit && editData) {
-        // Populate form with edit data
+        // Set IDs from nested objects first
+        if (editData.receiver?.id) {
+          setValue('receiverId', editData.receiver.id);
+        }
+        if (editData.customer?.id) {
+          setValue('customerId', editData.customer.id);
+        }
+        if (editData.creator?.id) {
+          setValue('creatorId', editData.creator.id);
+        }
+        if (editData.driver?.id) {
+          setValue('driverId', editData.driver.id);
+        }
+        
+        // Populate other form fields
         Object.keys(editData).forEach(key => {
-          if (key in defaultOrderFormValues) {
-            setValue(key, editData[key], { shouldValidate: true, shouldDirty: true });
+          if (key in defaultOrderFormValues && !['receiver', 'customer', 'creator', 'driver'].includes(key)) {
+            setValue(key, editData[key]);
           }
         });
         setOrderItems(editData.items || []);
@@ -275,7 +283,7 @@ export default function OrderDialog({ open, onClose, editData = null }) {
         }
       }
     }
-  }, [open, isEdit, editData, reset, setValue, user]);
+  }, [open, isEdit, editData, reset, setValue, user, isDataLoaded, users]);
 
   const handleClose = () => {
     reset(defaultOrderFormValues);
@@ -688,10 +696,7 @@ export default function OrderDialog({ open, onClose, editData = null }) {
         items: orderItems
       };
       
-      console.log('Order data before validation:', orderData);
-      
       const validation = validateOrderData(orderData);
-      console.log('Validation result:', validation);
       
       if (!validation.isValid) {
         console.error('Validation failed:', validation.errors);
@@ -706,22 +711,25 @@ export default function OrderDialog({ open, onClose, editData = null }) {
 
       // Format data for API
       const formattedData = formatOrderForAPI(orderData);
-      console.log('Formatted data for API:', formattedData);
       
       let result;
-      if (isEdit) {
+      if (isProcessMode) {
+        // Process mode: Update order status to "Đang giao hàng"
+        const processData = {
+          ...formattedData,
+          status: ORDER_STATUS.DELIVERING
+        };
+        result = await updateOrder(editData.id, processData);
+      } else if (isEdit) {
         result = await updateOrder(editData.id, formattedData);
       } else {
-        console.log('Creating new order...');
         result = await createOrder(formattedData);
       }
-
-      console.log('Order created successfully:', result);
 
       // Show success message
       openSnackbar({
         open: true,
-        message: `${isEdit ? 'Cập nhật' : 'Tạo'} đơn hàng thành công`,
+        message: isProcessMode ? 'Đơn hàng đã chuyển sang trạng thái giao hàng' : `${isEdit ? 'Cập nhật' : 'Tạo'} đơn hàng thành công`,
         variant: 'alert',
         alert: { color: 'success' },
         anchorOrigin: { vertical: 'bottom', horizontal: 'left' }
@@ -791,7 +799,7 @@ export default function OrderDialog({ open, onClose, editData = null }) {
             <Stack direction="row" spacing={1}>
               <Button
                 variant="contained"
-                startIcon={<Save2 />}
+                startIcon={isProcessMode ? <TruckFast /> : <Save2 />}
                 onClick={handleSubmit(onSubmit)}
                 disabled={isSubmitting || orderItems.length === 0}
                 sx={{
@@ -805,7 +813,7 @@ export default function OrderDialog({ open, onClose, editData = null }) {
                   }
                 }}
               >
-                Đặt hàng
+                {isProcessMode ? 'Giao hàng' : 'Đặt hàng'}
               </Button>
             </Stack>
           </Toolbar>
@@ -1163,10 +1171,13 @@ export default function OrderDialog({ open, onClose, editData = null }) {
                     <DeliveryTab
                       control={control}
                       customers={customers}
+                      users={users}
                       errors={errors}
                       watchedValues={watchedValues}
                       handleAmountChange={handleAmountChange}
                       handleAmountFocus={handleAmountFocus}
+                      setValue={setValue}
+                      isProcessMode={isProcessMode}
                     />
                   )}
                 </Stack>
@@ -1594,20 +1605,17 @@ export default function OrderDialog({ open, onClose, editData = null }) {
                     variant="contained"
                     size="large"
                     fullWidth
+                    startIcon={isProcessMode ? <TruckFast /> : undefined}
                     sx={{ 
                       mt: isMobile ? 1 : 2,
                       py: isMobile ? 1.25 : 1,
                       fontSize: isMobile ? '1rem' : '1rem',
                       fontWeight: 700
                     }}
-                    onClick={(e) => {
-                      console.log('Button clicked!');
-                      console.log('Form state:', { isSubmitting, orderItems: orderItems.length, debtExceeded: debtInfoCalculated.isDebtExceeded, receiverId: watchedValues.receiverId, customerId: watchedValues.customerId });
-                      handleSubmit(onSubmit)(e);
-                    }}
+                    onClick={handleSubmit(onSubmit)}
                     disabled={isSubmitting || orderItems.length === 0 || debtInfoCalculated.isDebtExceeded || !((activeTab === 0 && watchedValues.receiverId) || (activeTab === 1 && watchedValues.customerId))}
                   >
-                    ĐẶT HÀNG
+                    {isProcessMode ? 'GIAO HÀNG' : 'ĐẶT HÀNG'}
                   </Button>
                 </Stack>
               </Box>
