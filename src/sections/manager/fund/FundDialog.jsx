@@ -279,7 +279,6 @@ export default function FundDialog({ open, onClose, type = 'receipt', initialDat
           id: orderData.customer.id,
           name: orderData.customer.name,
           phone: orderData.customer.phone,
-dd
         };
         setPersons([customerPerson]);
         setValue('personId', customerPerson.id);

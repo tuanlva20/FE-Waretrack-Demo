@@ -33,7 +33,7 @@ import ConfirmOrderDialog from './workflow/ConfirmOrderDialog';
 import DeliveryInfoDialog from './workflow/DeliveryInfoDialog';
 
 // assets
-import { CloseCircle, Star1 } from 'iconsax-reactjs';
+import { CloseCircle, DocumentText } from 'iconsax-reactjs';
 
 // ==============================|| ORDER DETAIL DIALOG ||============================== //
 
@@ -391,12 +391,21 @@ export default function OrderDetailDialog({ open, onClose, order, onRefresh }) {
         <DialogActions sx={{ p: 3, gap: 1 }}>
           <Button
             variant="contained"
-            color="success"
-            startIcon={<Star1 />}
-            onClick={handleProcessOrder}
+            color="primary"
+            startIcon={<DocumentText />}
+            // onClick={handleCancelOrder}
             disabled={!ORDER_STATUS_WORKFLOW[order.status]?.length}
           >
-            Xử lý đơn hàng
+            Lập phiếu thu
+          </Button>
+          <Button
+            variant="contained"
+            color="error"
+            startIcon={<CloseCircle />}
+            // onClick={handleCancelOrder}
+            disabled={!ORDER_STATUS_WORKFLOW[order.status]?.length}
+          >
+            Hủy đơn
           </Button>
           <Button
             variant="outlined"

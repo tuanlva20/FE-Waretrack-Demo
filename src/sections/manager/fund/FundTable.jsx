@@ -3,7 +3,6 @@ import { useCallback, useMemo, useState } from 'react';
 
 // material-ui
 import Checkbox from '@mui/material/Checkbox';
-import Chip from '@mui/material/Chip';
 import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
 import Table from '@mui/material/Table';
@@ -19,10 +18,9 @@ import Typography from '@mui/material/Typography';
 // project-imports
 import { formatCurrency } from 'api/fund';
 import MainCard from 'components/MainCard';
-import { TRANSACTION_TYPE_LABELS } from 'types/fund';
 
 // assets
-import { Edit2, Eye, Star, Trash } from 'iconsax-reactjs';
+import { Edit2, Eye, Trash } from 'iconsax-reactjs';
 
 // utils
 import { format } from 'date-fns';
@@ -37,8 +35,7 @@ export default function FundTable({
   onPageSizeChange,
   onEdit,
   onView,
-  onDelete,
-  onFavorite
+  onDelete
 }) {
   const [selectedRows, setSelectedRows] = useState([]);
 
@@ -132,15 +129,9 @@ export default function FundTable({
                   disabled={loading}
                 />
               </TableCell>
-              <TableCell>
-                <IconButton size="small" disabled>
-                  <Star size={18} />
-                </IconButton>
-              </TableCell>
               <TableCell>STT</TableCell>
               <TableCell>Mã phiếu</TableCell>
               <TableCell>Thời gian</TableCell>
-              <TableCell>Loại thu chi</TableCell>
               <TableCell align="right">Giá trị</TableCell>
               <TableCell>Người nộp/nhận</TableCell>
               <TableCell>Nhân viên</TableCell>
@@ -150,13 +141,13 @@ export default function FundTable({
           <TableBody>
             {loading ? (
               <TableRow>
-                <TableCell colSpan={10} align="center" sx={{ py: 3 }}>
+                <TableCell colSpan={8} align="center" sx={{ py: 3 }}>
                   <Typography variant="body2">Đang tải dữ liệu...</Typography>
                 </TableCell>
               </TableRow>
             ) : data.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={10} align="center" sx={{ py: 3 }}>
+                <TableCell colSpan={8} align="center" sx={{ py: 3 }}>
                   <Typography variant="body2" color="text.secondary">
                     Không có dữ liệu
                   </Typography>
@@ -185,15 +176,6 @@ export default function FundTable({
                       onChange={() => handleSelectRow(row.id)}
                     />
                   </TableCell>
-                  <TableCell>
-                    <IconButton
-                      size="small"
-                      onClick={() => onFavorite && onFavorite(row.id)}
-                      sx={{ color: 'warning.main' }}
-                    >
-                      <Star size={18} variant={row.isFavorite ? 'Bold' : 'Linear'} />
-                    </IconButton>
-                  </TableCell>
                   <TableCell>{calculateSTT(index)}</TableCell>
                   <TableCell>
                     <Typography variant="body2" fontWeight={500}>
@@ -202,20 +184,6 @@ export default function FundTable({
                   </TableCell>
                   <TableCell>
                     <Typography variant="body2">{formatDate(row.transactionDate)}</Typography>
-                  </TableCell>
-                  <TableCell>
-                    <Stack spacing={0.5}>
-                      <Chip
-                        label={TRANSACTION_TYPE_LABELS[row.type]}
-                        size="small"
-                        color={getTransactionTypeColor(row.type)}
-                        variant="light"
-                        sx={{ width: 'fit-content' }}
-                      />
-                      <Typography variant="caption" color="text.secondary">
-                        {row.category?.name || '-'}
-                      </Typography>
-                    </Stack>
                   </TableCell>
                   <TableCell align="right">
                     <Typography variant="body2" fontWeight={500}>
@@ -226,7 +194,7 @@ export default function FundTable({
                     <Typography variant="body2">{row.person?.name || '-'}</Typography>
                   </TableCell>
                   <TableCell>
-                    <Typography variant="body2">{row.employee?.name || '-'}</Typography>
+                    <Typography variant="body2">{row.employeeName || row.employee?.name || '-'}</Typography>
                   </TableCell>
                   <TableCell align="center">
                     <Stack direction="row" spacing={0.5} justifyContent="center" className="action-buttons">
@@ -283,6 +251,5 @@ FundTable.propTypes = {
   onPageSizeChange: PropTypes.func,
   onEdit: PropTypes.func,
   onView: PropTypes.func,
-  onDelete: PropTypes.func,
-  onFavorite: PropTypes.func
+  onDelete: PropTypes.func
 };

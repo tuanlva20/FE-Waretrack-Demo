@@ -207,6 +207,16 @@ export default function DeliveryAssignmentDialog({ open, onClose, selectedOrders
                   <Typography variant="body2">
                     <strong>Điện thoại:</strong> {selectedEmployee.phone}
                   </Typography>
+                  {selectedEmployee.email && (
+                    <Typography variant="body2">
+                      <strong>Email:</strong> {selectedEmployee.email}
+                    </Typography>
+                  )}
+                  {selectedEmployee.address && (
+                    <Typography variant="body2">
+                      <strong>Địa chỉ:</strong> {selectedEmployee.address}
+                    </Typography>
+                  )}
                   {selectedEmployee.department && (
                     <Typography variant="body2">
                       <strong>Phòng ban:</strong> {selectedEmployee.department.name}

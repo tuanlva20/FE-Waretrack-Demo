@@ -22,11 +22,11 @@ import { useTheme } from '@mui/material/styles';
 // third-party
 import { rankItem } from '@tanstack/match-sorter-utils';
 import {
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable
+    getCoreRowModel,
+    getFilteredRowModel,
+    getPaginationRowModel,
+    getSortedRowModel,
+    useReactTable
 } from '@tanstack/react-table';
 import { NumericFormat } from 'react-number-format';
 
@@ -37,10 +37,10 @@ import OrderStatusChip from 'components/OrderStatusChip';
 import TabPanel from 'components/TabPanel';
 import { a11yProps } from 'components/a11yProps';
 import {
-  IndeterminateCheckbox,
-  TablePagination
+    IndeterminateCheckbox,
+    TablePagination
 } from 'components/third-party/react-table';
-import { SALES_CHANNEL } from 'types/order';
+import { ORDER_STATUS, SALES_CHANNEL } from 'types/order';
 import DeliveryAssignmentDialog from '../DeliveryAssignmentDialog';
 import OrderFilter from '../OrderFilter';
 import OrderTableHead from './OrderTableHead';
@@ -110,15 +110,19 @@ export default function OrderTable({
       { 
         header: 'STT', 
         accessorKey: 'id', 
-        meta: { align: 'center' },
-        cell: ({ row }) => calculateSTT(row.index)
+        meta: { align: 'center', style: { width: '50px' } },
+        cell: ({ row }) => (
+          <Typography variant="body2" sx={{ fontSize: '0.8125rem' }}>
+            {calculateSTT(row.index)}
+          </Typography>
+        )
       },
       {
         header: 'Mã đặt hàng',
         accessorKey: 'code',
         meta: { 
           align: 'left',
-          style: { minWidth: '100px' }
+          style: { minWidth: '85px', maxWidth: '100px' }
         },
         cell: ({ getValue }) => (
           <Typography variant="body2" sx={{ fontWeight: 600, color: 'primary.main', fontSize: '0.8125rem' }}>
@@ -131,14 +135,16 @@ export default function OrderTable({
         accessorKey: 'createdAt',
         meta: { 
           align: 'center',
-          style: { minWidth: '90px' }
+          style: { minWidth: '85px', maxWidth: '95px' }
         },
         cell: ({ getValue }) => {
           const date = new Date(getValue());
           return (
-            <Typography variant="body2" sx={{ fontSize: '0.8125rem' }}>
-              {date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: '2-digit' })}
-            </Typography>
+            <Tooltip title={date.toLocaleString('vi-VN')} placement="top">
+              <Typography variant="body2" sx={{ fontSize: '0.8125rem' }}>
+                {date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: '2-digit' })}
+              </Typography>
+            </Tooltip>
           );
         }
       },
@@ -147,12 +153,12 @@ export default function OrderTable({
         accessorKey: 'customer',
         meta: { 
           align: 'left',
-          style: { minWidth: '130px', maxWidth: '180px' }
+          style: { minWidth: '110px', maxWidth: '140px' }
         },
         cell: ({ getValue }) => {
           const customer = getValue();
           return (
-            <Tooltip title={`${customer?.name || 'N/A'} - ${customer?.phone || ''}`} placement="top">
+            <Tooltip title={`${customer?.name || 'N/A'}${customer?.phone ? ' - ' + customer.phone : ''}`} placement="top">
               <Typography 
                 variant="body2" 
                 sx={{ 
@@ -174,7 +180,7 @@ export default function OrderTable({
         accessorKey: 'expectedDeliveryDate',
         meta: { 
           align: 'center',
-          style: { minWidth: '90px' }
+          style: { minWidth: '85px', maxWidth: '95px' }
         },
         cell: ({ getValue }) => {
           const date = getValue() ? new Date(getValue()) : null;
@@ -190,18 +196,18 @@ export default function OrderTable({
       {
         header: 'Trạng thái',
         accessorKey: 'status',
-        meta: { align: 'center' },
+        meta: { align: 'center'},
         cell: ({ getValue }) => {
           const status = getValue();
           return <OrderStatusChip status={status} />;
         }
       },
       {
-        header: 'Người nhận hàng',
+        header: 'Người nhận',
         accessorKey: 'receiver',
         meta: { 
           align: 'left',
-          style: { minWidth: '110px', maxWidth: '140px' }
+          style: { minWidth: '95px', maxWidth: '120px' }
         },
         cell: ({ getValue }) => {
           const receiver = getValue();
@@ -279,7 +285,7 @@ export default function OrderTable({
       {
         header: 'Kênh bán',
         accessorKey: 'salesChannel',
-        meta: { align: 'center' },
+        meta: { align: 'center', style: { minWidth: '85px', maxWidth: '145px' } },
         cell: ({ getValue }) => {
           const channel = getValue();
           const isQuickSale = channel === 'Bán Nhanh';
@@ -365,17 +371,33 @@ export default function OrderTable({
 
   // Handle delivery assignment
   const handleOpenDeliveryDialog = () => {
-    // Kiểm tra xem các đơn hàng đã chọn có phải là "Bán Giao Hàng" không
     const selectedOrders = selectedRows.map(index => data[index]);
+    
+    // Kiểm tra xem các đơn hàng đã chọn có phải là "Bán Giao Hàng" không
     const nonDeliveryOrders = selectedOrders.filter(order => order.salesChannel !== SALES_CHANNEL.DELIVERY_SALE);
     
     if (nonDeliveryOrders.length > 0) {
-      // Hiển thị thông báo lỗi
       openSnackbar({
         open: true,
         message: `Không thể cài đặt giao hàng cho ${nonDeliveryOrders.length} đơn hàng "Bán Nhanh". Vui lòng chỉ chọn các đơn hàng "Bán Giao Hàng".`,
         variant: 'alert',
-        alert: { color: 'error' }
+        alert: { color: 'error' },
+        anchorOrigin: { vertical: 'bottom', horizontal: 'left' }
+      });
+      return;
+    }
+    
+    // Kiểm tra xem các đơn hàng đã chọn có phải là "Phiếu tạm" không
+    const nonTemporaryOrders = selectedOrders.filter(order => order.status !== ORDER_STATUS.TEMPORARY);
+    
+    if (nonTemporaryOrders.length > 0) {
+      const statusList = [...new Set(nonTemporaryOrders.map(order => order.status))].join(', ');
+      openSnackbar({
+        open: true,
+        message: `Chỉ có thể cài đặt giao hàng cho đơn hàng "Phiếu tạm". Có ${nonTemporaryOrders.length} đơn hàng đang ở trạng thái: ${statusList}`,
+        variant: 'alert',
+        alert: { color: 'error' },
+        anchorOrigin: { vertical: 'bottom', horizontal: 'left' }
       });
       return;
     }
@@ -402,14 +424,18 @@ export default function OrderTable({
   const handleTabChange = (event, newValue) => {
     setActiveTab(newValue);
     
-    // Map tab index to tabType for API
-    const tabTypes = ['all', 'temporary', 'processed'];
-    const tabType = tabTypes[newValue];
+    // Map tab index to status for API
+    const tabStatuses = [null, ORDER_STATUS.TEMPORARY, ORDER_STATUS.DELIVERING, ORDER_STATUS.DEBT];
+    const status = tabStatuses[newValue];
     
-    // Update filters with new tabType while preserving ALL other filters
+    // Update filters with new status while preserving ALL other filters
+    // Remove tabType and use status instead
+    const newFilters = { ...filters };
+    delete newFilters.tabType;
+    
     onFiltersChange({
-      ...filters,
-      tabType,
+      ...newFilters,
+      status: status || undefined, // undefined for "all" tab
       page: 1 // Reset to first page when changing tab
     });
   };
@@ -424,17 +450,22 @@ export default function OrderTable({
   const tabs = [
     { 
       label: 'Tất cả', 
-      tabType: 'all',
+      status: null,
       count: pagination?.total || 0 
     },
     { 
       label: 'Phiếu tạm', 
-      tabType: 'temporary',
+      status: ORDER_STATUS.TEMPORARY,
       count: null // Will be shown when active
     },
     { 
-      label: 'Đã xử lý', 
-      tabType: 'processed',
+      label: 'Đang giao hàng', 
+      status: ORDER_STATUS.DELIVERING,
+      count: null // Will be shown when active
+    },
+    { 
+      label: 'Còn công nợ', 
+      status: ORDER_STATUS.DEBT,
       count: null // Will be shown when active
     }
   ];
@@ -540,15 +571,17 @@ export default function OrderTable({
                   stickyHeader
                   size="small"
                   sx={{
+                    borderCollapse: 'collapse',
                     '& .MuiTableCell-root': {
-                      py: 1,
-                      px: 1.5,
+                      // px: 1,
+                      // py: 0.75,
                       fontSize: '0.8125rem'
                     },
                     '& .MuiTableCell-head': {
-                      py: 1.5,
                       fontWeight: 600,
-                      fontSize: '0.8125rem'
+                      fontSize: '0.8125rem',
+                      // px: 1,
+                      // py: 1
                     }
                   }}
                 >

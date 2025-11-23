@@ -6,7 +6,6 @@ import router from 'routes';
 import ThemeCustomization from 'themes';
 
 import Snackbar from 'components/@extended/Snackbar';
-import Customization from 'components/Customization';
 import Locales from 'components/Locales';
 import RTLLayout from 'components/RTLLayout';
 import ScrollTop from 'components/ScrollTop';
@@ -33,7 +32,7 @@ export default function App() {
                   <>
                     <Notistack>
                       <RouterProvider router={router} />
-                      <Customization />
+                      {/* <Customization /> */}
                       <Snackbar />
                     </Notistack>
                   </>

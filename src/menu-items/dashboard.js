@@ -25,16 +25,9 @@ const loadingMenu = {
       children: [
         {
           id: 'default1',
-          title: 'loading',
+          title: 'Mặc định',
           type: 'item',
           url: '/dashboard/default',
-          breadcrumbs: false
-        },
-        {
-          id: 'analytics1',
-          title: 'loading',
-          type: 'item',
-          url: '/dashboard/analytics',
           breadcrumbs: false
         }
       ]

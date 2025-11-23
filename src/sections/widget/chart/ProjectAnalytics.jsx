@@ -210,7 +210,7 @@ export default function ProjectAnalytics() {
                   divider
                   secondaryAction={
                     <Stack sx={{ gap: 0.25, alignItems: 'flex-end' }}>
-                      <Typography variant="subtitle1">+2,100</Typography>
+                      <Typography variant="subtitle1">+2,100k</Typography>
                       <Typography sx={{ color: 'success.main', display: 'flex', alignItems: 'center', gap: 0.5 }}>
                         <ArrowUp style={{ transform: 'rotate(45deg)' }} size={14} /> 30.6%
                       </Typography>
@@ -224,14 +224,14 @@ export default function ProjectAnalytics() {
                   </ListItemAvatar>
                   <ListItemText
                     primary={<Typography sx={{ color: 'text.secondary' }}>Doanh thu</Typography>}
-                    secondary={<Typography variant="subtitle1">$5,667</Typography>}
+                    secondary={<Typography variant="subtitle1">5,667,000</Typography>}
                   />
                 </ListItem>
                 <ListItem
                   divider
                   secondaryAction={
                     <Stack sx={{ gap: 0.25, alignItems: 'flex-end' }}>
-                      <Typography variant="subtitle1">-26</Typography>
+                      <Typography variant="subtitle1">-26k</Typography>
                       <Typography sx={{ color: 'warning.main', display: 'flex', alignItems: 'center', gap: 0.5 }}>
                         <ArrowSwapHorizontal size={14} /> 5%
                       </Typography>
@@ -245,13 +245,13 @@ export default function ProjectAnalytics() {
                   </ListItemAvatar>
                   <ListItemText
                     primary={<Typography sx={{ color: 'text.secondary' }}>Chi phí</Typography>}
-                    secondary={<Typography variant="subtitle1">128</Typography>}
+                    secondary={<Typography variant="subtitle1">128,000</Typography>}
                   />
                 </ListItem>
                 <ListItem
                   secondaryAction={
                     <Stack sx={{ gap: 0.25, alignItems: 'flex-end' }}>
-                      <Typography variant="subtitle1">+200</Typography>
+                      <Typography variant="subtitle1">+200k</Typography>
                       <Typography sx={{ color: 'success.main', display: 'flex', alignItems: 'center', gap: 0.5 }}>
                         <ArrowUp style={{ transform: 'rotate(45deg)' }} size={14} /> 10.6%
                       </Typography>
@@ -265,7 +265,7 @@ export default function ProjectAnalytics() {
                   </ListItemAvatar>
                   <ListItemText
                     primary={<Typography sx={{ color: 'text.secondary' }}>Lợi nhuận</Typography>}
-                    secondary={<Typography variant="subtitle1">$2,500</Typography>}
+                    secondary={<Typography variant="subtitle1">2,500,000</Typography>}
                   />
                 </ListItem>
               </List>

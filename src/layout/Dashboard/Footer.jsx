@@ -18,13 +18,14 @@ export default function Footer() {
   return (
     <Stack direction={{ sm: 'row' }} sx={{ gap: 1, justifyContent: 'space-between', alignItems: 'center', pt: 3, mt: 'auto' }}>
       <Typography variant="caption">
-        &copy; Able Pro crafted with ♥ by Team{' '}
-        <Link href="https://www.phoenixcoded.net/" target="_blank" underline="none">
+        &copy; Nhà Phân Phối Hà Tiên Gia Lai -
+        <Link href="https://www.hatiengialai.com/" target="_blank" underline="none">
           {' '}
-          Phoenixcoded
+          hatiengialai.com
         </Link>
+        . All rights reserved.
       </Typography>
-      <Stack direction="row" sx={{ gap: 1.5, justifyContent: 'space-between', alignItems: 'center' }}>
+      {/* <Stack direction="row" sx={{ gap: 1.5, justifyContent: 'space-between', alignItems: 'center' }}>
         <Link component={RouterLink} to="https://ableproadmin.com" target="_blank" variant="caption" color="text.primary">
           Home
         </Link>
@@ -34,7 +35,7 @@ export default function Footer() {
         <Link component={RouterLink} to={SupportLink} target="_blank" variant="caption" color="text.primary">
           Support
         </Link>
-      </Stack>
+      </Stack> */}
     </Stack>
   );
 }

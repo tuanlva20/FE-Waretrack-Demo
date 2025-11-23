@@ -322,7 +322,15 @@ export default function OrderListPage() {
       handleRefresh();
     } catch (error) {
       console.error('Error assigning delivery:', error);
-      enqueueSnackbar('Lỗi khi cài đặt giao hàng', { variant: 'error' });
+      
+      // Handle specific error code DEL_003
+      if (error.errorCode === 'DEL_003') {
+        enqueueSnackbar('Đơn hàng đã được giao. Vui lòng chọn đơn khác!', { variant: 'error' });
+      } else {
+        // Generic error message
+        const errorMessage = error.errorMessage || error.message || 'Lỗi khi cài đặt giao hàng';
+        enqueueSnackbar(errorMessage, { variant: 'error' });
+      }
     }
   }, [enqueueSnackbar, handleRefresh]);
 

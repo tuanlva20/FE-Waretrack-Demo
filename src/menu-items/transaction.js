@@ -1,11 +1,12 @@
 // assets
-import { Clock, Receipt, ShoppingCart } from 'iconsax-reactjs';
+import { Add, Clock, Receipt, ShoppingCart } from 'iconsax-reactjs';
 
 // icons
 const icons = {
   order: ShoppingCart,
   invoice: Receipt,
-  history: Clock
+  history: Clock,
+  import: Add
 };
 
 // ==============================|| MENU ITEMS - TRANSACTION ||============================== //
@@ -30,6 +31,14 @@ const transaction = {
       url: '/transaction/return',
       breadcrumbs: false,
       icon: icons.order
+    },
+    {
+      id: 'nhap-hang',
+      title: 'Nhập hàng',
+      type: 'item',
+      url: '/transaction/import',
+      breadcrumbs: false,
+      icon: icons.import
     },
     {
       id: 'hoa-don',

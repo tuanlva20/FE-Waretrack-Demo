@@ -6,6 +6,7 @@ import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
 import CircularProgress from '@mui/material/CircularProgress';
+import Collapse from '@mui/material/Collapse';
 import Divider from '@mui/material/Divider';
 import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
@@ -21,20 +22,25 @@ import { useTheme } from '@mui/material/styles';
 
 // third-party
 import {
-    flexRender,
-    getCoreRowModel,
-    getSortedRowModel,
-    useReactTable
+  flexRender,
+  getCoreRowModel,
+  getSortedRowModel,
+  useReactTable
 } from '@tanstack/react-table';
+import { NumericFormat } from 'react-number-format';
 
 // project-imports
+import { getDeliveryDetail } from 'api/delivery';
+import { getOrderDetail } from 'api/order';
 import MainCard from 'components/MainCard';
+import OrderStatusChip from 'components/OrderStatusChip';
 import { HeaderSort, TablePagination } from 'components/third-party/react-table';
+import OrderDetailDialog from 'sections/transaction/order/OrderDetailDialog';
 import DeliveryFilter from './DeliveryFilter';
 import DeliveryPrintDialog from './DeliveryPrintDialog';
 
 // assets
-import { DocumentDownload, Eye, Printer, TruckFast } from 'iconsax-reactjs';
+import { ArrowDown2, ArrowUp2, DocumentDownload, Eye, Printer, TruckFast } from 'iconsax-reactjs';
 
 // ==============================|| DELIVERY TABLE ||============================== //
 
@@ -52,6 +58,11 @@ export default function DeliveryTable({
   const [sorting, setSorting] = useState([{ id: 'deliveryDate', desc: true }]);
   const [printDialogOpen, setPrintDialogOpen] = useState(false);
   const [selectedDeliveryId, setSelectedDeliveryId] = useState(null);
+  const [expandedRows, setExpandedRows] = useState({});
+  const [deliveryOrders, setDeliveryOrders] = useState({});
+  const [loadingOrders, setLoadingOrders] = useState({});
+  const [selectedOrder, setSelectedOrder] = useState(null);
+  const [orderDetailOpen, setOrderDetailOpen] = useState(false);
 
   // Calculate STT based on pagination
   const calculateSTT = (rowIndex) => {
@@ -63,7 +74,7 @@ export default function DeliveryTable({
   // Status colors
   const getStatusColor = (status) => {
     const statusColors = {
-      'Đang giao': 'warning',
+      'Đang giao': 'secondary',
       'Hoàn thành': 'success',
       'Đã hủy': 'error'
     };
@@ -125,7 +136,7 @@ export default function DeliveryTable({
           return (
             <Stack spacing={0.5}>
               <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                {employee?.fullName || 'N/A'}
+                {employee?.name || ''}
               </Typography>
               <Typography variant="caption" color="textSecondary">
                 {employee?.code || ''} • {employee?.phone || ''}
@@ -153,7 +164,7 @@ export default function DeliveryTable({
         meta: { align: 'center' },
         cell: ({ getValue }) => (
           <Chip
-            label={getValue()}
+            label={getValue() || 0}
             color="success"
             size="small"
             sx={{ fontWeight: 600, minWidth: 50 }}
@@ -166,7 +177,7 @@ export default function DeliveryTable({
         meta: { align: 'center' },
         cell: ({ getValue }) => (
           <Chip
-            label={getValue()}
+            label={getValue() || 0}
             color="error"
             size="small"
             sx={{ fontWeight: 600, minWidth: 50 }}
@@ -254,6 +265,54 @@ export default function DeliveryTable({
     setSelectedDeliveryId(null);
   };
 
+  // Handle row expand/collapse
+  const handleRowToggle = async (deliveryId) => {
+    const isExpanded = expandedRows[deliveryId];
+    
+    setExpandedRows(prev => ({
+      ...prev,
+      [deliveryId]: !isExpanded
+    }));
+
+    // Fetch orders if not already loaded and expanding
+    if (!isExpanded && !deliveryOrders[deliveryId]) {
+      setLoadingOrders(prev => ({ ...prev, [deliveryId]: true }));
+      try {
+        const deliveryDetail = await getDeliveryDetail(deliveryId);
+        // Map deliveryOrders to extract order objects
+        const orders = (deliveryDetail.deliveryOrders || []).map(deliveryOrder => deliveryOrder.order);
+        setDeliveryOrders(prev => ({
+          ...prev,
+          [deliveryId]: orders
+        }));
+      } catch (error) {
+        console.error('Error fetching delivery orders:', error);
+        setDeliveryOrders(prev => ({
+          ...prev,
+          [deliveryId]: []
+        }));
+      } finally {
+        setLoadingOrders(prev => ({ ...prev, [deliveryId]: false }));
+      }
+    }
+  };
+
+  // Handle order click
+  const handleOrderClick = async (orderId) => {
+    try {
+      const orderDetail = await getOrderDetail(orderId);
+      setSelectedOrder(orderDetail);
+      setOrderDetailOpen(true);
+    } catch (error) {
+      console.error('Error fetching order detail:', error);
+    }
+  };
+
+  const handleCloseOrderDetail = () => {
+    setOrderDetailOpen(false);
+    setSelectedOrder(null);
+  };
+
   const table = useReactTable({
     data,
     columns,
@@ -335,22 +394,130 @@ export default function DeliveryTable({
                 ))}
               </TableHead>
               <TableBody>
-                {table.getRowModel().rows.map((row) => (
-                  <TableRow 
-                    key={row.id}
-                    hover
-                    sx={{ cursor: 'pointer' }}
-                  >
-                    {row.getVisibleCells().map((cell) => (
-                      <TableCell 
-                        key={cell.id} 
-                        {...cell.column.columnDef.meta}
+                {table.getRowModel().rows.map((row) => {
+                  const deliveryId = row.original.id;
+                  const isExpanded = expandedRows[deliveryId];
+                  const orders = deliveryOrders[deliveryId] || [];
+                  const isLoadingOrders = loadingOrders[deliveryId];
+
+                  return (
+                    <>
+                      <TableRow 
+                        key={row.id}
+                        hover
+                        sx={{ 
+                          cursor: 'pointer',
+                          bgcolor: isExpanded ? 'action.hover' : 'inherit'
+                        }}
+                        onClick={() => handleRowToggle(deliveryId)}
                       >
-                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))}
+                        <TableCell align="center">
+                          <Stack direction="row" alignItems="center" spacing={1}>
+                            <IconButton size="small">
+                              {isExpanded ? <ArrowUp2 size={16} /> : <ArrowDown2 size={16} />}
+                            </IconButton>
+                            <Typography variant="body2">{calculateSTT(row.index)}</Typography>
+                          </Stack>
+                        </TableCell>
+                        {row.getVisibleCells().slice(1).map((cell) => (
+                          <TableCell 
+                            key={cell.id} 
+                            {...cell.column.columnDef.meta}
+                          >
+                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                          </TableCell>
+                        ))}
+                      </TableRow>
+
+                      {/* Expandable Row */}
+                      <TableRow>
+                        <TableCell colSpan={9} sx={{ p: 0, border: 0 }}>
+                          <Collapse in={isExpanded} timeout="auto" unmountOnExit>
+                            <Box sx={{ p: 3, bgcolor: 'grey.50' }}>
+                              <Typography variant="h6" sx={{ mb: 2, color: 'primary.main' }}>
+                                Danh sách đơn hàng ({orders.length})
+                              </Typography>
+                              
+                              {isLoadingOrders ? (
+                                <Box sx={{ display: 'flex', justifyContent: 'center', py: 3 }}>
+                                  <CircularProgress size={30} />
+                                </Box>
+                              ) : orders.length === 0 ? (
+                                <Alert severity="info">Không có đơn hàng nào</Alert>
+                              ) : (
+                                <Table size="small" sx={{ bgcolor: 'background.paper' }}>
+                                  <TableHead>
+                                    <TableRow>
+                                      <TableCell>STT</TableCell>
+                                      <TableCell>Mã đơn hàng</TableCell>
+                                      <TableCell>Khách hàng</TableCell>
+                                      <TableCell align="center">Trạng thái</TableCell>
+                                      <TableCell align="right">Tổng tiền</TableCell>
+                                      <TableCell align="center">Hành động</TableCell>
+                                    </TableRow>
+                                  </TableHead>
+                                  <TableBody>
+                                    {orders.map((order, index) => (
+                                      <TableRow 
+                                        key={order.id}
+                                        hover
+                                        sx={{ cursor: 'pointer' }}
+                                        onClick={() => handleOrderClick(order.id)}
+                                      >
+                                        <TableCell>{index + 1}</TableCell>
+                                        <TableCell>
+                                          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'primary.main' }}>
+                                            {order.code}
+                                          </Typography>
+                                        </TableCell>
+                                        <TableCell>
+                                          <Stack spacing={0.5}>
+                                            <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+                                              {order.customer?.name || ''}
+                                            </Typography>
+                                            <Typography variant="caption" color="textSecondary">
+                                              {order.customer?.phone || ''}
+                                            </Typography>
+                                          </Stack>
+                                        </TableCell>
+                                        <TableCell align="center">
+                                          <OrderStatusChip status={order.status} />
+                                        </TableCell>
+                                        <TableCell align="right">
+                                          <NumericFormat
+                                            value={order.totalAmount || 0}
+                                            displayType="text"
+                                            thousandSeparator=","
+                                            suffix=" ₫"
+                                            style={{ fontWeight: 600 }}
+                                          />
+                                        </TableCell>
+                                        <TableCell align="center">
+                                          <Tooltip title="Xem chi tiết">
+                                            <IconButton 
+                                              size="small" 
+                                              color="primary"
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                handleOrderClick(order.id);
+                                              }}
+                                            >
+                                              <Eye size={18} />
+                                            </IconButton>
+                                          </Tooltip>
+                                        </TableCell>
+                                      </TableRow>
+                                    ))}
+                                  </TableBody>
+                                </Table>
+                              )}
+                            </Box>
+                          </Collapse>
+                        </TableCell>
+                      </TableRow>
+                    </>
+                  );
+                })}
               </TableBody>
             </Table>
           )}
@@ -385,6 +552,14 @@ export default function DeliveryTable({
         open={printDialogOpen}
         onClose={handleClosePrintDialog}
         deliveryId={selectedDeliveryId}
+      />
+
+      {/* Order Detail Dialog */}
+      <OrderDetailDialog
+        open={orderDetailOpen}
+        onClose={handleCloseOrderDetail}
+        order={selectedOrder}
+        onRefresh={onRefresh}
       />
     </>
   );
