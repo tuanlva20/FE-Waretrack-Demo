@@ -22,7 +22,7 @@ const vietnameseTranslations = {
   'goods': 'Hàng hóa',
   'list': 'Danh sách',
   'pricing': 'Bảng giá',
-  'inventory': 'Tồn kho',
+  'inventory': 'Kiểm kho',
   'Giao dịch': 'Giao dịch',
   'Đặt hàng': 'Đặt hàng',
   'Hóa đơn': 'Hóa đơn',

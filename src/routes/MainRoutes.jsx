@@ -96,10 +96,12 @@ const AppMail = Loadable(lazy(() => import('pages/apps/mail')));
 // render - category
 const CategoryGoodsList = Loadable(lazy(() => import('pages/category/goods/list')));
 const CategoryGoodsPricing = Loadable(lazy(() => import('pages/category/goods/pricing')));
+const CategoryGoodsInventoryCheck = Loadable(lazy(() => import('pages/category/goods/inventory-check')));
 
 // render - transaction
 const OrderList = Loadable(lazy(() => import('pages/transaction/order/list')));
 const ReturnList = Loadable(lazy(() => import('pages/transaction/return/list')));
+const PurchaseImportList = Loadable(lazy(() => import('pages/transaction/purchase-import/list')));
 
 // render - manager
 const DeliveryManagement = Loadable(lazy(() => import('pages/manager/delivery')));
@@ -535,6 +537,10 @@ const MainRoutes = {
                 {
                   path: 'pricing',
                   element: <CategoryGoodsPricing />
+                },
+                {
+                  path: 'inventory',
+                  element: <CategoryGoodsInventoryCheck />
                 }
               ]
             }
@@ -750,6 +756,10 @@ const MainRoutes = {
             {
               path: 'return',
               element: <ReturnList />
+            },
+            {
+              path: 'import',
+              element: <PurchaseImportList />
             }
           ]
         },
