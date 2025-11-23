@@ -22,7 +22,7 @@ export default function DrawerContent() {
         <Navigation />
         {drawerOpen && !downLG}
       </SimpleBar>
-      <NavUser />
+      {/* <NavUser /> */}
     </>
   );
 }

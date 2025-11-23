@@ -48,7 +48,7 @@ export default function DeliveryTab({
         <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 0.5 }}>
           <User size={16} />
           <Typography variant="caption" color="text.secondary">
-            Tên người nhận <span style={{ color: 'red' }}>*</span>
+            Khách hàng <span style={{ color: 'red' }}>*</span>
           </Typography>
         </Stack>
         <Controller

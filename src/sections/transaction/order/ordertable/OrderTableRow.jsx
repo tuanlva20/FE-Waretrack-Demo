@@ -9,6 +9,11 @@ import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
 import Chip from '@mui/material/Chip';
 import Collapse from '@mui/material/Collapse';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogContentText from '@mui/material/DialogContentText';
+import DialogTitle from '@mui/material/DialogTitle';
 import Divider from '@mui/material/Divider';
 import Grid from '@mui/material/Grid';
 import Stack from '@mui/material/Stack';
@@ -32,7 +37,7 @@ import 'dayjs/locale/vi';
 import { NumericFormat } from 'react-number-format';
 
 // project-imports
-import { getUsersList, updateOrder } from 'api/order';
+import { getUsersList, updateOrder, updateOrderStatus } from 'api/order';
 import OrderStatusChip from 'components/OrderStatusChip';
 import FundDialog from 'sections/manager/fund/FundDialog';
 import { ORDER_STATUS } from 'types/order';
@@ -48,6 +53,8 @@ export default function OrderTableRow({ row, index, selected, onSelect, onClick,
   const theme = useTheme();
   const { enqueueSnackbar } = useSnackbar();
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
+  const [cancelNotes, setCancelNotes] = useState('');
+  const [isCancelling, setIsCancelling] = useState(false);
   const [isEditingNotes, setIsEditingNotes] = useState(false);
   const [editedNotes, setEditedNotes] = useState(order?.notes || '');
   const [notes, setNotes] = useState(order?.notes || '');
@@ -126,15 +133,25 @@ export default function OrderTableRow({ row, index, selected, onSelect, onClick,
   };
 
   const handleCancelOrder = async () => {
-    if (window.confirm('Bạn có chắc chắn muốn hủy đơn hàng này?')) {
-      try {
-        // TODO: Call API to cancel order
-        // await cancelOrder(order.id);
-        console.log('Cancel order:', order.id);
+    try {
+      setIsCancelling(true);
+      await updateOrderStatus(order.id, {
+        status: ORDER_STATUS.CANCELLED,
+        notes: cancelNotes || 'Đơn hàng đã bị hủy'
+      });
+      
+      enqueueSnackbar('Hủy đơn hàng thành công', { variant: 'success' });
+      setShowCancelConfirm(false);
+      setCancelNotes('');
+      
+      if (onRefresh) {
         onRefresh();
-      } catch (error) {
-        console.error('Error canceling order:', error);
       }
+    } catch (error) {
+      console.error('Error canceling order:', error);
+      enqueueSnackbar(error.errorMessage || 'Có lỗi xảy ra khi hủy đơn hàng', { variant: 'error' });
+    } finally {
+      setIsCancelling(false);
     }
   };
 
@@ -273,10 +290,10 @@ export default function OrderTableRow({ row, index, selected, onSelect, onClick,
         <TableCell colSpan={row.getVisibleCells().length} sx={{ py: 0, borderBottom: expanded ? 1 : 0 }}>
           <Collapse in={expanded} timeout="auto" unmountOnExit>
             <Box sx={{ py: 3, px: 3, bgcolor: 'background.default' }}>
-              {/* Form-style Layout - 2 Column */}
+              {/* Form-style Layout - 3 Column */}
               <Grid container spacing={3}>
-                {/* Row 1 - Left Column */}
-                <Grid size={{ xs: 12, md: 6 }}>
+                {/* Column 1 */}
+                <Grid size={{ xs: 12, md: 4 }}>
                   <Stack spacing={2}>
                     {/* Order Code */}
                     <Box>
@@ -296,43 +313,6 @@ export default function OrderTableRow({ row, index, selected, onSelect, onClick,
                         {order.customer?.name || 'N/A'}
                       </Typography>
                     </Box>
-                    {/* Receiver */}
-                    <Box>
-                      <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', display: 'block', mb: 0.5 }}>
-                        Người đặt hàng
-                      </Typography>
-                      <Autocomplete
-                        fullWidth
-                        sx={{ maxWidth: '51%' }}
-                        disablePortal
-                        id="receiver-autocomplete"
-                        options={usersList}
-                        value={selectedReceiver}
-                        onChange={(event, newValue) => setSelectedReceiver(newValue)}
-                        loading={loadingUsers}
-                        filterOptions={(options, { inputValue }) => {
-                          if (!inputValue) return options;
-                          const searchLower = inputValue.toLowerCase();
-                          return options.filter(option => 
-                            option.name?.toLowerCase().includes(searchLower) ||
-                            option.phone?.includes(inputValue)
-                          );
-                        }}
-                        getOptionLabel={(option) => option.label || ''}
-                        isOptionEqualToValue={(option, value) => option.id === value?.id}
-                        renderInput={(params) => (
-                          <TextField 
-                            {...params} 
-                            placeholder="Tìm theo tên hoặc SĐT" 
-                            size="small"
-                            InputProps={{
-                              ...params.InputProps,
-                              sx: { minHeight: '42px' }
-                            }}
-                          />
-                        )}
-                      />
-                    </Box>
                     {/* Price List */}
                     <Box>
                       <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', display: 'block', mb: 0.5 }}>
@@ -345,8 +325,8 @@ export default function OrderTableRow({ row, index, selected, onSelect, onClick,
                   </Stack>
                 </Grid>
 
-                {/* Row 1 - Right Column */}
-                <Grid size={{ xs: 12, md: 6 }}>
+                {/* Column 2 */}
+                <Grid size={{ xs: 12, md: 4 }}>
                   <Stack spacing={2}>
                     {/* Status */}
                     <Box>
@@ -376,8 +356,8 @@ export default function OrderTableRow({ row, index, selected, onSelect, onClick,
                   </Stack>
                 </Grid>
 
-                {/* Row 2 - Full Width */}
-                <Grid size={12}>
+                {/* Column 3 */}
+                <Grid size={{ xs: 12, md: 4 }}>
                   <Stack spacing={2}>
                     {/* Time */}
                     <Box>
@@ -395,7 +375,6 @@ export default function OrderTableRow({ row, index, selected, onSelect, onClick,
                       </Typography>
                       <LocalizationProvider dateAdapter={AdapterDayjs} adapterLocale="vi">
                         <DesktopDatePicker
-                          sx={{ maxWidth: '25%' }}
                           format="DD/MM/YYYY"
                           value={expectedDeliveryDate}
                           onChange={(newValue) => setExpectedDeliveryDate(newValue)}
@@ -404,8 +383,47 @@ export default function OrderTableRow({ row, index, selected, onSelect, onClick,
                         />
                       </LocalizationProvider>
                     </Box>
-                    
                   </Stack>
+                </Grid>
+
+                {/* Row 2 - Receiver (Full Width) */}
+                <Grid size={12}>
+                  <Box>
+                    <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', display: 'block', mb: 0.5 }}>
+                      Người đặt hàng
+                    </Typography>
+                    <Autocomplete
+                      fullWidth
+                      sx={{ maxWidth: '33.33%' }}
+                      disablePortal
+                      id="receiver-autocomplete"
+                      options={usersList}
+                      value={selectedReceiver}
+                      onChange={(event, newValue) => setSelectedReceiver(newValue)}
+                      loading={loadingUsers}
+                      filterOptions={(options, { inputValue }) => {
+                        if (!inputValue) return options;
+                        const searchLower = inputValue.toLowerCase();
+                        return options.filter(option => 
+                          option.name?.toLowerCase().includes(searchLower) ||
+                          option.phone?.includes(inputValue)
+                        );
+                      }}
+                      getOptionLabel={(option) => option.label || ''}
+                      isOptionEqualToValue={(option, value) => option.id === value?.id}
+                      renderInput={(params) => (
+                        <TextField 
+                          {...params} 
+                          placeholder="Tìm theo tên hoặc SĐT" 
+                          size="small"
+                          InputProps={{
+                            ...params.InputProps,
+                            sx: { minHeight: '42px' }
+                          }}
+                        />
+                      )}
+                    />
+                  </Box>
                 </Grid>
 
                 {/* Promotion Notes TextField */}
@@ -570,74 +588,98 @@ export default function OrderTableRow({ row, index, selected, onSelect, onClick,
                 {/* Action Buttons */}
                 <Grid size={12}>
                   <Stack direction="row" spacing={1.5} justifyContent="left" flexWrap="wrap">
-                    <Button
-                      variant="contained"
-                      sx={{ bgcolor: 'primary.main' }}
-                      startIcon={<DocumentText />}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleCreatePayment();
-                      }}
-                      size="medium"
-                    >
-                      Lập phiếu thu
-                    </Button>
-                    {order.status !== ORDER_STATUS.DELIVERING && (
+                    {order.status === ORDER_STATUS.COMPLETED ? (
+                      // Chỉ hiển thị button "In" khi đơn hàng hoàn thành
                       <Button
                         variant="contained"
-                        sx={{
-                          bgcolor: 'info.main',
-                          '&:hover': {
-                            bgcolor: 'info.dark',
-                          },
-                        }}
-                        startIcon={<Save2 />}
+                        sx={{ bgcolor: 'secondary.main', '&:hover': { bgcolor: 'secondary.dark' } }}
+                        startIcon={<DocumentText />}
                         onClick={(e) => {
                           e.stopPropagation();
-                          handleSavePromotionNotes();
+                          handlePrint();
                         }}
-                        disabled={isSavingNotes}
                         size="medium"
                       >
-                        Lưu
+                        In
                       </Button>
+                    ) : (
+                      // Hiển thị tất cả buttons cho các trạng thái khác
+                      <>
+                        {/* Lập phiếu thu - chỉ hiển thị khi đơn hàng đang giao hàng */}
+                        {order.status === ORDER_STATUS.DELIVERING && (
+                          <Button
+                            variant="contained"
+                            sx={{ bgcolor: 'primary.main' }}
+                            startIcon={<DocumentText />}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleCreatePayment();
+                            }}
+                            size="medium"
+                          >
+                            Lập phiếu thu
+                          </Button>
+                        )}
+                        {order.status !== ORDER_STATUS.DELIVERING && (
+                          <Button
+                            variant="contained"
+                            sx={{
+                              bgcolor: 'info.main',
+                              '&:hover': {
+                                bgcolor: 'info.dark',
+                              },
+                            }}
+                            startIcon={<Save2 />}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleSavePromotionNotes();
+                            }}
+                            disabled={isSavingNotes}
+                            size="medium"
+                          >
+                            Lưu
+                          </Button>
+                        )}
+                        {order.status !== ORDER_STATUS.DELIVERING && (
+                          <Button
+                            variant="contained"
+                            sx={{ bgcolor: 'primary.main' }}
+                            startIcon={<Edit />}
+                            size="medium"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleProcessOrder();
+                            }}
+                          >
+                            Xử lý đơn hàng
+                          </Button>
+                        )}
+                        <Button
+                          variant="contained"
+                          sx={{ bgcolor: 'secondary.main', '&:hover': { bgcolor: 'secondary.dark' } }}
+                          startIcon={<DocumentText />}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handlePrint();
+                          }}
+                          size="medium"
+                        >
+                          In
+                        </Button>
+                        <Button
+                          variant="contained"
+                          color="error"
+                          startIcon={<CloseCircle />}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setShowCancelConfirm(true);
+                          }}
+                          size="medium"
+                        >
+                          Hủy bỏ
+                        </Button>
+                      </>
                     )}
-                    {order.status !== ORDER_STATUS.DELIVERING && (
-                      <Button
-                        variant="contained"
-                        sx={{ bgcolor: 'primary.main' }}
-                        startIcon={<Edit />}
-                        size="medium"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleProcessOrder();
-                        }}
-                      >
-                        Xử lý đơn hàng
-                      </Button>
-                    )}
-                    <Button
-                      variant="contained"
-                      sx={{ bgcolor: 'secondary.main', '&:hover': { bgcolor: 'secondary.dark' } }}
-                      startIcon={<DocumentText />}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handlePrint();
-                      }}
-                      size="medium"
-                    >
-                      In
-                    </Button>
-                    <Button
-                      variant="contained"
-                      color="error"
-                      startIcon={<CloseCircle />}
-                      onClick={(e) => {
-                      }}
-                      size="medium"
-                    >
-                      Hủy bỏ
-                    </Button>
                   </Stack>
                 </Grid>
               </Grid>
@@ -659,9 +701,63 @@ export default function OrderTableRow({ row, index, selected, onSelect, onClick,
           open={fundDialogOpen}
           onClose={handleFundDialogClose}
           type="receipt"
-          initialData={null}
+          orderData={order}
         />
       )}
+
+      {/* Cancel Order Confirmation Dialog */}
+      <Dialog
+        open={showCancelConfirm}
+        onClose={() => !isCancelling && setShowCancelConfirm(false)}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle>
+          <Stack direction="row" alignItems="center" spacing={1}>
+            <CloseCircle size={24} variant="Bold" color={theme.palette.error.main} />
+            <Typography variant="h5">Xác nhận hủy đơn hàng</Typography>
+          </Stack>
+        </DialogTitle>
+        <DialogContent>
+          <DialogContentText sx={{ mb: 2 }}>
+            Bạn có chắc chắn muốn hủy đơn hàng <strong>{order.code}</strong>?
+            <br />
+            Hành động này không thể hoàn tác.
+          </DialogContentText>
+          <TextField
+            fullWidth
+            multiline
+            rows={3}
+            label="Lý do hủy (tùy chọn)"
+            placeholder="Nhập lý do hủy đơn hàng..."
+            value={cancelNotes}
+            onChange={(e) => setCancelNotes(e.target.value)}
+            disabled={isCancelling}
+            InputLabelProps={{ shrink: true }}
+          />
+        </DialogContent>
+        <DialogActions sx={{ px: 3, py: 2 }}>
+          <Button
+            onClick={() => {
+              setShowCancelConfirm(false);
+              setCancelNotes('');
+            }}
+            disabled={isCancelling}
+            variant="outlined"
+          >
+            Đóng
+          </Button>
+          <Button
+            onClick={handleCancelOrder}
+            color="error"
+            variant="contained"
+            disabled={isCancelling}
+            startIcon={<CloseCircle />}
+          >
+            {isCancelling ? 'Đang hủy...' : 'Xác nhận hủy'}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </>
   );
 }

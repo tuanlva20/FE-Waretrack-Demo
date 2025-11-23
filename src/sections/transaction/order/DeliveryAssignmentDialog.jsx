@@ -49,11 +49,11 @@ export default function DeliveryAssignmentDialog({ open, onClose, selectedOrders
     try {
       setLoading(true);
       const response = await getEmployeesList({
-        page: 1,
+        page: 0,
         pageSize: 100,
         status: 'active'
       });
-      setEmployees(response?.data?.employees || []);
+      setEmployees(response?.data?.content || []);
     } catch (error) {
       console.error('Error fetching employees:', error);
     } finally {
@@ -146,7 +146,9 @@ export default function DeliveryAssignmentDialog({ open, onClose, selectedOrders
           {/* Delivery person selector */}
           <Grid size={12}>
             <FormControl fullWidth error={Boolean(errors.employeeId)}>
-              <InputLabel id="employee-select-label">Nhân viên giao hàng *</InputLabel>
+              <InputLabel id="employee-select-label" shrink>
+                Nhân viên giao hàng <span style={{ color: 'red' }}>*</span>
+              </InputLabel>
               <Select
                 labelId="employee-select-label"
                 id="employee-select"
@@ -154,7 +156,17 @@ export default function DeliveryAssignmentDialog({ open, onClose, selectedOrders
                 label="Nhân viên giao hàng *"
                 onChange={(e) => handleChange('employeeId', e.target.value)}
                 disabled={loading}
+                displayEmpty
+                notched
+                inputProps={{
+                  'aria-label': 'Chọn nhân viên giao hàng'
+                }}
               >
+                <MenuItem value="" disabled>
+                  <Typography variant="body2" color="textSecondary">
+                    -- Chọn nhân viên giao hàng --
+                  </Typography>
+                </MenuItem>
                 {employees.map((employee) => (
                   <MenuItem key={employee.id} value={employee.id}>
                     <Stack>

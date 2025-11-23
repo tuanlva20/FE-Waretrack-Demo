@@ -33,21 +33,21 @@ import * as yup from 'yup';
 
 // project-imports
 import {
-    createPayment,
-    createReceipt,
-    formatTransactionForAPI,
-    getPaymentCategories,
-    getReceiptCategories,
-    searchPersons,
-    validateFundTransaction
+  createPayment,
+  createReceipt,
+  formatTransactionForAPI,
+  getPaymentCategories,
+  getReceiptCategories,
+  searchPersons,
+  validateFundTransaction
 } from 'api/fund';
 import { getOrderList, getUsersList } from 'api/order';
 import { openSnackbar } from 'api/snackbar';
-import { PERSON_TYPE } from 'types/fund';
+import { PAYMENT_METHOD, PAYMENT_METHOD_LABELS, PERSON_TYPE } from 'types/fund';
 import { parseApiError } from 'utils/errorHandler';
 
 // assets
-import { Add, CloseCircle, Printer, Save2 } from 'iconsax-reactjs';
+import { Add, CloseCircle, Eye, Printer, Save2 } from 'iconsax-reactjs';
 
 // ==============================|| TRANSITION ||============================== //
 
@@ -58,7 +58,7 @@ const Transition = forwardRef((props, ref) => <Slide direction="up" ref={ref} {.
 const transactionSchema = yup.object().shape({
   code: yup.string().max(50, 'Mã phiếu không được vượt quá 50 ký tự'),
   transactionDate: yup.date().required('Thời gian là bắt buộc'),
-  categoryId: yup.number().required('Loại thu/chi là bắt buộc'),
+  // categoryId: yup.number().required('Loại thu/chi là bắt buộc'), // Commented out - field removed from UI
   amount: yup.number().min(1, 'Số tiền phải lớn hơn 0').required('Số tiền là bắt buộc'),
   personType: yup.string().required('Đối tượng là bắt buộc'),
   personId: yup.number().required('Tên người nộp/nhận là bắt buộc').nullable(),
@@ -79,11 +79,13 @@ export default function FundDialog({ open, onClose, type = 'receipt', initialDat
   const [persons, setPersons] = useState([]);
   const [orders, setOrders] = useState([]);
   const [selectedOrders, setSelectedOrders] = useState([]);
+  const [bankAccounts, setBankAccounts] = useState([]);
   const [loadingCategories, setLoadingCategories] = useState(false);
   const [loadingEmployees, setLoadingEmployees] = useState(false);
   const [loadingPersons, setLoadingPersons] = useState(false);
   const [loadingOrders, setLoadingOrders] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [showQRCode, setShowQRCode] = useState(false);
 
   // Form
   const {
@@ -103,6 +105,8 @@ export default function FundDialog({ open, onClose, type = 'receipt', initialDat
       personType: PERSON_TYPE.CUSTOMER,
       personId: null,
       employeeId: '',
+      paymentMethod: PAYMENT_METHOD.CASH,
+      bankAccountId: null,
       notes: '',
       isAccountingConfirmed: false
     }
@@ -112,6 +116,8 @@ export default function FundDialog({ open, onClose, type = 'receipt', initialDat
   const amount = watch('amount');
   const employeeId = watch('employeeId');
   const personId = watch('personId');
+  const paymentMethod = watch('paymentMethod');
+  const bankAccountId = watch('bankAccountId');
 
   // Check if form is valid for submission
   const isFormValid = useMemo(() => {
@@ -168,6 +174,34 @@ export default function FundDialog({ open, onClose, type = 'receipt', initialDat
       });
     } finally {
       setLoadingEmployees(false);
+    }
+  }, []);
+
+  // Load bank accounts
+  const loadBankAccounts = useCallback(async () => {
+    try {
+      // Mock data - replace with actual API call
+      const mockBankAccounts = [
+        {
+          id: 1,
+          bankName: 'BIDV',
+          accountNumber: '6200979999',
+          accountName: 'Lương Vũ Hoàng My',
+          branch: 'Chi nhánh Pleiku',
+          qrCode: 'https://api.vietqr.io/image/970436-0123456789-compact.jpg'
+        },
+        {
+          id: 2,
+          bankName: 'Vietinbank',
+          accountNumber: '62029999',
+          accountName: 'Vũ Thị Bích Hà',
+          branch: 'Chi nhánh Pleiku',
+          qrCode: 'https://api.vietqr.io/image/970407-9876543210-compact.jpg'
+        }
+      ];
+      setBankAccounts(mockBankAccounts);
+    } catch (error) {
+      console.error('Error loading bank accounts:', error);
     }
   }, []);
 
@@ -245,21 +279,21 @@ export default function FundDialog({ open, onClose, type = 'receipt', initialDat
           id: orderData.customer.id,
           name: orderData.customer.name,
           phone: orderData.customer.phone,
-          type: 'customer'
+dd
         };
         setPersons([customerPerson]);
         setValue('personId', customerPerson.id);
-        setValue('personType', 'customer');
+        setValue('personType', PERSON_TYPE.CUSTOMER);
       } else if (orderData.receiver) {
         const receiverPerson = {
           id: orderData.receiver.id,
           name: orderData.receiver.name,
           phone: orderData.receiver.phone,
-          type: 'employee'
+          type: PERSON_TYPE.EMPLOYEE
         };
         setPersons([receiverPerson]);
         setValue('personId', receiverPerson.id);
-        setValue('personType', 'employee');
+        setValue('personType', PERSON_TYPE.EMPLOYEE);
       }
     }
   }, [orderData, open, setValue]);
@@ -293,6 +327,8 @@ export default function FundDialog({ open, onClose, type = 'receipt', initialDat
         personType: PERSON_TYPE.CUSTOMER,
         personId: null,
         employeeId: '',
+        paymentMethod: PAYMENT_METHOD.CASH,
+        bankAccountId: null,
         notes: '',
         isAccountingConfirmed: false
       });
@@ -306,8 +342,9 @@ export default function FundDialog({ open, onClose, type = 'receipt', initialDat
     if (open) {
       loadCategories();
       loadEmployees();
+      loadBankAccounts();
     }
-  }, [open, loadCategories, loadEmployees]);
+  }, [open, loadCategories, loadEmployees, loadBankAccounts]);
 
   // Handle submit
   const onSubmit = async (data, saveAndPrint = false) => {
@@ -327,8 +364,17 @@ export default function FundDialog({ open, onClose, type = 'receipt', initialDat
         return;
       }
 
-      // Format data
-      const formattedData = formatTransactionForAPI(data, type);
+      // Format data - include selectedOrders for receipt type
+      const orderIds = selectedOrders.map(order => order.id).filter(id => id);
+      
+      const dataWithOrders = {
+        ...data,
+        ...(type === 'receipt' && {
+          orderIds
+        })
+      };
+      
+      const formattedData = formatTransactionForAPI(dataWithOrders, type);
 
       // Submit
       const createFunc = type === 'receipt' ? createReceipt : createPayment;
@@ -345,13 +391,47 @@ export default function FundDialog({ open, onClose, type = 'receipt', initialDat
 
       onClose(true); // Pass true to indicate success
     } catch (error) {
-      const parsedError = parseApiError(error);
-      openSnackbar({
-        open: true,
-        message: parsedError.message || 'Có lỗi xảy ra',
-        variant: 'alert',
-        alert: { color: 'error' }
-      });
+      // Handle different error formats
+      let errorMessage = 'Có lỗi xảy ra';
+      let validationErrors = null;
+      
+      // Case 1: Custom ErrorCode object (from API wrapper)
+      if (error?.errorMessage) {
+        errorMessage = error.errorMessage;
+        validationErrors = error.validationErrors;
+      }
+      // Case 2: Axios error with response.data
+      else if (error?.response?.data) {
+        errorMessage = error.response.data.errorMessage || error.response.data.message;
+        validationErrors = error.response.data.validationErrors;
+      }
+      // Case 3: Use parseApiError as fallback
+      else {
+        const parsedError = parseApiError(error);
+        errorMessage = parsedError.message;
+      }
+      
+      // Display validation errors if available
+      if (validationErrors && Object.keys(validationErrors).length > 0) {
+        const errorMessages = Object.entries(validationErrors)
+          .map(([field, message]) => `• ${message}`)
+          .join('\n');
+        
+        openSnackbar({
+          open: true,
+          message: `${errorMessage}:\n${errorMessages}`,
+          variant: 'alert',
+          alert: { color: 'error' }
+        });
+      } else {
+        // Display general error message
+        openSnackbar({
+          open: true,
+          message: errorMessage,
+          variant: 'alert',
+          alert: { color: 'error' }
+        });
+      }
     } finally {
       setSubmitting(false);
     }
@@ -451,7 +531,7 @@ export default function FundDialog({ open, onClose, type = 'receipt', initialDat
                 </Box>
 
                 {/* Category */}
-                <Box>
+                {/* <Box>
                   <Typography variant="body2" fontWeight={500} sx={{ mb: 1 }}>
                     Loại {type === 'receipt' ? 'thu' : 'chi'} <span style={{ color: 'red' }}>*</span>
                   </Typography>
@@ -459,47 +539,116 @@ export default function FundDialog({ open, onClose, type = 'receipt', initialDat
                     name="categoryId"
                     control={control}
                     render={({ field }) => (
-                      <Autocomplete
+                      <Select
                         {...field}
+                        displayEmpty
+                        fullWidth
                         size="small"
-                        options={categories}
-                        getOptionLabel={(option) => option.name || ''}
-                        loading={loadingCategories}
-                        onChange={(event, newValue) => {
-                          field.onChange(newValue?.id || null);
-                        }}
-                        sx={{
-                          '& .MuiOutlinedInput-root': {
-                            height: '43px'
-                          }
-                        }}
-                        renderInput={(params) => (
-                          <TextField
-                            {...params}
-                            size="small"
-                            placeholder={`Chọn loại ${type === 'receipt' ? 'thu' : 'chi'}`}
-                            error={!!errors.categoryId}
-                            helperText={errors.categoryId?.message}
-                            InputProps={{
-                              ...params.InputProps,
-                              endAdornment: (
-                                <>
-                                  {loadingCategories && <CircularProgress size={20} />}
-                                  <Tooltip title={`Thêm loại ${type === 'receipt' ? 'thu' : 'chi'}`} placement="top" arrow>
-                                    <IconButton size="small" sx={{ mr: 0.5 }}>
-                                      <Add size={16} />
-                                    </IconButton>
-                                  </Tooltip>
-                                  {params.InputProps.endAdornment}
-                                </>
-                              )
-                            }}
-                          />
-                        )}
-                      />
+                        disabled={loadingCategories}
+                        error={!!errors.categoryId}
+                        sx={{ height: '43px' }}
+                      >
+                        <MenuItem value="" disabled>
+                          --Chọn loại {type === 'receipt' ? 'thu' : 'chi'}--
+                        </MenuItem>
+                        {categories.map((cat) => (
+                          <MenuItem key={cat.id} value={cat.id}>
+                            {cat.name}
+                          </MenuItem>
+                        ))}
+                      </Select>
+                    )}
+                  />
+                  {errors.categoryId && (
+                    <Typography variant="caption" color="error" sx={{ mt: 0.5, display: 'block' }}>
+                      {errors.categoryId.message}
+                    </Typography>
+                  )}
+                </Box> */}
+
+                {/* Payment Method */}
+                <Box>
+                  <Typography variant="body2" fontWeight={500} sx={{ mb: 1 }}>
+                    Phương thức thanh toán <span style={{ color: 'red' }}>*</span>
+                  </Typography>
+                  <Controller
+                    name="paymentMethod"
+                    control={control}
+                    render={({ field }) => (
+                      <Select
+                        {...field}
+                        displayEmpty
+                        fullWidth
+                        size="small"
+                        sx={{ height: '43px' }}
+                      >
+                        {Object.entries(PAYMENT_METHOD_LABELS).map(([value, label]) => (
+                          <MenuItem key={value} value={value}>
+                            {label}
+                          </MenuItem>
+                        ))}
+                      </Select>
                     )}
                   />
                 </Box>
+
+                {/* Bank Account - Show only when Transfer is selected */}
+                {paymentMethod === PAYMENT_METHOD.TRANSFER && (
+                  <Box>
+                    <Typography variant="body2" fontWeight={500} sx={{ mb: 1 }}>
+                      Tài khoản nộp <span style={{ color: 'red' }}>*</span>
+                    </Typography>
+                    <Stack direction="row" spacing={1}>
+                      <Controller
+                        name="bankAccountId"
+                        control={control}
+                        render={({ field }) => (
+                          <Select
+                            {...field}
+                            displayEmpty
+                            fullWidth
+                            size="small"
+                            sx={{ height: '43px'}}
+                          >
+                            <MenuItem value="" disabled>
+                              --Chọn tài khoản--
+                            </MenuItem>
+                            {bankAccounts.map((account) => (
+                              <MenuItem key={account.id} value={account.id}>
+                                <Stack>
+                                  <Typography variant="body2" fontWeight={600}>
+                                    {account.bankName} - {account.accountNumber}
+                                  </Typography>
+                                  <Typography variant="caption" color="text.secondary">
+                                    {account.accountName}
+                                  </Typography>
+                                </Stack>
+                              </MenuItem>
+                            ))}
+                          </Select>
+                        )}
+                      />
+                      {bankAccountId && (
+                        <Tooltip title="Xem QR Code" placement="top" arrow>
+                          <IconButton
+                            size="small"
+                            color="primary"
+                            onClick={() => setShowQRCode(true)}
+                            sx={{
+                              border: 1,
+                              borderColor: 'primary.main',
+                              borderRadius: 1,
+                              height: '43px',
+                              width: '43px'
+                            }}
+                          >
+                            <Eye size={20} />
+                          </IconButton>
+                        </Tooltip>
+                      )}
+                    </Stack>
+                  </Box>
+                )}
 
                 {/* Amount */}
                 <Box>
@@ -795,7 +944,7 @@ export default function FundDialog({ open, onClose, type = 'receipt', initialDat
             <Button
               type="submit"
               variant="contained"
-              color="success"
+              color="primary"
               disabled={submitting || !isFormValid}
               startIcon={submitting ? <CircularProgress size={20} /> : <Save2 />}
             >
@@ -804,6 +953,88 @@ export default function FundDialog({ open, onClose, type = 'receipt', initialDat
           </Stack>
         </form>
       </Box>
+
+      {/* QR Code Dialog */}
+      <Dialog
+        open={showQRCode}
+        onClose={() => setShowQRCode(false)}
+        maxWidth="xs"
+        fullWidth
+      >
+        <AppBar sx={{ position: 'relative', boxShadow: 'none' }}>
+          <Toolbar>
+            <Typography variant="h6" sx={{ flex: 1, color: 'white' }}>
+              QR Code Chuyển Khoản
+            </Typography>
+            <IconButton edge="end" color="inherit" onClick={() => setShowQRCode(false)}>
+              <CloseCircle />
+            </IconButton>
+          </Toolbar>
+        </AppBar>
+        <Box sx={{ p: 3 }}>
+          {bankAccountId && (
+            <Stack spacing={2} alignItems="center">
+              {/* Bank Account Info */}
+              {(() => {
+                const selectedAccount = bankAccounts.find(acc => acc.id === bankAccountId);
+                if (!selectedAccount) return null;
+                
+                return (
+                  <>
+                    <Box sx={{ textAlign: 'center', width: '100%' }}>
+                      <Typography variant="h6" fontWeight={600} color="primary.main">
+                        {selectedAccount.bankName}
+                      </Typography>
+                      <Typography variant="body2" sx={{ mt: 1 }}>
+                        Số TK: <strong>{selectedAccount.accountNumber}</strong>
+                      </Typography>
+                      <Typography variant="body2">
+                        Chủ TK: <strong>{selectedAccount.accountName}</strong>
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {selectedAccount.branch}
+                      </Typography>
+                    </Box>
+
+                    <Divider sx={{ width: '100%' }} />
+
+                    {/* QR Code Image */}
+                    <Box
+                      sx={{
+                        width: '100%',
+                        maxWidth: 300,
+                        aspectRatio: '1/1',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        bgcolor: 'background.paper',
+                        border: 1,
+                        borderColor: 'divider',
+                        borderRadius: 2,
+                        p: 2
+                      }}
+                    >
+                      <img
+                        src={selectedAccount.qrCode}
+                        alt="QR Code"
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'contain'
+                        }}
+                      />
+                    </Box>
+
+                    <Typography variant="caption" color="text.secondary" textAlign="center">
+                      Quét mã QR để chuyển khoản
+                    </Typography>
+                  </>
+                );
+              })()}
+            </Stack>
+          )}
+        </Box>
+      </Dialog>
     </Dialog>
   );
 }

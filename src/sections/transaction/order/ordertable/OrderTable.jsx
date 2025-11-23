@@ -31,6 +31,7 @@ import {
 import { NumericFormat } from 'react-number-format';
 
 // project-imports
+import { openSnackbar } from 'api/snackbar';
 import MainCard from 'components/MainCard';
 import OrderStatusChip from 'components/OrderStatusChip';
 import TabPanel from 'components/TabPanel';
@@ -39,6 +40,7 @@ import {
   IndeterminateCheckbox,
   TablePagination
 } from 'components/third-party/react-table';
+import { SALES_CHANNEL } from 'types/order';
 import DeliveryAssignmentDialog from '../DeliveryAssignmentDialog';
 import OrderFilter from '../OrderFilter';
 import OrderTableHead from './OrderTableHead';
@@ -287,8 +289,7 @@ export default function OrderTable({
               label={channel}
               color={isQuickSale ? 'primary' : 'secondary'}
               size="small"
-              variant={isQuickSale ? 'filled' : 'outlined'}
-              sx={{ fontWeight: 500 }}
+              variant="outlined"
             />
           );
         }
@@ -316,7 +317,7 @@ export default function OrderTable({
         )
       }
     ];
-  }, [theme, calculateSTT]);
+  }, [theme, calculateSTT, selectedRows, data]);
 
   const table = useReactTable({
     data,
@@ -364,6 +365,21 @@ export default function OrderTable({
 
   // Handle delivery assignment
   const handleOpenDeliveryDialog = () => {
+    // Kiểm tra xem các đơn hàng đã chọn có phải là "Bán Giao Hàng" không
+    const selectedOrders = selectedRows.map(index => data[index]);
+    const nonDeliveryOrders = selectedOrders.filter(order => order.salesChannel !== SALES_CHANNEL.DELIVERY_SALE);
+    
+    if (nonDeliveryOrders.length > 0) {
+      // Hiển thị thông báo lỗi
+      openSnackbar({
+        open: true,
+        message: `Không thể cài đặt giao hàng cho ${nonDeliveryOrders.length} đơn hàng "Bán Nhanh". Vui lòng chỉ chọn các đơn hàng "Bán Giao Hàng".`,
+        variant: 'alert',
+        alert: { color: 'error' }
+      });
+      return;
+    }
+    
     setDeliveryDialogOpen(true);
   };
 
@@ -490,7 +506,7 @@ export default function OrderTable({
                       startIcon={<TruckFast />}
                       onClick={handleOpenDeliveryDialog}
                     >
-                      Cài đặt giao hàng
+                      Giao hàng
                     </Button>
                   </>
                 )}

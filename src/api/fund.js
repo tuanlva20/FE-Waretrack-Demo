@@ -242,9 +242,9 @@ export function validateFundTransaction(transactionData, type) {
     errors.push('Thời gian giao dịch là bắt buộc');
   }
 
-  if (!transactionData.categoryId) {
-    errors.push(`Loại ${type === 'receipt' ? 'thu' : 'chi'} là bắt buộc`);
-  }
+  // if (!transactionData.categoryId) {
+  //   errors.push(`Loại ${type === 'receipt' ? 'thu' : 'chi'} là bắt buộc`);
+  // }
 
   if (!transactionData.amount || transactionData.amount <= 0) {
     errors.push('Số tiền phải lớn hơn 0');
@@ -258,7 +258,7 @@ export function validateFundTransaction(transactionData, type) {
     errors.push('Đối tượng là bắt buộc');
   }
 
-  if (transactionData.personType !== 'other' && !transactionData.personId) {
+  if (transactionData.personType !== 'OTHER' && !transactionData.personId) {
     errors.push(`Người ${type === 'receipt' ? 'nộp' : 'nhận'} là bắt buộc`);
   }
 
@@ -287,8 +287,14 @@ export function formatTransactionForAPI(transactionData, type) {
     transactionData.code = `${prefix}${timestamp}${random}`;
   }
 
+  // Convert transactionDate to ISO string if it's a Date object
+  const transactionDate = transactionData.transactionDate instanceof Date 
+    ? transactionData.transactionDate.toISOString() 
+    : transactionData.transactionDate;
+
   return {
     ...transactionData,
+    transactionDate,
     type,
     isAccountingConfirmed: transactionData.isAccountingConfirmed || false
   };

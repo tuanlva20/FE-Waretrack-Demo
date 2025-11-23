@@ -121,7 +121,7 @@ export default function UnitSelectionDialog({ open, onClose, goods, onConfirm })
             const hasQuantity = currentQty > 0;
 
             return (
-              <Grid size={{ xs: 6 }} key={unit.unitId}>
+              <Grid size={{ xs: 6, sm: 3 }} key={unit.unitId}>
                 <Card
                   sx={{
                     height: '100%',

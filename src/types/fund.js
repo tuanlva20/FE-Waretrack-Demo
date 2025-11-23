@@ -111,9 +111,10 @@ export const TRANSACTION_TYPE = {
  * Person types
  */
 export const PERSON_TYPE = {
-  CUSTOMER: 'customer',
-  SUPPLIER: 'supplier',
-  OTHER: 'other'
+  CUSTOMER: 'CUSTOMER',
+  SUPPLIER: 'SUPPLIER',
+  OTHER: 'OTHER',
+  EMPLOYEE: 'EMPLOYEE'
 };
 
 /**
@@ -129,8 +130,27 @@ export const TRANSACTION_TYPE_LABELS = {
  * Person type labels
  */
 export const PERSON_TYPE_LABELS = {
-  customer: 'Khách hàng',
-  supplier: 'Nhà cung cấp',
+  CUSTOMER: 'Khách hàng',
+  SUPPLIER: 'Nhà cung cấp',
+  OTHER: 'Khác',
+  EMPLOYEE: 'Nhân viên'
+};
+
+/**
+ * Payment methods
+ */
+export const PAYMENT_METHOD = {
+  CASH: 'cash',
+  TRANSFER: 'transfer',
+  OTHER: 'other'
+};
+
+/**
+ * Payment method labels
+ */
+export const PAYMENT_METHOD_LABELS = {
+  cash: 'Tiền mặt',
+  transfer: 'Chuyển khoản',
   other: 'Khác'
 };
 

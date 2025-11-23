@@ -39,11 +39,11 @@ export default function OrderStatusChip({ status, size = 'small', sx = {} }) {
     },
     [ORDER_STATUS.COMPLETED]: {
       color: 'success',
-      icon: <TickCircle size={12} variant="Bold" />,
+      icon: <TickCircle size={12}/>,
       label: 'Hoàn thành'
     },
     [ORDER_STATUS.DEBT]: {
-      color: 'warning',
+      color: 'error',
       icon: <MoneyTime size={12} />,
       label: 'Còn công nợ'
     },

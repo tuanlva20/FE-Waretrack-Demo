@@ -155,7 +155,8 @@ export async function getCustomersList(search = '') {
     if (search) params.search = search;
 
     const response = await axiosServices.get('/api/customers/list', { params });
-    return response.data.data;
+    // API trả về { data: { content: [...] } }
+    return response.data.data?.content || [];
   } catch (error) {
     const parsedError = parseApiError(error);
     console.error('Error fetching customers:', parsedError);

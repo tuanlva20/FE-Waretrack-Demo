@@ -156,7 +156,7 @@ export default function OrderDialog({ open, onClose, editData = null, isProcessM
   
   // Debt information
   const [debtInfo, setDebtInfo] = useState({
-    currentDebt: 0,        // Công nợ hiện tại
+    currentDebt: 2000000,        // Công nợ hiện tại
     debtLimit: 10000000,   // Công nợ cho phép (10 triệu)
     debtType: 'store'      // 'store' hoặc 'employee'
   });
@@ -180,6 +180,15 @@ export default function OrderDialog({ open, onClose, editData = null, isProcessM
 
   // Watch form values
   const watchedValues = watch();
+
+  // Auto-update salesChannel when activeTab changes
+  useEffect(() => {
+    if (activeTab === 0) {
+      setValue('salesChannel', SALES_CHANNEL.QUICK_SALE);
+    } else if (activeTab === 1) {
+      setValue('salesChannel', SALES_CHANNEL.DELIVERY_SALE);
+    }
+  }, [activeTab, setValue]);
 
   // Load data on mount
   useEffect(() => {
