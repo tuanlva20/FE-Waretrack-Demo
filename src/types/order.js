@@ -21,6 +21,10 @@
  * @property {string} priceTable - Price table used
  * @property {OrderItem[]} items - Order items
  * @property {string} promotionNotes - Promotion notes
+ * @property {boolean} hasInvoice - Order has invoice or not
+ * @property {number} invoiceId - Invoice ID (if exists)
+ * @property {string} invoiceNumber - Invoice number (if exists)
+ * @property {string} invoiceStatus - Invoice status (if exists)
  */
 
 /**

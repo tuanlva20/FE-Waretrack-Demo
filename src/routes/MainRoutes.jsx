@@ -102,6 +102,8 @@ const CategoryGoodsInventoryCheck = Loadable(lazy(() => import('pages/category/g
 const OrderList = Loadable(lazy(() => import('pages/transaction/order/list')));
 const ReturnList = Loadable(lazy(() => import('pages/transaction/return/list')));
 const PurchaseImportList = Loadable(lazy(() => import('pages/transaction/purchase-import/list')));
+const InvoiceList = Loadable(lazy(() => import('pages/transaction/invoice/list')));
+const HistoryList = Loadable(lazy(() => import('pages/transaction/history/list')));
 
 // render - manager
 const DeliveryManagement = Loadable(lazy(() => import('pages/manager/delivery')));
@@ -760,6 +762,14 @@ const MainRoutes = {
             {
               path: 'import',
               element: <PurchaseImportList />
+            },
+            {
+              path: 'invoice',
+              element: <InvoiceList />
+            },
+            {
+              path: 'history',
+              element: <HistoryList />
             }
           ]
         },

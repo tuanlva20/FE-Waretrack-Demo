@@ -8,6 +8,8 @@ import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import CircularProgress from '@mui/material/CircularProgress';
 import Divider from '@mui/material/Divider';
+import Menu from '@mui/material/Menu';
+import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import Tab from '@mui/material/Tab';
 import Table from '@mui/material/Table';
@@ -22,11 +24,11 @@ import { useTheme } from '@mui/material/styles';
 // third-party
 import { rankItem } from '@tanstack/match-sorter-utils';
 import {
-    getCoreRowModel,
-    getFilteredRowModel,
-    getPaginationRowModel,
-    getSortedRowModel,
-    useReactTable
+  getCoreRowModel,
+  getFilteredRowModel,
+  getPaginationRowModel,
+  getSortedRowModel,
+  useReactTable
 } from '@tanstack/react-table';
 import { NumericFormat } from 'react-number-format';
 
@@ -37,8 +39,8 @@ import OrderStatusChip from 'components/OrderStatusChip';
 import TabPanel from 'components/TabPanel';
 import { a11yProps } from 'components/a11yProps';
 import {
-    IndeterminateCheckbox,
-    TablePagination
+  IndeterminateCheckbox,
+  TablePagination
 } from 'components/third-party/react-table';
 import { ORDER_STATUS, SALES_CHANNEL } from 'types/order';
 import DeliveryAssignmentDialog from '../DeliveryAssignmentDialog';
@@ -47,7 +49,7 @@ import OrderTableHead from './OrderTableHead';
 import OrderTableRow from './OrderTableRow';
 
 // assets
-import { Add, TruckFast } from 'iconsax-reactjs';
+import { Add, ArrowDown2, DocumentText, Edit, TruckFast } from 'iconsax-reactjs';
 
 const fuzzyFilter = (row, columnId, value, addMeta) => {
   const itemRank = rankItem(row.getValue(columnId), value);
@@ -79,6 +81,7 @@ export default function OrderTable({
   const [activeTab, setActiveTab] = useState(0);
   const [deliveryDialogOpen, setDeliveryDialogOpen] = useState(false);
   const [expandedRow, setExpandedRow] = useState(null);
+  const [actionMenuAnchor, setActionMenuAnchor] = useState(null);
 
   // Function to calculate STT based on pagination
   const calculateSTT = useCallback((rowIndex) => {
@@ -301,6 +304,39 @@ export default function OrderTable({
         }
       },
       {
+        header: 'Hóa đơn',
+        accessorKey: 'hasInvoice',
+        meta: { align: 'center', style: { minWidth: '90px' } },
+        cell: ({ getValue, row }) => {
+          const hasInvoice = getValue();
+          const invoiceNumber = row.original.invoiceNumber;
+          
+          if (hasInvoice && invoiceNumber) {
+            return (
+              <Tooltip title={`Số HĐ: ${invoiceNumber}`} placement="top">
+                <Chip 
+                  label="Đã xuất HĐ" 
+                  color="success" 
+                  size="small" 
+                  variant="light"
+                  sx={{ fontSize: '0.75rem' }}
+                />
+              </Tooltip>
+            );
+          }
+          
+          return (
+            <Chip 
+              label="Chưa xuất" 
+              color="default" 
+              size="small" 
+              variant="outlined"
+              sx={{ fontSize: '0.75rem' }}
+            />
+          );
+        }
+      },
+      {
         header: 'Tổng tiền',
         accessorKey: 'totalAmount',
         meta: { align: 'right', style: { minWidth: '100px' } },
@@ -420,6 +456,64 @@ export default function OrderTable({
     return selectedRows.map(index => data[index]);
   };
 
+  // Handle action menu
+  const handleOpenActionMenu = (event) => {
+    setActionMenuAnchor(event.currentTarget);
+  };
+
+  const handleCloseActionMenu = () => {
+    setActionMenuAnchor(null);
+  };
+
+  const handleBulkUpdate = () => {
+    // TODO: Implement bulk update dialog
+    openSnackbar({
+      open: true,
+      message: 'Tính năng cập nhật hàng loạt đang được phát triển',
+      variant: 'alert',
+      alert: { color: 'info' },
+      anchorOrigin: { vertical: 'bottom', horizontal: 'left' }
+    });
+    setActionMenuAnchor(null);
+  };
+
+  const handleBulkCreateInvoice = () => {
+    const selectedOrders = getSelectedOrders();
+    
+    // Check if selected orders are completed
+    const nonCompletedOrders = selectedOrders.filter(order => order.status !== ORDER_STATUS.COMPLETED);
+    
+    if (nonCompletedOrders.length > 0) {
+      openSnackbar({
+        open: true,
+        message: `Chỉ có thể xuất hóa đơn cho đơn hàng đã hoàn thành. Có ${nonCompletedOrders.length} đơn hàng chưa hoàn thành.`,
+        variant: 'alert',
+        alert: { color: 'error' },
+        anchorOrigin: { vertical: 'bottom', horizontal: 'left' }
+      });
+      return;
+    }
+    
+    // Check if any order already has invoice
+    const ordersWithInvoice = selectedOrders.filter(order => order.hasInvoice);
+    
+    if (ordersWithInvoice.length > 0) {
+      openSnackbar({
+        open: true,
+        message: `Có ${ordersWithInvoice.length} đơn hàng đã được xuất hóa đơn. Vui lòng bỏ chọn các đơn hàng này.`,
+        variant: 'alert',
+        alert: { color: 'warning' },
+        anchorOrigin: { vertical: 'bottom', horizontal: 'left' }
+      });
+      return;
+    }
+    
+    // Redirect to invoice page with selected order IDs
+    const orderIds = selectedOrders.map(order => order.id).join(',');
+    window.location.href = `/transaction/invoice?orders=${orderIds}`;
+    setActionMenuAnchor(null);
+  };
+
   // Handle tab change
   const handleTabChange = (event, newValue) => {
     setActiveTab(newValue);
@@ -534,11 +628,30 @@ export default function OrderTable({
                     <Button
                       variant="outlined"
                       color="primary"
-                      startIcon={<TruckFast />}
-                      onClick={handleOpenDeliveryDialog}
+                      endIcon={<ArrowDown2 />}
+                      onClick={handleOpenActionMenu}
+                      size="small"
                     >
-                      Giao hàng
+                      Hành động
                     </Button>
+                    <Menu
+                      anchorEl={actionMenuAnchor}
+                      open={Boolean(actionMenuAnchor)}
+                      onClose={handleCloseActionMenu}
+                    >
+                      <MenuItem onClick={handleBulkUpdate}>
+                        <Edit size={18} style={{ marginRight: 8 }} />
+                        Cập nhật hàng loạt
+                      </MenuItem>
+                      <MenuItem onClick={handleBulkCreateInvoice}>
+                        <DocumentText size={18} style={{ marginRight: 8 }} />
+                        Xuất hóa đơn hàng loạt
+                      </MenuItem>
+                      <MenuItem onClick={handleOpenDeliveryDialog}>
+                        <TruckFast size={18} style={{ marginRight: 8 }} />
+                        Giao hàng
+                      </MenuItem>
+                    </Menu>
                   </>
                 )}
               </Stack>

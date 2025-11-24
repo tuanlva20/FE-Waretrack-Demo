@@ -276,7 +276,6 @@ export default function PromotionTable({
           sx={{ gap: 2, alignItems: 'center', justifyContent: 'space-between', p: 3 }}
         >
           <Typography variant="h5" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Gift size={24} variant="Bold" />
             Quản lý khuyến mãi
           </Typography>
 
