@@ -125,7 +125,7 @@ export default function OrderTable({
           style: { minWidth: '85px', maxWidth: '100px' }
         },
         cell: ({ getValue }) => (
-          <Typography variant="body2" sx={{ fontWeight: 600, color: 'primary.main', fontSize: '0.8125rem' }}>
+          <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.8125rem' }}>
             {getValue()}
           </Typography>
         )

@@ -300,7 +300,7 @@ export default function OrderTableRow({ row, index, selected, onSelect, onClick,
                       <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', display: 'block', mb: 0.5 }}>
                         Mã đặt hàng
                       </Typography>
-                      <Typography variant="body2" sx={{ fontWeight: 600, color: 'primary.main' }}>
+                      <Typography variant="body2" sx={{ fontWeight: 600 }}>
                         {order.code}
                       </Typography>
                     </Box>
