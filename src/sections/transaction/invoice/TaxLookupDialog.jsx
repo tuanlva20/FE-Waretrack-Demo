@@ -9,6 +9,7 @@ import CircularProgress from '@mui/material/CircularProgress';
 import Dialog from '@mui/material/Dialog';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
+import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
@@ -149,8 +150,11 @@ export default function TaxLookupDialog({
       onTransitionEntered={handleDialogOpen}
     >
       <DialogTitle>
-        <Stack direction="row" alignItems="center" spacing={1}>
+        <Stack direction="row" alignItems="center" justifyContent="space-between">
           <Typography variant="h4">Tra cứu thông tin doanh nghiệp</Typography>
+          <IconButton edge="end" color="inherit" onClick={handleClose} aria-label="close">
+            <CloseCircle />
+          </IconButton>
         </Stack>
       </DialogTitle>
       <DialogContent>

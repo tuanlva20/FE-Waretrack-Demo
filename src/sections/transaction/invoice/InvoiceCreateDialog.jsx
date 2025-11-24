@@ -556,8 +556,18 @@ export default function InvoiceCreateDialog({ open, onClose, onConfirm, editData
                       fullWidth
                       variant="standard"
                       label="MST/CCCD chủ hộ"
+                      placeholder="Nhập mã số thuế (chỉ số)"
                       value={taxCodeCCCD}
-                      onChange={(e) => setTaxCodeCCCD(e.target.value)}
+                      onChange={(e) => {
+                        // Only allow numbers
+                        const value = e.target.value.replace(/[^0-9]/g, '');
+                        setTaxCodeCCCD(value);
+                      }}
+                      inputProps={{
+                        inputMode: 'numeric',
+                        pattern: '[0-9]*',
+                        maxLength: 13 // MST thường có tối đa 13 số
+                      }}
                       slotProps={{
                         input: {
                           endAdornment: (
