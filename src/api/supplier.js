@@ -25,6 +25,19 @@ export const getSuppliersList = async (params = {}) => {
 };
 
 /**
+ * Get all suppliers (without pagination)
+ * @returns {Promise} API response with all suppliers
+ */
+export const getAllSuppliers = async () => {
+  try {
+    const response = await axios.get(`${API_URL}/all`);
+    return response.data.data || [];
+  } catch (error) {
+    throw error;
+  }
+};
+
+/**
  * Get supplier detail by ID
  * @param {number} id - Supplier ID
  * @returns {Promise} API response

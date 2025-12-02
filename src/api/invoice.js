@@ -14,7 +14,7 @@ export async function getInvoiceList(filters = {}) {
   try {
     const params = {
       page: (filters.page || 1) - 1, // Convert 1-based to 0-based for backend
-      pageSize: filters.pageSize || 10,
+      pageSize: filters.pageSize || 20,
       sortBy: filters.sortBy || 'createdAt',
       sortDirection: filters.sortDirection || 'desc'
     };

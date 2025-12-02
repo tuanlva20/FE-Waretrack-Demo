@@ -111,7 +111,29 @@ export const goodsBasicInfoSchema = yup.object({
       return true;
     }),
 
-  stock: yup.number().nullable().max(999999999, 'Tồn kho không được quá 999,999,999'),
+  stock: yup
+    .mixed()
+    .nullable()
+    .test('is-valid-stock', 'Tồn kho phải là số hợp lệ', function (value) {
+      if (value === null || value === undefined) return true; // Optional field
+      
+      // If it's a number (legacy support)
+      if (typeof value === 'number') {
+        if (value < 0) return this.createError({ message: 'Tồn kho phải lớn hơn hoặc bằng 0' });
+        if (value > 999999999) return this.createError({ message: 'Tồn kho không được quá 999,999,999' });
+        return true;
+      }
+      
+      // If it's a fraction object
+      if (typeof value === 'object' && value.numerator !== undefined && value.denominator !== undefined) {
+        if (value.denominator === 0) return this.createError({ message: 'Mẫu số không được bằng 0' });
+        if (value.numerator < 0) return this.createError({ message: 'Tồn kho phải lớn hơn hoặc bằng 0' });
+        if (value.decimal > 999999999) return this.createError({ message: 'Tồn kho không được quá 999,999,999' });
+        return true;
+      }
+      
+      return this.createError({ message: 'Tồn kho phải là số hoặc phân số hợp lệ' });
+    }),
 
   weight: yup.number().nullable().min(0, 'Trọng lượng phải lớn hơn hoặc bằng 0').max(999999, 'Trọng lượng không được quá 999,999'),
 

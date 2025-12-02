@@ -74,7 +74,7 @@ export default function PurchaseImportListPage() {
   }, [loadData]);
 
   useEffect(() => {
-    loadSuppliers();
+    // loadSuppliers();
   }, [loadSuppliers]);
 
   // Handle filters change

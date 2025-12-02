@@ -29,17 +29,18 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import { Controller, useForm } from 'react-hook-form';
 
 // project-imports
-import { createGoods, getAllUnits, getBrandsList, getCategoriesList, updateGoods, uploadGoodsImage } from 'api/goods';
-import { openSnackbar } from 'api/snackbar';
-import { getFriendlyErrorMessage, parseApiError } from 'utils/errorHandler';
-import { getGoodsImageUrl } from 'utils/getGoodsImageUrl';
-import ProductImageUpload from '../../../components/ProductImageUpload';
-import BrandFormDialog from './BrandFormDialog';
-import CategoryFormDialog from './CategoryFormDialog';
-import { defaultGoodsFormValues, goodsFormSchema } from './GoodsFormSchema';
-import GoodsImportDialog from './GoodsImportDialog';
-import UnitFormDialog from './UnitFormDialog';
-import UnitsAccordion from './UnitsAccordion';
+import { createGoods, getAllUnits, getBrandsList, getCategoriesList, updateGoods, uploadGoodsImage } from '/Users/tuanlva/Folder/workSpace/storedManager/htwaretrack/FE-waretrack/src/api/goods';
+import { openSnackbar } from '/Users/tuanlva/Folder/workSpace/storedManager/htwaretrack/FE-waretrack/src/api/snackbar';
+import FractionInput from '/Users/tuanlva/Folder/workSpace/storedManager/htwaretrack/FE-waretrack/src/components/FractionInput';
+import ProductImageUpload from '/Users/tuanlva/Folder/workSpace/storedManager/htwaretrack/FE-waretrack/src/components/ProductImageUpload';
+import BrandFormDialog from '/Users/tuanlva/Folder/workSpace/storedManager/htwaretrack/FE-waretrack/src/sections/category/goods/BrandFormDialog';
+import CategoryFormDialog from '/Users/tuanlva/Folder/workSpace/storedManager/htwaretrack/FE-waretrack/src/sections/category/goods/CategoryFormDialog';
+import { defaultGoodsFormValues, goodsFormSchema } from '/Users/tuanlva/Folder/workSpace/storedManager/htwaretrack/FE-waretrack/src/sections/category/goods/GoodsFormSchema';
+import GoodsImportDialog from '/Users/tuanlva/Folder/workSpace/storedManager/htwaretrack/FE-waretrack/src/sections/category/goods/GoodsImportDialog';
+import UnitFormDialog from '/Users/tuanlva/Folder/workSpace/storedManager/htwaretrack/FE-waretrack/src/sections/category/goods/UnitFormDialog';
+import UnitsAccordion from '/Users/tuanlva/Folder/workSpace/storedManager/htwaretrack/FE-waretrack/src/sections/category/goods/UnitsAccordion';
+import { getFriendlyErrorMessage, parseApiError } from '/Users/tuanlva/Folder/workSpace/storedManager/htwaretrack/FE-waretrack/src/utils/errorHandler';
+import { getGoodsImageUrl } from '/Users/tuanlva/Folder/workSpace/storedManager/htwaretrack/FE-waretrack/src/utils/getGoodsImageUrl';
 
 // assets
 import { Add, CloseCircle, DocumentUpload, InfoCircle, Save2 } from 'iconsax-reactjs';
@@ -134,7 +135,46 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
         // Populate form with edit data
         Object.keys(editData).forEach(key => {
           if (key in defaultGoodsFormValues) {
-            setValue(key, editData[key], { shouldValidate: false, shouldDirty: false });
+            let value = editData[key];
+            
+            // Special handling for stock field - use stockFraction if available, otherwise convert stock number
+            if (key === 'stock' && value !== null && value !== undefined) {
+              // Check if stockFraction exists and use it instead
+              if (editData.stockFraction && editData.stockFraction !== "0/0") {
+                // Parse stockFraction string (e.g., "1/3")
+                const fractionMatch = editData.stockFraction.match(/^(\d+)\/(\d+)$/);
+                if (fractionMatch) {
+                  const num = parseInt(fractionMatch[1]);
+                  const den = parseInt(fractionMatch[2]);
+                  if (den !== 0) {
+                    value = {
+                      numerator: num,
+                      denominator: den,
+                      decimal: num / den
+                    };
+                  }
+                } else {
+                  // If stockFraction is not a valid fraction, fall back to stock number
+                  value = {
+                    numerator: value,
+                    denominator: 1,
+                    decimal: value
+                  };
+                }
+              } else if (typeof value === 'number') {
+                // Convert stock number to fraction object
+                value = {
+                  numerator: value,
+                  denominator: 1,
+                  decimal: value
+                };
+              } else if (typeof value === 'object' && value.numerator !== undefined && value.denominator !== undefined) {
+                // Already a fraction object, use as is
+                value = value;
+              }
+            }
+            
+            setValue(key, value, { shouldValidate: false, shouldDirty: false });
           }
         });
         
@@ -374,6 +414,15 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
       
       // Step 3: Add additional units to form data
       formData.additionalUnits = additionalUnits;
+      
+      // Step 4: Handle stock and stockFraction
+      if (formData.stock && typeof formData.stock === 'object') {
+        // If stock is fraction object, extract both values
+        formData.stockFraction = `${formData.stock.numerator}/${formData.stock.denominator}`;
+        formData.stock = formData.stock.decimal.toFixed(3); // Round to 3 decimal places
+      } else if (typeof formData.stock === 'number') {
+        formData.stockFraction = `${formData.stock.toFixed(3)}/1`;
+      }
     
       if (isEdit) {
         await updateGoods(editData.id, formData);
@@ -766,41 +815,23 @@ export default function GoodsFormDialog({ open, onClose, editData = null, catego
                           name="stock"
                           control={control}
                           render={({ field }) => (
-                            <TextField
-                              {...field}
-                              fullWidth
-                              size="small"
-                              type="number"
-                              placeholder="Nhập số lượng tồn kho"
-                              inputProps={{ min: 0 }}
+                            <FractionInput
+                              value={field.value}
+                              onChange={(fractionData) => {
+                                if (fractionData) {
+                                  // Send both fraction and decimal data to backend
+                                  field.onChange({
+                                    numerator: fractionData.numerator,
+                                    denominator: fractionData.denominator,
+                                    decimal: fractionData.decimal
+                                  });
+                                } else {
+                                  field.onChange(null);
+                                }
+                              }}
+                              placeholder="Nhập tồn kho (VD: 1/3, 10)"
                               error={!!errors.stock}
                               helperText={errors.stock?.message}
-                              sx={{
-                                '& .MuiOutlinedInput-root': {
-                                  height: '40px'
-                                }
-                              }}
-                              value={field.value || ''}
-                              onChange={(e) => {
-                                const value = e.target.value;
-                                if (value === '' || value === '0') {
-                                  field.onChange(null);
-                                } else {
-                                  const numValue = parseInt(value);
-                                  field.onChange(isNaN(numValue) ? null : numValue);
-                                }
-                              }}
-                              onFocus={(e) => {
-                                if (field.value === 0 || field.value === null) {
-                                  // Không thay đổi giá trị, chỉ select text
-                                  setTimeout(() => e.target.select(), 0);
-                                }
-                              }}
-                              onBlur={(e) => {
-                                if (e.target.value === '' || e.target.value === '0') {
-                                  field.onChange(null);
-                                }
-                              }}
                             />
                           )}
                         />

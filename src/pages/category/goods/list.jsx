@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 // material-ui
 import Box from '@mui/material/Box';
@@ -52,6 +52,10 @@ export default function GoodsListPage() {
     sortBy: 'createdAt',
     sortDirection: 'desc'
   });
+
+  // Local search state for debouncing
+  const [searchInput, setSearchInput] = useState('');
+  const searchTimerRef = useRef(null);
 
   // Load initial data on mount
   useEffect(() => {
@@ -150,12 +154,32 @@ export default function GoodsListPage() {
   };
 
   const handleSearchChange = (value) => {
-    setFilters((prev) => ({
-      ...prev,
-      search: value,
-      page: 1 // Reset to first page when search changes (1-based)
-    }));
+    // Update local input immediately for responsive UI
+    setSearchInput(value);
+    
+    // Clear previous timer
+    if (searchTimerRef.current) {
+      clearTimeout(searchTimerRef.current);
+    }
+    
+    // Debounce: wait 500ms after user stops typing before calling API
+    searchTimerRef.current = setTimeout(() => {
+      setFilters((prev) => ({
+        ...prev,
+        search: value,
+        page: 1 // Reset to first page when search changes (1-based)
+      }));
+    }, 500);
   };
+
+  // Cleanup timer on unmount
+  useEffect(() => {
+    return () => {
+      if (searchTimerRef.current) {
+        clearTimeout(searchTimerRef.current);
+      }
+    };
+  }, []);
 
   const handleSortChange = (value) => {
     const [sortBy, sortDirection] = value.split(':');
@@ -228,7 +252,7 @@ export default function GoodsListPage() {
             <TextField
               size="small"
               placeholder="Tìm kiếm theo tên, mã hàng..."
-              value={filters.search}
+              value={searchInput}
               onChange={(e) => handleSearchChange(e.target.value)}
               sx={{ minWidth: 250 }}
             />

@@ -48,6 +48,23 @@ export default function UnitsAccordion({
   const [convertedSalePrice, setConvertedSalePrice] = useState('');
   const [showAddForm, setShowAddForm] = useState(false);
   const [previousBasicUnitId, setPreviousBasicUnitId] = useState(basicUnitId);
+  const [previousSalePrice, setPreviousSalePrice] = useState(salePrice);
+
+  // Note: Removed auto-update of existing units when salePrice changes
+  // Only update preview for new unit being added, not existing units in table
+  useEffect(() => {
+    setPreviousSalePrice(salePrice);
+  }, [salePrice]);
+
+  // Update converted sale price when salePrice or conversionRate changes
+  useEffect(() => {
+    if (conversionRate && !isNaN(conversionRate) && Number(conversionRate) > 0 && salePrice > 0) {
+      const calculated = Math.round(salePrice / Number(conversionRate));
+      setConvertedSalePrice(calculated.toLocaleString('vi-VN'));
+    } else {
+      setConvertedSalePrice('');
+    }
+  }, [salePrice, conversionRate]);
 
   // Monitor basicUnitId changes and clear additional units if changed
   useEffect(() => {
@@ -121,7 +138,7 @@ export default function UnitsAccordion({
       unitId: selectedUnit.id,
       unitName: selectedUnit.name,
       conversionRate: Number(conversionRate),
-      salePrice: convertedSalePrice ? parseInt(convertedSalePrice.replace(/[^\d]/g, '')) : 0,
+      salePrice: Math.round(salePrice / Number(conversionRate)), // Calculate from base salePrice
       isDefault: isDefaultUnit
     };
 
@@ -283,9 +300,11 @@ export default function UnitsAccordion({
                           if (rate && !isNaN(rate) && Number(rate) > 0 && salePrice > 0) {
                             const calculated = Math.round(salePrice / Number(rate));
                             setConvertedSalePrice(calculated.toLocaleString('vi-VN'));
+                          } else {
+                            setConvertedSalePrice('');
                           }
                         }}
-                        inputProps={{ min: 0, step: 0.01 }}
+                        inputProps={{ min: 0, step: 1 }}
                         sx={{
                           '& .MuiOutlinedInput-root': {
                             height: '40px'

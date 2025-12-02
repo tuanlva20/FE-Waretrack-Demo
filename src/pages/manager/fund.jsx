@@ -13,9 +13,9 @@ import TextField from '@mui/material/TextField';
 
 // project-imports
 import {
-  deleteFundTransaction,
-  getFundStatistics,
-  getFundTransactionsList
+    deleteFundTransaction,
+    getFundStatistics,
+    getFundTransactionsList
 } from 'api/fund';
 import { openSnackbar } from 'api/snackbar';
 import { GRID_COMMON_SPACING } from 'config';
@@ -27,15 +27,15 @@ import { parseApiError } from 'utils/errorHandler';
 
 // assets
 import {
-  ArrowRotateLeft,
-  DocumentDownload,
-  DollarCircle,
-  ExportSquare,
-  MoneyRecive,
-  MoneySend,
-  SearchNormal1,
-  Setting4,
-  Wallet3
+    ArrowRotateLeft,
+    DocumentDownload,
+    DollarCircle,
+    ExportSquare,
+    MoneyRecive,
+    MoneySend,
+    SearchNormal1,
+    Setting4,
+    Wallet3
 } from 'iconsax-reactjs';
 
 // ==============================|| FUND MANAGEMENT PAGE ||============================== //
@@ -231,11 +231,27 @@ export default function FundManagementPage() {
 
   // Calculate display statistics
   const displayStatistics = useMemo(() => {
+    if (!statistics) {
+      return {
+        openingBalance: 0,
+        totalReceipt: 0,
+        totalPayment: 0,
+        closingBalance: 0
+      };
+    }
+
+    const totalReceipts = statistics.totalReceipts || 0;
+    const totalPayments = statistics.totalPayments || 0;
+    const balance = statistics.balance || 0;
+    
+    // Calculate opening balance: current balance - receipts + payments
+    const openingBalance = balance - totalReceipts + totalPayments;
+
     return {
-      openingBalance: statistics?.openingBalance || 0,
-      totalReceipt: statistics?.totalReceipt || 0,
-      totalPayment: statistics?.totalPayment || 0,
-      closingBalance: statistics?.closingBalance || 0
+      openingBalance,
+      totalReceipt: totalReceipts,
+      totalPayment: totalPayments,
+      closingBalance: balance
     };
   }, [statistics]);
 

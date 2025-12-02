@@ -24,11 +24,11 @@ import { useTheme } from '@mui/material/styles';
 // third-party
 import { rankItem } from '@tanstack/match-sorter-utils';
 import {
-    getCoreRowModel,
-    getFilteredRowModel,
-    getPaginationRowModel,
-    getSortedRowModel,
-    useReactTable
+  getCoreRowModel,
+  getFilteredRowModel,
+  getPaginationRowModel,
+  getSortedRowModel,
+  useReactTable
 } from '@tanstack/react-table';
 import { NumericFormat } from 'react-number-format';
 
@@ -36,8 +36,8 @@ import { NumericFormat } from 'react-number-format';
 import { getGoodsDetail } from 'api/goods';
 import MainCard from 'components/MainCard';
 import {
-    IndeterminateCheckbox,
-    TablePagination
+  IndeterminateCheckbox,
+  TablePagination
 } from 'components/third-party/react-table';
 import { getFirstGoodsImageUrl } from 'utils/getGoodsImageUrl';
 import AlertBulkDelete from './AlertBulkDelete';
@@ -316,6 +316,40 @@ export default function GoodsTable({ data, pagination, categories, brands, units
               size="small" 
               color={color}
               variant="filled"
+              sx={{ fontWeight: 600 }}
+            />
+          );
+        }
+      },
+      {
+        header: 'Đơn đang giao',
+        accessorKey: 'totalDeliveringOrders',
+        meta: { align: 'center' },
+        cell: ({ getValue }) => {
+          const value = getValue() || 0;
+          return (
+            <Chip 
+              label={value} 
+              size="small" 
+              color={value > 0 ? 'warning' : 'default'}
+              variant={value > 0 ? 'filled' : 'outlined'}
+              sx={{ fontWeight: 600 }}
+            />
+          );
+        }
+      },
+      {
+        header: 'Đơn tạm',
+        accessorKey: 'totalTemporaryOrders',
+        meta: { align: 'center' },
+        cell: ({ getValue }) => {
+          const value = getValue() || 0;
+          return (
+            <Chip 
+              label={value} 
+              size="small" 
+              color={value > 0 ? 'secondary' : 'default'}
+              variant={value > 0 ? 'filled' : 'outlined'}
               sx={{ fontWeight: 600 }}
             />
           );

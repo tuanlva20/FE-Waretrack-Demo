@@ -31,6 +31,7 @@ import {
 import { NumericFormat } from 'react-number-format';
 
 // project-imports
+import InventoryCheckStatusChip from 'components/InventoryCheckStatusChip';
 import MainCard from 'components/MainCard';
 import TabPanel from 'components/TabPanel';
 import { a11yProps } from 'components/a11yProps';
@@ -166,14 +167,7 @@ export default function InventoryCheckTable({
         meta: { align: 'center' },
         cell: ({ getValue }) => {
           const status = getValue();
-          return (
-            <Chip
-              label={status}
-              color={status === INVENTORY_CHECK_STATUS.BALANCED ? 'success' : 'warning'}
-              size="small"
-              variant="outlined"
-            />
-          );
+          return <InventoryCheckStatusChip status={status} />;
         }
       },
       {

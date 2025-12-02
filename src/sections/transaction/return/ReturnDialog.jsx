@@ -33,11 +33,10 @@ import { NumericFormat } from 'react-number-format';
 import * as yup from 'yup';
 
 // project-imports
-import { getEmployeesList } from 'api/employee';
-import { getCategoriesList, getGoodsList } from 'api/goods';
+import { getGoodsList } from 'api/goods';
+import { getCustomersList, getOrderList, getUsersList } from 'api/order';
 import { createReturn } from 'api/return';
 import { openSnackbar } from 'api/snackbar';
-import { getSuppliersList } from 'api/supplier';
 
 // assets
 import {
@@ -48,8 +47,7 @@ import {
   MoneyChange,
   Save2,
   SearchNormal1,
-  Trash,
-  TruckFast
+  Trash
 } from 'iconsax-reactjs';
 
 // ==============================|| TRANSITION ||============================== //
@@ -92,18 +90,19 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [activeTab, setActiveTab] = useState(0);
   const [goodsSearchTerm, setGoodsSearchTerm] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('all');
 
   // Data states
   const [returnItems, setReturnItems] = useState([]);
   const [goodsSearchResults, setGoodsSearchResults] = useState([]);
   const [goodsSearchLoading, setGoodsSearchLoading] = useState(false);
-  const [categories, setCategories] = useState([]);
   const [employees, setEmployees] = useState([]);
-  const [suppliers, setSuppliers] = useState([]);
+  const [partners, setPartners] = useState([]);
+  const [orders, setOrders] = useState([]);
   const [employeesLoading, setEmployeesLoading] = useState(false);
-  const [suppliersLoading, setSuppliersLoading] = useState(false);
+  const [partnersLoading, setPartnersLoading] = useState(false);
+  const [ordersLoading, setOrdersLoading] = useState(false);
   const [isDataLoaded, setIsDataLoaded] = useState(false);
+  const [selectedOrder, setSelectedOrder] = useState(null);
 
   // Debt information
   const [debtInfo, setDebtInfo] = useState({
@@ -138,26 +137,43 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
     if (open && !isDataLoaded) {
       const loadData = async () => {
         try {
-          // Load categories for quick return tab
-          const categoriesResponse = await getCategoriesList({ page: 1, pageSize: 50 });
-          setCategories(categoriesResponse.categories || []);
-
-          // Load employees
+          // Load employees (users with role employee)
           setEmployeesLoading(true);
-          const employeesResponse = await getEmployeesList({ page: 1, pageSize: 100, status: 'active' });
-          setEmployees(employeesResponse.data || []);
+          try {
+            const employeesResponse = await getUsersList();
+            setEmployees(Array.isArray(employeesResponse) ? employeesResponse : employeesResponse?.content || []);
+          } catch (error) {
+            console.error('Error loading employees:', error);
+            setEmployees([]);
+          }
 
-          // Load suppliers (partners/stores)
-          setSuppliersLoading(true);
-          const suppliersResponse = await getSuppliersList({ page: 1, pageSize: 100, status: 'active' });
-          setSuppliers(suppliersResponse.data || []);
+          // Load partners/stores (customers)
+          setPartnersLoading(true);
+          try {
+            const partnersResponse = await getCustomersList('');
+            setPartners(Array.isArray(partnersResponse) ? partnersResponse : partnersResponse?.content || []);
+          } catch (error) {
+            console.error('Error loading partners:', error);
+            setPartners([]);
+          }
+
+          // Load recent orders for autocomplete
+          setOrdersLoading(true);
+          try {
+            const ordersResponse = await getOrderList({ page: 1, pageSize: 50, status: 'COMPLETED' });
+            setOrders(ordersResponse?.orders || []);
+          } catch (error) {
+            console.error('Error loading orders:', error);
+            setOrders([]);
+          }
 
           setIsDataLoaded(true);
         } catch (error) {
           console.error('Error loading data:', error);
         } finally {
           setEmployeesLoading(false);
-          setSuppliersLoading(false);
+          setPartnersLoading(false);
+          setOrdersLoading(false);
         }
       };
       loadData();
@@ -172,12 +188,13 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
         setValue('customerId', invoice.customer?.id);
         setValue('code', invoice.code); // Set invoice code
         
-        // Auto-fill employee or supplier based on invoice
-        if (invoice.employeeId) {
-          setValue('employeeId', invoice.employeeId);
+        // Auto-fill employee or partner based on invoice
+        if (invoice.employee) {
+          setValue('employeeId', invoice.employee.id);
         }
-        if (invoice.supplierId) {
-          setValue('supplierId', invoice.supplierId);
+        if (invoice.partner || invoice.supplier) {
+          const partner = invoice.partner || invoice.supplier;
+          setValue('supplierId', partner.id);
         }
         
         // Convert invoice items to return items
@@ -204,16 +221,59 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
         setReturnItems([]);
         setGoodsSearchTerm('');
         setGoodsSearchResults([]);
+        setSelectedOrder(null);
       }
       setActiveTab(0);
     }
   }, [open, invoice, isFromInvoice, reset, setValue]);
 
+  // Handle order selection
+  const handleOrderSelect = (order) => {
+    if (order) {
+      setSelectedOrder(order);
+      
+      // Auto-fill order code
+      setValue('code', order.code);
+      
+      // Auto-fill employee and partner from order
+      if (order.employee) {
+        setValue('employeeId', order.employee.id);
+      }
+      if (order.customer) {
+        setValue('supplierId', order.customer.id);
+      }
+      
+      // Convert order items to return items
+      const items = (order.items || []).map(item => ({
+        ...item,
+        returnQuantity: 0,
+        returnTotalPrice: 0,
+        isReturnable: true
+      }));
+      setReturnItems(items);
+      
+      // Set debt info from order customer
+      if (order.customer) {
+        setDebtInfo({
+          storeCurrentDebt: order.customer.storeDebt || 0,
+          storeDebtLimit: order.customer.storeDebtLimit || 10000000,
+          employeeCurrentDebt: order.customer.employeeDebt || 0,
+          employeeDebtLimit: order.customer.employeeDebtLimit || 5000000
+        });
+      }
+    } else {
+      // Clear order code when no order selected
+      if (!isFromInvoice) {
+        setValue('code', '');
+      }
+    }
+  };
+
   // Search goods with debounce
   const searchTimerRef = useRef(null);
 
   useEffect(() => {
-    if (goodsSearchTerm.trim().length >= 2 && !isFromInvoice) {
+    if (goodsSearchTerm.trim().length >= 2) {
       if (searchTimerRef.current) {
         clearTimeout(searchTimerRef.current);
       }
@@ -225,7 +285,6 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
             page: 1,
             pageSize: 50, // Get more results without pagination
             search: goodsSearchTerm,
-            categoryId: selectedCategory !== 'all' ? selectedCategory : undefined,
             sortBy: 'name',
             sortDirection: 'asc'
           });
@@ -245,7 +304,7 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
         clearTimeout(searchTimerRef.current);
       }
     };
-  }, [goodsSearchTerm, selectedCategory, isFromInvoice]);
+  }, [goodsSearchTerm]);
 
   // Handle add item to return
   const handleAddItem = (goods) => {
@@ -280,15 +339,9 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
 
   // Handle remove item from return
   const handleRemoveItem = (index) => {
-    if (isFromInvoice) {
-      const newItems = [...returnItems];
-      newItems[index].returnQuantity = 0;
-      newItems[index].returnTotalPrice = 0;
-      setReturnItems(newItems);
-    } else {
-      const newItems = returnItems.filter((_, i) => i !== index);
-      setReturnItems(newItems);
-    }
+    // Always remove item completely from the list
+    const newItems = returnItems.filter((_, i) => i !== index);
+    setReturnItems(newItems);
   };
 
   // Handle update item return quantity
@@ -298,8 +351,8 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
 
     if (quantity < 0) return;
 
-    // For invoice items, check against original quantity
-    if (isFromInvoice && item.quantity && quantity > item.quantity) {
+    // For invoice or order items, check against original quantity
+    if ((isFromInvoice || selectedOrder) && item.quantity && quantity > item.quantity) {
       openSnackbar({
         open: true,
         message: 'Số lượng trả không được vượt quá số lượng đã mua',
@@ -449,27 +502,80 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
                   {/* Order Info & Assignee Selection */}
                   <Paper elevation={0} sx={{ p: 2, border: 1, borderColor: 'divider' }}>
                     <Grid container spacing={2}>
-                      {/* Order Code Display */}
-                      {isFromInvoice && (
-                        <Grid item size={{ xs: 12, sm: 6 }}>
-                          <Controller
-                            name="code"
-                            control={control}
-                            render={({ field }) => (
-                              <TextField
-                                {...field}
-                                fullWidth
-                                label="Mã đơn hàng"
-                                disabled
-                                sx={{ '& .MuiInputBase-input.Mui-disabled': { color: theme.palette.primary.main, fontWeight: 600 } }}
-                              />
-                            )}
-                          />
-                        </Grid>
-                      )}
+                      {/* First Row: Order Selection and Order Code */}
+                      <Grid item size={{ xs: 12, sm: 6 }}>
+                        <Autocomplete
+                          options={orders}
+                          getOptionLabel={(option) => 
+                            typeof option === 'object' 
+                              ? `${option.code} - ${option.customer?.name || 'Không có khách hàng'}`
+                              : ''
+                          }
+                          isOptionEqualToValue={(option, value) => option?.id === value?.id}
+                          loading={ordersLoading}
+                          onChange={(event, newValue) => handleOrderSelect(newValue)}
+                          value={selectedOrder}
+                          renderInput={(params) => (
+                            <TextField
+                              {...params}
+                              label="Chọn đơn hàng"
+                              placeholder="Tìm kiếm đơn hàng..."
+                              InputLabelProps={{ shrink : true }}
+                              InputProps={{
+                                ...params.InputProps,
+                                endAdornment: (
+                                  <>
+                                    {ordersLoading ? <CircularProgress color="inherit" size={20} /> : null}
+                                    {params.InputProps.endAdornment}
+                                  </>
+                                ),
+                              }}
+                            />
+                          )}
+                          renderOption={(props, option) => (
+                            <Box component="li" {...props}>
+                              <Stack>
+                                <Typography variant="body2" fontWeight={600}>
+                                  {option.code}
+                                </Typography>
+                                <Typography variant="caption" color="text.secondary">
+                                  {option.customer?.name || 'Không có khách hàng'} - {new Date(option.createdAt).toLocaleDateString('vi-VN')}
+                                </Typography>
+                              </Stack>
+                            </Box>
+                          )}
+                        />
+                      </Grid>
 
-                      {/* Employee Selection */}
-                      <Grid item size={{ xs: 12, sm: isFromInvoice ? 6 : 12 }}>
+                      <Grid item size={{ xs: 12, sm: 6 }}>
+                        <Controller
+                          name="code"
+                          control={control}
+                          render={({ field }) => (
+                            <TextField
+                              {...field}
+                              fullWidth
+                              label="Mã đơn hàng"
+                              placeholder="Mã sẽ được tự động điền khi chọn đơn hàng"
+                              InputLabelProps={{ shrink: true }}
+                              InputProps={{
+                                readOnly: true
+                              }}
+                              sx={{
+                                '& .MuiInputBase-root': {
+                                  height: '44px'
+                                },
+                                '& .MuiInputBase-input': {
+                                  fontWeight: (selectedOrder || isFromInvoice) ? 600 : 400,
+                                }
+                              }}
+                            />
+                          )}
+                        />
+                      </Grid>
+
+                      {/* Second Row: Employee and Partner Selection */}
+                      <Grid item size={{ xs: 12, sm: 6 }}>
                         <Controller
                           name="employeeId"
                           control={control}
@@ -512,7 +618,7 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
                                       {option.name}
                                     </Typography>
                                     <Typography variant="caption" color="text.secondary">
-                                      {option.code} - {option.position?.name || 'Không có vị trí'}
+                                      {option.code}{option.position?.name ? ` - ${option.position.name}` : ''}
                                     </Typography>
                                   </Stack>
                                 </Box>
@@ -522,24 +628,23 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
                         />
                       </Grid>
 
-                      {/* Supplier Selection */}
-                      <Grid item size={{ xs: 12, sm: isFromInvoice ? 6 : 12 }}>
+                      <Grid item size={{ xs: 12, sm: 6 }}>
                         <Controller
                           name="supplierId"
                           control={control}
                           render={({ field }) => (
                             <Autocomplete
                               {...field}
-                              options={suppliers}
+                              options={partners}
                               getOptionLabel={(option) => 
                                 typeof option === 'object' 
-                                  ? `${option.name} (${option.code})`
+                                  ? `${option.name} ${option.code ? `(${option.code})` : ''}`
                                   : ''
                               }
                               isOptionEqualToValue={(option, value) => option.id === value}
-                              loading={suppliersLoading}
+                              loading={partnersLoading}
                               onChange={(event, newValue) => field.onChange(newValue?.id || null)}
-                              value={suppliers.find(sup => sup.id === field.value) || null}
+                              value={partners.find(partner => partner.id === field.value) || null}
                               renderInput={(params) => (
                                 <TextField
                                   {...params}
@@ -552,7 +657,7 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
                                     ...params.InputProps,
                                     endAdornment: (
                                       <>
-                                        {suppliersLoading ? <CircularProgress color="inherit" size={20} /> : null}
+                                        {partnersLoading ? <CircularProgress color="inherit" size={20} /> : null}
                                         {params.InputProps.endAdornment}
                                       </>
                                     ),
@@ -566,7 +671,7 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
                                       {option.name}
                                     </Typography>
                                     <Typography variant="caption" color="text.secondary">
-                                      {option.code} - {option.type || 'Không phân loại'} - {option.address || 'Chưa có địa chỉ'}
+                                      {option.code ? `${option.code} - ` : ''}{option.phone || 'Chưa có SĐT'} - {option.address || 'Chưa có địa chỉ'}
                                     </Typography>
                                   </Stack>
                                 </Box>
@@ -587,7 +692,7 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
                         placeholder="Tìm hàng đổi/trả (F7)"
                         value={goodsSearchTerm}
                         onChange={(e) => setGoodsSearchTerm(e.target.value)}
-                        disabled={Boolean(invoice)} // Disable search when returning from invoice
+                        // Always enable search input
                         InputProps={{
                           startAdornment: (
                             <InputAdornment position="start">
@@ -603,7 +708,7 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
                       />
                       
                       {/* Search Results */}
-                      {!isFromInvoice && goodsSearchResults.length > 0 && (
+                      {goodsSearchResults.length > 0 && (
                         <Paper 
                           elevation={3} 
                           sx={{ 
@@ -716,7 +821,7 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
                         </Paper>
                       )}
 
-                      {!isFromInvoice && goodsSearchTerm.trim().length >= 2 && goodsSearchResults.length === 0 && !goodsSearchLoading && (
+                      {goodsSearchTerm.trim().length >= 2 && goodsSearchResults.length === 0 && !goodsSearchLoading && (
                         <Paper elevation={2} sx={{ mt: 1, p: 2, textAlign: 'center' }}>
                           <Typography variant="body2" color="text.secondary">
                             Không tìm thấy sản phẩm nào
@@ -725,9 +830,13 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
                       )}
                     </Box>
 
-                    {invoice && (
+                    {(invoice || selectedOrder) && (
                       <Typography variant="body2" color="text.secondary">
-                        Hóa đơn: <strong>{invoice.code}</strong> - Nợ: <strong style={{ color: theme.palette.error.main }}>13,970,000</strong>
+                        {invoice ? (
+                          <>Hóa đơn: <strong>{invoice.code}</strong></>
+                        ) : (
+                          <>Đơn hàng: <strong>{selectedOrder.code}</strong> - Khách hàng: <strong>{selectedOrder.customer?.name}</strong></>
+                        )}
                       </Typography>
                     )}
 
@@ -750,16 +859,7 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
                                 {index + 1}
                               </Typography>
                             </Grid>
-                            <Grid item size={1}>
-                              <IconButton
-                                size="small"
-                                color="error"
-                                onClick={() => handleRemoveItem(index)}
-                              >
-                                <Trash variant="Bold" />
-                              </IconButton>
-                            </Grid>
-                            <Grid item size={4}>
+                            <Grid item size={5}>
                               <Typography variant="subtitle2">{item.goodsName}</Typography>
                               <Typography variant="caption" color="text.secondary">
                                 {item.goodsCode}
@@ -781,39 +881,50 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
                                 )}
                               </Typography>
                             </Grid>
-                            <Grid item size={2}>
-                              <Stack direction="row" spacing={1} alignItems="center">
+                            <Grid item size={3}>
+                              <Stack direction="row" spacing={0.5} alignItems="center" justifyContent="center">
                                 <IconButton
                                   size="small"
                                   onClick={() => handleUpdateReturnQuantity(index, (item.returnQuantity || 0) - 1)}
                                   disabled={!item.isReturnable}
                                 >
-                                  <Minus />
+                                  <Minus size={16} />
                                 </IconButton>
-                                <TextField
-                                  size="small"
-                                  type="number"
+                                <NumericFormat
                                   value={item.returnQuantity || 0}
-                                  onChange={(e) => handleUpdateReturnQuantity(index, parseInt(e.target.value) || 0)}
+                                  onValueChange={(values) => handleUpdateReturnQuantity(index, values.floatValue || 0)}
+                                  customInput={TextField}
+                                  size="small"
                                   disabled={!item.isReturnable}
-                                  sx={{ width: 60 }}
-                                  inputProps={{ min: 0, style: { textAlign: 'center' } }}
+                                  thousandSeparator={false}
+                                  decimalScale={0}
+                                  allowNegative={false}
+                                  sx={{ 
+                                    width: 70,
+                                    '& .MuiInputBase-input': {
+                                      textAlign: 'center',
+                                      fontSize: '0.875rem',
+                                      fontWeight: 600,
+                                      py: 0.5
+                                    }
+                                  }}
                                 />
                                 <IconButton
                                   size="small"
                                   onClick={() => handleUpdateReturnQuantity(index, (item.returnQuantity || 0) + 1)}
                                   disabled={!item.isReturnable}
+                                  sx={{ p: 0.5 }}
                                 >
-                                  <Add />
+                                  <Add size={16} />
                                 </IconButton>
                               </Stack>
-                              {invoice && (
-                                <Typography variant="caption" color="text.secondary" sx={{ ml: 1 }}>
+                              {(invoice || selectedOrder) && item.quantity && (
+                                <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center', display: 'block' }}>
                                   / {item.quantity}
                                 </Typography>
                               )}
                             </Grid>
-                            <Grid item size={2}>
+                            <Grid item size={1}>
                               <Typography variant="body2" align="right">
                                 <NumericFormat
                                   value={item.salePrice}
@@ -823,7 +934,7 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
                                 />
                               </Typography>
                             </Grid>
-                            <Grid item size={2}>
+                            <Grid item size={1}>
                               <Typography variant="body2" align="right" fontWeight={600}>
                                 <NumericFormat
                                   value={item.returnTotalPrice || 0}
@@ -833,6 +944,26 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
                                 />
                               </Typography>
                             </Grid>
+                            <Grid item size={1}>
+                              <IconButton
+                                size="small"
+                                color="error"
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  handleRemoveItem(index);
+                                }}
+                                sx={{ 
+                                  float: 'right',
+                                  '&:hover': {
+                                    backgroundColor: 'error.lighter'
+                                  }
+                                }}
+                                title="Xóa sản phẩm"
+                              >
+                                <Trash variant="Bold" size={18} />
+                              </IconButton>
+                            </Grid>
                           </Grid>
                         </Paper>
                       ))}
@@ -840,7 +971,7 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
                       {returnItems.length === 0 && (
                         <Box sx={{ textAlign: 'center', py: 4 }}>
                           <Typography color="text.secondary">
-                            {invoice ? 'Không có sản phẩm trong hóa đơn' : 'Tìm kiếm sản phẩm để thêm vào phiếu trả hàng'}
+                            {invoice ? 'Không có sản phẩm trong hóa đơn' : selectedOrder ? 'Không có sản phẩm trong đơn hàng' : 'Tìm kiếm sản phẩm để thêm vào phiếu trả hàng'}
                           </Typography>
                         </Box>
                       )}
@@ -857,61 +988,76 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
                   <Paper elevation={0} sx={{ p: 1.5, border: 1, borderColor: 'divider' }}>
                     <Typography variant="h6" sx={{ fontWeight: 600, mb: 1.5 }}>
                       <Stack direction="row" spacing={1} alignItems="center">
-                        <Money size={18} />
-                        Công nợ khách hàng
+                        <Money size={18} style={{ marginRight: 4 }} />
+                          Công nợ khách hàng
                       </Stack>
                     </Typography>
 
                     <Grid container spacing={1}>
-                      {/* Store Debt Card - Compact */}
-                      <Grid item size={6}>
-                        <Card sx={{ 
-                          background: `linear-gradient(135deg, ${theme.palette.primary.lighter} 0%, ${theme.palette.primary.light}20 100%)`,
-                          p: 1
-                        }}>
-                          <CardContent sx={{ p: '8px !important' }}>
-                            <Typography color="text.secondary" variant="caption">
-                              Công nợ cửa hàng
-                            </Typography>
-                            <Typography variant="h6" sx={{ fontWeight: 600, color: 'primary.main', fontSize: '1rem' }}>
-                              <NumericFormat
-                                value={debtInfo.storeCurrentDebt}
-                                displayType="text"
-                                thousandSeparator=","
-                                decimalScale={0}
-                              />
-                            </Typography>
-                            <Typography variant="caption" color="text.secondary">
-                              Giới hạn: {(debtInfo.storeDebtLimit).toLocaleString()}
-                            </Typography>
-                          </CardContent>
-                        </Card>
-                      </Grid>
+                      {/* Show Store Debt when partner is selected or when both are selected (priority to store) */}
+                      {watchedValues.supplierId && (
+                        <Grid item size={watchedValues.employeeId && watchedValues.supplierId ? 12 : 6}>
+                          <Card sx={{ 
+                            background: `linear-gradient(135deg, ${theme.palette.primary.lighter} 0%, ${theme.palette.primary.light}20 100%)`,
+                            p: 1
+                          }}>
+                            <CardContent sx={{ p: '8px !important'}}>
+                              <Typography color="text.secondary" variant="caption">
+                                Công nợ cửa hàng
+                              </Typography>
+                              <Typography variant="h6" sx={{ fontWeight: 600, color: 'primary.main', fontSize: '1rem' }}>
+                                <NumericFormat
+                                  value={debtInfo.storeCurrentDebt}
+                                  displayType="text"
+                                  thousandSeparator=","
+                                  decimalScale={0}
+                                />
+                              </Typography>
+                              <Typography variant="caption" color="text.secondary">
+                                Giới hạn: {(debtInfo.storeDebtLimit).toLocaleString()}
+                              </Typography>
+                            </CardContent>
+                          </Card>
+                        </Grid>
+                      )}
 
-                      {/* Employee Debt Card - Compact */}
-                      <Grid item size={6}>
-                        <Card sx={{ 
-                          background: `linear-gradient(135deg, ${theme.palette.warning.lighter} 0%, ${theme.palette.warning.light}20 100%)`,
-                          p: 1
-                        }}>
-                          <CardContent sx={{ p: '8px !important' }}>
-                            <Typography color="text.secondary" variant="caption">
-                              Công nợ nhân viên
+                      {/* Show Employee Debt only when employee is selected and no partner */}
+                      {watchedValues.employeeId && !watchedValues.supplierId && (
+                        <Grid item size={6}>
+                          <Card sx={{ 
+                            background: `linear-gradient(135deg, ${theme.palette.warning.lighter} 0%, ${theme.palette.warning.light}20 100%)`,
+                            p: 1
+                          }}>
+                            <CardContent sx={{ p: '8px !important' }}>
+                              <Typography color="text.secondary" variant="caption">
+                                Công nợ nhân viên
+                              </Typography>
+                              <Typography variant="h6" sx={{ fontWeight: 600, color: 'warning.main', fontSize: '1rem' }}>
+                                <NumericFormat
+                                  value={debtInfo.employeeCurrentDebt}
+                                  displayType="text"
+                                  thousandSeparator=","
+                                  decimalScale={0}
+                                />
+                              </Typography>
+                              <Typography variant="caption" color="text.secondary">
+                                Giới hạn: {(debtInfo.employeeDebtLimit).toLocaleString()}
+                              </Typography>
+                            </CardContent>
+                          </Card>
+                        </Grid>
+                      )}
+
+                      {/* Show message when no selection */}
+                      {!watchedValues.employeeId && !watchedValues.supplierId && (
+                        <Grid item size={12}>
+                          <Box sx={{ textAlign: 'center', py: 2 }}>
+                            <Typography variant="body2" color="text.secondary">
+                              Chọn nhân viên hoặc cửa hàng để xem công nợ
                             </Typography>
-                            <Typography variant="h6" sx={{ fontWeight: 600, color: 'warning.main', fontSize: '1rem' }}>
-                              <NumericFormat
-                                value={debtInfo.employeeCurrentDebt}
-                                displayType="text"
-                                thousandSeparator=","
-                                decimalScale={0}
-                              />
-                            </Typography>
-                            <Typography variant="caption" color="text.secondary">
-                              Giới hạn: {(debtInfo.employeeDebtLimit).toLocaleString()}
-                            </Typography>
-                          </CardContent>
-                        </Card>
-                      </Grid>
+                          </Box>
+                        </Grid>
+                      )}
                     </Grid>
                   </Paper>
 
@@ -919,7 +1065,6 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
                   <Paper elevation={0} sx={{ p: 1.5, border: 1, borderColor: 'divider', flexGrow: 1 }}>
                     <Typography variant="h6" sx={{ fontWeight: 600, mb: 1.5 }}>
                       <Stack direction="row" spacing={1} alignItems="center">
-                        <TruckFast size={18} />
                         Thông tin trả hàng
                       </Stack>
                     </Typography>
@@ -995,30 +1140,32 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
 
                       <Divider />
 
-                      {/* Cần trả khách */}
-                      <Card sx={{ 
-                        background: `linear-gradient(135deg, ${theme.palette.error.lighter} 0%, ${theme.palette.error.light}20 100%)`,
-                        mb: 2
-                      }}>
-                        <CardContent sx={{ p: '12px !important' }}>
-                          <Stack direction="row" justifyContent="space-between" alignItems="center">
-                            <Stack direction="row" spacing={1} alignItems="center">
-                              <MoneyChange size={18} />
-                              <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                                Cần trả khách
+                      {/* Cần trả khách - Only show when amount > 0 */}
+                      {totals.needRefundAmount > 0 && (
+                        <Card sx={{ 
+                          background: `linear-gradient(135deg, ${theme.palette.error.lighter} 0%, ${theme.palette.error.light}20 100%)`,
+                          mb: 2
+                        }}>
+                          <CardContent sx={{ p: '12px !important' }}>
+                            <Stack direction="row" justifyContent="space-between" alignItems="center">
+                              <Stack direction="row" spacing={1} alignItems="center">
+                                <MoneyChange size={18} />
+                                <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+                                  Cần trả khách
+                                </Typography>
+                              </Stack>
+                              <Typography variant="h5" sx={{ fontWeight: 700, color: 'error.main' }}>
+                                <NumericFormat
+                                  value={totals.needRefundAmount}
+                                  displayType="text"
+                                  thousandSeparator=","
+                                  decimalScale={0}
+                                />
                               </Typography>
                             </Stack>
-                            <Typography variant="h5" sx={{ fontWeight: 700, color: 'error.main' }}>
-                              <NumericFormat
-                                value={totals.needRefundAmount}
-                                displayType="text"
-                                thousandSeparator=","
-                                decimalScale={0}
-                              />
-                            </Typography>
-                          </Stack>
-                        </CardContent>
-                      </Card>
+                          </CardContent>
+                        </Card>
+                      )}
                     </Stack>
                   </Paper>
 
@@ -1059,9 +1206,9 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
                       type="submit"
                       disabled={isSubmitting || returnItems.length === 0}
                       sx={{
-                        bgcolor: 'error.main',
+                        bgcolor: 'primary.main',
                         '&:hover': {
-                          bgcolor: 'error.dark'
+                          bgcolor: 'primary.dark'
                         },
                         py: 1.5,
                         fontSize: '1rem',

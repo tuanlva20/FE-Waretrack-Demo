@@ -566,7 +566,7 @@ export default function InvoiceCreateDialog({ open, onClose, onConfirm, editData
                       inputProps={{
                         inputMode: 'numeric',
                         pattern: '[0-9]*',
-                        maxLength: 13 // MST thường có tối đa 13 số
+                        maxLength: 13
                       }}
                       slotProps={{
                         input: {

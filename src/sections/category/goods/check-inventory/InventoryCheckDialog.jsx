@@ -3,6 +3,7 @@ import { forwardRef, useEffect, useRef, useState } from 'react';
 
 // material-ui
 import AppBar from '@mui/material/AppBar';
+import Autocomplete from '@mui/material/Autocomplete';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
@@ -26,8 +27,10 @@ import { useTheme } from '@mui/material/styles';
 import { NumericFormat } from 'react-number-format';
 
 // project-imports
-import { balanceInventoryCheck, createInventoryCheck, formatInventoryCheckForAPI, searchGoodsForInventoryCheck, updateInventoryCheck, validateInventoryCheckData } from 'api/inventoryCheck';
+import { balanceInventoryCheck, createInventoryCheck, formatInventoryCheckForAPI, getInventoryCheckDetail, searchGoodsForInventoryCheck, updateInventoryCheck, validateInventoryCheckData } from 'api/inventoryCheck';
 import { openSnackbar } from 'api/snackbar';
+import InventoryCheckStatusChip from 'components/InventoryCheckStatusChip';
+import { INVENTORY_CHECK_STATUS } from 'types/inventoryCheck';
 
 // assets
 import { Add, CloseCircle, Edit2, Minus, Save2, SearchNormal1, TickCircle, Trash } from 'iconsax-reactjs';
@@ -42,6 +45,7 @@ export default function InventoryCheckDialog({ open, onClose, inventoryCheck = n
   const theme = useTheme();
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const [goodsSearchTerm, setGoodsSearchTerm] = useState('');
   const [goodsSearchResults, setGoodsSearchResults] = useState([]);
   const [goodsSearchLoading, setGoodsSearchLoading] = useState(false);
@@ -50,29 +54,100 @@ export default function InventoryCheckDialog({ open, onClose, inventoryCheck = n
   const [checkItems, setCheckItems] = useState([]);
   const [notes, setNotes] = useState('');
   const [code, setCode] = useState('');
+  const [status, setStatus] = useState(INVENTORY_CHECK_STATUS.TEMPORARY);
   const [activityLog, setActivityLog] = useState([]); // Track added, edited, deleted items
+  const [previousInventoryCheckId, setPreviousInventoryCheckId] = useState(null); // Track previous inventory check ID
 
   const isEdit = Boolean(inventoryCheck);
-  const isBalanced = inventoryCheck?.status === 'Đã cân bằng kho';
-  const dialogTitle = isEdit ? `${isBalanced ? 'Xem' : 'Chỉnh sửa'} phiếu kiểm kho / ${inventoryCheck?.code || ''}` : 'Kiểm kho';
+  const isBalanced = status === INVENTORY_CHECK_STATUS.BALANCED;
+  const dialogTitle = isEdit ? `${isBalanced ? 'Xem' : 'Chỉnh sửa'} phiếu kiểm kho / ${code || inventoryCheck?.code || ''}` : 'Kiểm kho';
 
   // Load inventory check data when dialog opens
   useEffect(() => {
-    if (open) {
-      if (isEdit && inventoryCheck) {
-        setCode(inventoryCheck.code || '');
-        setNotes(inventoryCheck.notes || '');
-        setCheckItems(inventoryCheck.items || []);
-      } else {
+    const loadInventoryCheckDetail = async () => {
+      if (open && isEdit && inventoryCheck?.id) {
+        // Clear activity log if switching to different inventory check
+        const currentId = inventoryCheck.id;
+        if (previousInventoryCheckId !== null && previousInventoryCheckId !== currentId) {
+          setActivityLog([]);
+        }
+        setPreviousInventoryCheckId(currentId);
+        
+        setIsLoading(true);
+        try {
+          const response = await getInventoryCheckDetail(inventoryCheck.id);
+          if (response) {
+            setCode(response.code || '');
+            setNotes(response.notes || '');
+            setStatus(response.status || INVENTORY_CHECK_STATUS.TEMPORARY);
+            // Map items with proper structure
+            const mappedItems = (response.items || []).map(item => {
+              // Build available units from item data
+              const availableUnits = [
+                {
+                  unitId: item.unitId || 0,
+                  unitName: item.unitName || 'Thùng',
+                  costPrice: item.unitPrice || 0,
+                  conversionRate: 1,
+                  isBasicUnit: true
+                },
+                ...(item.convertedUnits || []).map(u => ({
+                  unitId: u.unitId,
+                  unitName: u.unitName,
+                  costPrice: u.costPrice || Math.round((item.unitPrice || 0) / (u.conversionRate || 1)),
+                  conversionRate: u.conversionRate || 1,
+                  isBasicUnit: false
+                }))
+              ];
+
+              return {
+                goodsId: item.goodsId,
+                goodsCode: item.goodsCode,
+                goodsName: item.goodsName,
+                unitId: item.unitId || 0,
+                unitName: item.unitName || 'Thùng',
+                systemStock: item.systemStock || 0,
+                actualStock: item.actualStock || 0,
+                differenceStock: item.differenceStock || (item.actualStock - item.systemStock) || 0,
+                unitPrice: item.unitPrice || 0,
+                conversionRate: item.conversionRate || 1,
+                differenceValue: item.differenceValue || 0,
+                note: item.note || '',
+                availableUnits
+              };
+            });
+            setCheckItems(mappedItems);
+          }
+        } catch (error) {
+          console.error('Error loading inventory check detail:', error);
+          openSnackbar({
+            open: true,
+            message: 'Không thể tải thông tin phiếu kiểm kho',
+            variant: 'alert',
+            alert: { color: 'error' }
+          });
+        } finally {
+          setIsLoading(false);
+        }
+      } else if (open && !isEdit) {
+        // Clear activity log when creating new check (different from any previous check)
+        if (previousInventoryCheckId !== null) {
+          setActivityLog([]);
+        }
+        setPreviousInventoryCheckId(null);
+        
         // Reset for new check
         setCode('');
         setNotes('');
+        setStatus(INVENTORY_CHECK_STATUS.TEMPORARY);
         setCheckItems([]);
         setGoodsSearchTerm('');
         setGoodsSearchResults([]);
       }
-    }
-  }, [open, inventoryCheck, isEdit]);
+    };
+
+    loadInventoryCheckDetail();
+  }, [open, inventoryCheck?.id, isEdit]);
 
   // Search goods with debounce
   const searchTimerRef = useRef(null);
@@ -120,17 +195,38 @@ export default function InventoryCheckDialog({ open, onClose, inventoryCheck = n
       return;
     }
 
+    // Build available units list: basic unit + converted units
+    const availableUnits = [
+      {
+        unitId: goods.unitId || 0,
+        unitName: goods.unitName || 'Thùng',
+        costPrice: goods.costPrice || 0,
+        conversionRate: 1,
+        isBasicUnit: true
+      },
+      ...(goods.convertedUnits || []).map(u => ({
+        unitId: u.unitId,
+        unitName: u.unitName,
+        costPrice: Math.round((goods.costPrice || 0) / (u.conversionRate || 1)),
+        conversionRate: u.conversionRate || 1,
+        isBasicUnit: false
+      }))
+    ];
+
     const newItem = {
       goodsId: goods.id,
       goodsCode: goods.code,
       goodsName: goods.name,
+      unitId: goods.unitId || 0,
       unitName: goods.unitName || 'Thùng',
       systemStock: goods.stock || 0,
       actualStock: goods.stock || 0,  // Default to system stock
       differenceStock: 0,
       unitPrice: goods.costPrice || 0,
+      conversionRate: 1,
       differenceValue: 0,
-      note: ''
+      note: '',
+      availableUnits
     };
     setCheckItems([...checkItems, newItem]);
 
@@ -198,6 +294,41 @@ export default function InventoryCheckDialog({ open, onClose, inventoryCheck = n
           goodsName: item.goodsName,
           goodsCode: item.goodsCode,
           change: `${oldActualStock} → ${actualStock}`,
+          timestamp: new Date(),
+          icon: 'edit'
+        }
+      ]);
+    }
+  };
+
+  // Handle update item unit
+  const handleUpdateItemUnit = (index, newUnit) => {
+    if (!newUnit) return;
+
+    const newItems = [...checkItems];
+    const item = newItems[index];
+    const oldUnitName = item.unitName;
+
+    // Update item with new unit info
+    item.unitId = newUnit.unitId;
+    item.unitName = newUnit.unitName;
+    item.unitPrice = newUnit.costPrice || 0;
+    item.conversionRate = newUnit.conversionRate || 1;
+
+    // Recalculate difference value based on new unit price
+    item.differenceValue = Math.round(item.differenceStock * item.unitPrice);
+
+    setCheckItems(newItems);
+
+    // Log activity if unit changed
+    if (oldUnitName !== newUnit.unitName) {
+      setActivityLog([
+        ...activityLog,
+        {
+          type: 'edited',
+          goodsName: item.goodsName,
+          goodsCode: item.goodsCode,
+          change: `ĐVT: ${oldUnitName} → ${newUnit.unitName}`,
           timestamp: new Date(),
           icon: 'edit'
         }
@@ -347,7 +478,7 @@ export default function InventoryCheckDialog({ open, onClose, inventoryCheck = n
             <IconButton edge="start" color="inherit" onClick={handleClose} aria-label="close">
               <CloseCircle />
             </IconButton>
-            <Typography sx={{ ml: 2, flex: 1 }} variant="h4" component="div">
+            <Typography sx={{ ml: 2, flex: 1 }} variant="h5" component="div">
               {dialogTitle}
             </Typography>
             <Stack direction="row" spacing={2}>
@@ -369,6 +500,11 @@ export default function InventoryCheckDialog({ open, onClose, inventoryCheck = n
 
         {/* Content */}
         <Box sx={{ p: 3 }}>
+          {isLoading ? (
+            <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 400 }}>
+              <CircularProgress />
+            </Box>
+          ) : (
           <Grid container spacing={3}>
             {/* Left Side - Product Search/List (70%) */}
             <Grid size={{ xs: 12, md: 7 }}>
@@ -504,23 +640,23 @@ export default function InventoryCheckDialog({ open, onClose, inventoryCheck = n
                             <Typography variant="caption" fontWeight={600}>STT</Typography>
                           </Grid>
                           <Grid size={0.5}></Grid>
-                          <Grid size={3}>
+                          <Grid size={3.2}>
                             <Typography variant="caption" fontWeight={600}>Tên hàng</Typography>
                           </Grid>
-                          <Grid size={1}>
+                          <Grid size={1.3}>
                             <Typography variant="caption" fontWeight={600} align="center">ĐVT</Typography>
                           </Grid>
-                          <Grid size={1.5}>
+                          <Grid size={2}>
                             <Typography variant="caption" fontWeight={600} align="center">Tồn kho</Typography>
                           </Grid>
                           <Grid size={2}>
                             <Typography variant="caption" fontWeight={600} align="center">Thực tế</Typography>
                           </Grid>
-                          <Grid size={1.5}>
-                            <Typography variant="caption" fontWeight={600} align="center">SL lịch</Typography>
+                          <Grid size={1.3}>
+                            <Typography variant="caption" fontWeight={600} align="center">SL lệch</Typography>
                           </Grid>
-                          <Grid size={1.5}>
-                            <Typography variant="caption" fontWeight={600} align="right">Giá trị lịch</Typography>
+                          <Grid size={1.2}>
+                            <Typography variant="caption" fontWeight={600} align="right">Giá trị lệch</Typography>
                           </Grid>
                         </Grid>
                       )}
@@ -558,8 +694,38 @@ export default function InventoryCheckDialog({ open, onClose, inventoryCheck = n
                                 {item.goodsCode}
                               </Typography>
                             </Grid>
-                            <Grid size={1}>
-                              <Typography variant="body2" align="center">{item.unitName}</Typography>
+                            <Grid size={1.2}>
+                              {item.availableUnits && item.availableUnits.length > 0 ? (
+                                <Autocomplete
+                                  size="small"
+                                  options={item.availableUnits}
+                                  getOptionLabel={(option) => option.unitName || ''}
+                                  value={item.availableUnits.find(u => u.unitName === item.unitName) || item.availableUnits[0]}
+                                  onChange={(event, newValue) => handleUpdateItemUnit(index, newValue)}
+                                  isOptionEqualToValue={(option, value) => option.unitName === value?.unitName}
+                                  disabled={isBalanced}
+                                  disableClearable
+                                  sx={{
+                                    '& .MuiOutlinedInput-root': {
+                                      height: '32px',
+                                      fontSize: '0.75rem',
+                                      minWidth: '100px'
+                                    },
+                                    '& .MuiAutocomplete-input': {
+                                      padding: '2px 4px !important'
+                                    }
+                                  }}
+                                  renderInput={(params) => (
+                                    <TextField
+                                      {...params}
+                                      size="small"
+                                      placeholder="ĐVT"
+                                    />
+                                  )}
+                                />
+                              ) : (
+                                <Typography variant="body2" align="center">{item.unitName}</Typography>
+                              )}
                             </Grid>
                             <Grid size={1.5}>
                               <Typography variant="body2" align="center" fontWeight={600}>
@@ -572,7 +738,7 @@ export default function InventoryCheckDialog({ open, onClose, inventoryCheck = n
                                 />
                               </Typography>
                             </Grid>
-                            <Grid size={2}>
+                            <Grid size={2.5}>
                               <Stack direction="row" spacing={0.5} alignItems="center" justifyContent="center">
                                 <IconButton
                                   size="small"
@@ -616,7 +782,7 @@ export default function InventoryCheckDialog({ open, onClose, inventoryCheck = n
                                 />
                               </Typography>
                             </Grid>
-                            <Grid size={1.5}>
+                            <Grid size={1.3}>
                               <Typography 
                                 variant="body2" 
                                 align="right" 
@@ -713,14 +879,13 @@ export default function InventoryCheckDialog({ open, onClose, inventoryCheck = n
                     <Divider />
 
                     {/* Tổng giá trị chênh lệch */}
-                    <Card sx={{ 
-                      background: totals.totalDifferenceValue > 0 
-                        ? `linear-gradient(135deg, ${theme.palette.success.lighter} 0%, ${theme.palette.success.light}20 100%)`
-                        : totals.totalDifferenceValue < 0
-                          ? `linear-gradient(135deg, ${theme.palette.error.lighter} 0%, ${theme.palette.error.light}20 100%)`
-                          : `linear-gradient(135deg, ${theme.palette.grey[200]} 0%, ${theme.palette.grey[100]} 100%)`,
-                      mb: 2
-                    }}>
+                    {totals.totalDifferenceValue !== 0 && (
+                      <Card sx={{ 
+                        background: totals.totalDifferenceValue > 0 
+                          ? `linear-gradient(135deg, ${theme.palette.success.lighter} 0%, ${theme.palette.success.light}20 100%)`
+                          : `linear-gradient(135deg, ${theme.palette.error.lighter} 0%, ${theme.palette.error.light}20 100%)`,
+                        mb: 2
+                      }}>
                       <CardContent sx={{ p: '12px !important' }}>
                         <Stack direction="row" justifyContent="space-between" alignItems="center">
                           <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
@@ -748,25 +913,19 @@ export default function InventoryCheckDialog({ open, onClose, inventoryCheck = n
                         </Stack>
                       </CardContent>
                     </Card>
+                    )}
                   </Stack>
                 </Paper>
 
                 {/* Status and Notes Section */}
                 <Paper elevation={0} sx={{ p: 2, border: 1, borderColor: 'divider' }}>
                   {/* Status Field */}
-                  <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+                  <Stack direction="row" justifyContent="flex-start" alignItems="center" sx={{ mb: 2 }}>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 600, mr: 1 }}>
                       Trạng thái
                     </Typography>
-                    <Chip
-                      label="Phiếu tạm"
-                      color="warning"
-                      variant="outlined"
-                      size="small"
-                    />
+                    <InventoryCheckStatusChip status={status} />
                   </Stack>
-
-                  <Divider sx={{ mb: 2 }} />
 
                   {/* Notes Section */}
                   <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
@@ -785,57 +944,60 @@ export default function InventoryCheckDialog({ open, onClose, inventoryCheck = n
                 </Paper>
 
                 {/* Activity Log - Kiểm gần đây */}
-                <Paper elevation={0} sx={{ p: 2, border: 1, borderColor: 'divider' }}>
-                  <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
-                    Kiểm gần đây
-                  </Typography>
+                <Paper elevation={0} sx={{ p: 1.5, border: 1, borderColor: 'divider' }}>
+                  <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+                      Kiểm gần đây
+                    </Typography>
+                    {activityLog.length > 0 && (
+                      <Chip label={activityLog.length} size="small" color="info" variant="light" />
+                    )}
+                  </Stack>
 
                   {activityLog.length > 0 ? (
-                    <Stack spacing={1} sx={{ maxHeight: 300, overflow: 'auto' }}>
-                      {activityLog.map((log, idx) => (
+                    <Stack spacing={0.5} sx={{ maxHeight: 120, overflow: 'auto' }}>
+                      {activityLog.slice(-5).reverse().map((log, idx) => (
                         <Stack
                           key={idx}
                           direction="row"
-                          spacing={1.5}
-                          alignItems="flex-start"
+                          spacing={1}
+                          alignItems="center"
                           sx={{
-                            p: 1.5,
+                            py: 0.5,
+                            px: 1,
                             bgcolor: log.type === 'added' ? 'success.lighter' : log.type === 'deleted' ? 'error.lighter' : 'info.lighter',
-                            borderRadius: 1,
-                            borderLeft: 3,
+                            borderRadius: 0.5,
+                            borderLeft: 2,
                             borderColor: log.type === 'added' ? 'success.main' : log.type === 'deleted' ? 'error.main' : 'info.main'
                           }}
                         >
-                          <Box sx={{ pt: 0.5 }}>
-                            {log.type === 'added' && <Add size={18} color="success" />}
-                            {log.type === 'deleted' && <Trash size={18} color="error" />}
-                            {log.type === 'edited' && <Edit2 size={18} color="info" />}
+                          <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                            {log.type === 'added' && <Add size={14} />}
+                            {log.type === 'deleted' && <Trash size={14} />}
+                            {log.type === 'edited' && <Edit2 size={14} />}
                           </Box>
-                          <Stack spacing={0.5} sx={{ flex: 1 }}>
-                            <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                              {log.goodsName}
-                            </Typography>
-                            <Typography variant="caption" color="text.secondary">
-                              {log.goodsCode}
-                            </Typography>
-                            {log.change && (
-                              <Typography variant="caption" color="text.secondary">
-                                {log.change}
-                              </Typography>
-                            )}
-                            <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>
-                              {log.timestamp.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-                            </Typography>
-                          </Stack>
+                          <Typography 
+                            variant="caption" 
+                            sx={{ 
+                              flex: 1, 
+                              fontWeight: 500,
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap'
+                            }}
+                          >
+                            {log.goodsCode} {log.change ? `(${log.change})` : ''}
+                          </Typography>
+                          <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.65rem' }}>
+                            {log.timestamp.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
+                          </Typography>
                         </Stack>
                       ))}
                     </Stack>
                   ) : (
-                    <Box sx={{ textAlign: 'center', py: 3 }}>
-                      <Typography variant="body2" color="text.secondary">
-                        Chưa có hoạt động nào
-                      </Typography>
-                    </Box>
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block', textAlign: 'center', py: 1 }}>
+                      Chưa có hoạt động
+                    </Typography>
                   )}
                 </Paper>
 
@@ -843,7 +1005,7 @@ export default function InventoryCheckDialog({ open, onClose, inventoryCheck = n
                 <Paper elevation={0} sx={{ p: 2, border: 1, borderColor: 'divider' }}>
                   <Stack spacing={1}>
                     {/* Save and Balance Button - Only show for new or temporary status */}
-                    {(!isEdit || inventoryCheck?.status === 'Phiếu tạm') && (
+                    {(!isEdit || !isBalanced) && (
                       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
                         <Button
                           fullWidth
@@ -853,13 +1015,14 @@ export default function InventoryCheckDialog({ open, onClose, inventoryCheck = n
                           onClick={handleSaveAndBalance}
                           disabled={isSubmitting || checkItems.length === 0}
                           sx={{
-                            py: 1.5,
-                            fontSize: '1rem',
+                            py: { xs: 1, sm: 1.5 },
+                            fontSize: { xs: '0.875rem', sm: '1rem' },
                             fontWeight: 600,
                             bgcolor: 'success.main',
                             '&:hover': {
                               bgcolor: 'success.dark'
-                            }
+                            },
+                            minWidth: { xs: 'auto', sm: 180 }
                           }}
                         >
                           {isSubmitting ? (
@@ -878,9 +1041,10 @@ export default function InventoryCheckDialog({ open, onClose, inventoryCheck = n
                           onClick={handleSaveTemporary}
                           disabled={isSubmitting || checkItems.length === 0}
                           sx={{
-                            py: 1.5,
-                            fontSize: '1rem',
-                            fontWeight: 600
+                            py: { xs: 1, sm: 1.5 },
+                            fontSize: { xs: '0.875rem', sm: '1rem' },
+                            fontWeight: 600,
+                            minWidth: { xs: 'auto', sm: 150 }
                           }}
                         >
                           {isEdit ? 'CẬP NHẬT TẠM' : 'LƯU TẠM'}
@@ -889,7 +1053,7 @@ export default function InventoryCheckDialog({ open, onClose, inventoryCheck = n
                     )}
 
                     {/* Info for balanced inventory check */}
-                    {isEdit && inventoryCheck?.status === 'Đã cân bằng kho' && (
+                    {isEdit && isBalanced && (
                       <Box sx={{ p: 2, bgcolor: 'success.lighter', borderRadius: 1 }}>
                         <Typography variant="body2" color="success.dark" align="center">
                           Phiếu kiểm kho đã được cân bằng kho và không thể chỉnh sửa
@@ -904,13 +1068,14 @@ export default function InventoryCheckDialog({ open, onClose, inventoryCheck = n
                       onClick={handleClose}
                       disabled={isSubmitting}
                     >
-                      {isEdit && inventoryCheck?.status === 'Đã cân bằng kho' ? 'Đóng' : 'Hủy'}
+                      {isEdit && isBalanced ? 'Đóng' : 'Hủy'}
                     </Button>
                   </Stack>
                 </Paper>
               </Stack>
             </Grid>
           </Grid>
+          )}
         </Box>
       </form>
     </Dialog>

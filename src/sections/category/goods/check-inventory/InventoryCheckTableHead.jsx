@@ -2,14 +2,14 @@ import PropTypes from 'prop-types';
 
 // material-ui
 import TableCell from '@mui/material/TableCell';
-import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
+import { flexRender } from '@tanstack/react-table';
 
 // ==============================|| INVENTORY CHECK TABLE HEAD ||============================== //
 
 export default function InventoryCheckTableHead({ table }) {
   return (
-    <TableHead>
+    <>
       {table.getHeaderGroups().map((headerGroup) => (
         <TableRow key={headerGroup.id}>
           {headerGroup.headers.map((header) => (
@@ -22,12 +22,14 @@ export default function InventoryCheckTableHead({ table }) {
                 ...header.column.columnDef.meta?.style
               }}
             >
-              {header.isPlaceholder ? null : header.column.columnDef.header}
+              {header.isPlaceholder
+                ? null
+                : flexRender(header.column.columnDef.header, header.getContext())}
             </TableCell>
           ))}
         </TableRow>
       ))}
-    </TableHead>
+    </>
   );
 }
 

@@ -602,6 +602,34 @@ export default function OrderTableRow({ row, index, selected, onSelect, onClick,
                       >
                         In
                       </Button>
+                    ) : order.status === ORDER_STATUS.DEBT ? (
+                      // Khi status là "Còn công nợ" - chỉ hiển thị "Lập phiếu thu" và "In"
+                      <>
+                        <Button
+                          variant="contained"
+                          sx={{ bgcolor: 'primary.main' }}
+                          startIcon={<DocumentText />}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleCreatePayment();
+                          }}
+                          size="medium"
+                        >
+                          Lập phiếu thu
+                        </Button>
+                        <Button
+                          variant="contained"
+                          sx={{ bgcolor: 'secondary.main', '&:hover': { bgcolor: 'secondary.dark' } }}
+                          startIcon={<DocumentText />}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handlePrint();
+                          }}
+                          size="medium"
+                        >
+                          In
+                        </Button>
+                      </>
                     ) : (
                       // Hiển thị tất cả buttons cho các trạng thái khác
                       <>

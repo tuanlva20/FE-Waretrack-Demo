@@ -14,8 +14,15 @@ import IconButton from '@mui/material/IconButton';
 import InputAdornment from '@mui/material/InputAdornment';
 import Pagination from '@mui/material/Pagination';
 import Stack from '@mui/material/Stack';
+import Table from '@mui/material/Table';
+import TableBody from '@mui/material/TableBody';
+import TableCell, { tableCellClasses } from '@mui/material/TableCell';
+import TableContainer from '@mui/material/TableContainer';
+import TableHead from '@mui/material/TableHead';
+import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
+import { styled } from '@mui/material/styles';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
@@ -26,6 +33,33 @@ import { getOrderList } from 'api/order';
 // assets
 import { CloseCircle, SearchNormal1 } from 'iconsax-reactjs';
 import { NumericFormat } from 'react-number-format';
+import { ORDER_STATUS } from '../../../types/order';
+
+// ==============================|| STYLED COMPONENTS ||==============================
+
+const StyledTableCell = styled(TableCell)(({ theme }) => ({
+  [`&.${tableCellClasses.head}`]: {
+    backgroundColor: theme.palette.grey[100],
+    color: theme.palette.text.primary,
+    fontWeight: 600
+  },
+  [`&.${tableCellClasses.body}`]: {
+    fontSize: '0.8125rem'
+  }
+}));
+
+const StyledTableRow = styled(TableRow)(({ theme }) => ({
+  '&:nth-of-type(even)': {
+    backgroundColor: theme.palette.action.hover
+  },
+  '&:hover': {
+    backgroundColor: theme.palette.action.selected
+  },
+  // hide last border
+  '&:last-of-type td, &:last-of-type th': {
+    border: 0
+  }
+}));
 
 // ==============================|| RETURN INVOICE DIALOG ||============================== //
 
@@ -55,7 +89,7 @@ export default function ReturnInvoiceDialog({ open, onClose, onQuickReturn, onIn
         searchType: searchType,
         startDate: startDate?.toISOString() || '',
         endDate: endDate?.toISOString() || '',
-        status: 'confirmed', // Only confirmed orders can be returned
+        status: ORDER_STATUS.COMPLETED, // Only confirmed orders can be returned
         sortBy: 'createdAt',
         sortDirection: 'desc'
       };
@@ -69,92 +103,12 @@ export default function ReturnInvoiceDialog({ open, onClose, onQuickReturn, onIn
       }));
     } catch (error) {
       console.error('Error fetching invoices:', error);
-      // Mock data for development
-      const mockInvoices = [
-        {
-          id: 1,
-          code: 'HD091575',
-          createdAt: new Date('2025-11-15T16:27:00'),
-          customer: {
-            name: 'PHƯƠNG - ONE ONE',
-            phone: '0972.963.844'
-          },
-          receiver: {
-            name: 'PHƯƠNG - NV : ONE ONE'
-          },
-          totalAmount: 4220000
-        },
-        {
-          id: 2,
-          code: 'HD091574',
-          createdAt: new Date('2025-11-15T16:23:00'),
-          customer: {
-            name: 'PHƯƠNG - ONE ONE',
-            phone: '0972.963.844'
-          },
-          receiver: {
-            name: 'PHƯƠNG - NV : ONE ONE'
-          },
-          totalAmount: 9750000
-        },
-        {
-          id: 3,
-          code: 'HD091573',
-          createdAt: new Date('2025-11-15T16:22:00'),
-          customer: {
-            name: 'KHÁNH - ONE ONE',
-            phone: '0866.800.870'
-          },
-          receiver: {
-            name: 'KHÁNH - NV : ONE ONE'
-          },
-          totalAmount: 221000
-        },
-        {
-          id: 4,
-          code: 'HD091572',
-          createdAt: new Date('2025-11-15T16:21:00'),
-          customer: {
-            name: 'KHÁNH - ONE ONE',
-            phone: '0866.800.870'
-          },
-          receiver: {
-            name: 'KHÁNH - NV : ONE ONE'
-          },
-          totalAmount: 221000
-        },
-        {
-          id: 5,
-          code: 'HD091571',
-          createdAt: new Date('2025-11-15T16:20:00'),
-          customer: {
-            name: 'KHÁNH - ONE ONE',
-            phone: '0866.800.870'
-          },
-          receiver: {
-            name: 'KHÁNH - NV : ONE ONE'
-          },
-          totalAmount: 300000
-        },
-        {
-          id: 6,
-          code: 'HD091570',
-          createdAt: new Date('2025-11-15T16:20:00'),
-          customer: {
-            name: 'KHÁNH - ONE ONE',
-            phone: '0866.800.870'
-          },
-          receiver: {
-            name: 'KHÁNH - NV : ONE ONE'
-          },
-          totalAmount: 306000
-        }
-      ];
-      setInvoices(mockInvoices);
+      // Set empty array when API fails, so "Không tìm thấy hóa đơn nào" message will be displayed
+      setInvoices([]);
       setPagination(prev => ({
         ...prev,
-        total: 2192,
-        totalPages: Math.ceil(2192 / prev.pageSize)
+        total: 0,
+        totalPages: 0
       }));
     } finally {
       setIsLoading(false);
@@ -212,54 +166,6 @@ export default function ReturnInvoiceDialog({ open, onClose, onQuickReturn, onIn
           {/* Left Side - Filters */}
           <Grid size={{ xs: 12, md: 3 }}>
             <Stack spacing={2}>
-              <Typography variant="h6" sx={{ mb: 1 }}>
-                Tìm kiếm
-              </Typography>
-
-              {/* Search Type */}
-              <Box>
-                <Button
-                  fullWidth
-                  variant={searchType === 'code' ? 'contained' : 'outlined'}
-                  onClick={() => setSearchType('code')}
-                  sx={{ justifyContent: 'flex-start', mb: 1 }}
-                >
-                  Theo mã hóa đơn
-                </Button>
-                <Button
-                  fullWidth
-                  variant={searchType === 'orderCode' ? 'contained' : 'outlined'}
-                  onClick={() => setSearchType('orderCode')}
-                  sx={{ justifyContent: 'flex-start', mb: 1 }}
-                >
-                  Theo mã vận đơn bán
-                </Button>
-                <Button
-                  fullWidth
-                  variant={searchType === 'customerName' ? 'contained' : 'outlined'}
-                  onClick={() => setSearchType('customerName')}
-                  sx={{ justifyContent: 'flex-start', mb: 1 }}
-                >
-                  Theo khách hàng hoặc ĐT
-                </Button>
-                <Button
-                  fullWidth
-                  variant={searchType === 'goodsCode' ? 'contained' : 'outlined'}
-                  onClick={() => setSearchType('goodsCode')}
-                  sx={{ justifyContent: 'flex-start', mb: 1 }}
-                >
-                  Theo mã hàng
-                </Button>
-                <Button
-                  fullWidth
-                  variant={searchType === 'goodsName' ? 'contained' : 'outlined'}
-                  onClick={() => setSearchType('goodsName')}
-                  sx={{ justifyContent: 'flex-start' }}
-                >
-                  Theo tên hàng
-                </Button>
-              </Box>
-
               {/* Date Range */}
               <Box>
                 <Typography variant="h6" sx={{ mb: 1 }}>
@@ -274,7 +180,10 @@ export default function ReturnInvoiceDialog({ open, onClose, onQuickReturn, onIn
                       textField: {
                         fullWidth: true,
                         size: 'small',
-                        sx: { mb: 1 }
+                        sx: { mb: 2 },
+                        InputLabelProps: {
+                          shrink: true
+                        }
                       }
                     }}
                   />
@@ -285,7 +194,10 @@ export default function ReturnInvoiceDialog({ open, onClose, onQuickReturn, onIn
                     slotProps={{
                       textField: {
                         fullWidth: true,
-                        size: 'small'
+                        size: 'small',
+                        InputLabelProps: {
+                          shrink: true
+                        }
                       }
                     }}
                   />
@@ -317,17 +229,7 @@ export default function ReturnInvoiceDialog({ open, onClose, onQuickReturn, onIn
                 }}
               />
 
-              {/* Table Header */}
-              <Box sx={{ display: 'flex', gap: 2, px: 2, py: 1, bgcolor: 'primary.lighter', borderRadius: 1 }}>
-                <Typography sx={{ flex: '0 0 120px', fontWeight: 600 }}>Mã hóa đơn</Typography>
-                <Typography sx={{ flex: '0 0 150px', fontWeight: 600 }}>Thời gian</Typography>
-                <Typography sx={{ flex: 1, fontWeight: 600 }}>Nhân viên</Typography>
-                <Typography sx={{ flex: 1, fontWeight: 600 }}>Khách hàng</Typography>
-                <Typography sx={{ flex: '0 0 120px', fontWeight: 600, textAlign: 'right' }}>Tổng công</Typography>
-                <Typography sx={{ flex: '0 0 80px', fontWeight: 600 }}>Hành động</Typography>
-              </Box>
-
-              {/* Invoice List */}
+              {/* Invoice Table */}
               {isLoading ? (
                 <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
                   <CircularProgress />
@@ -339,62 +241,73 @@ export default function ReturnInvoiceDialog({ open, onClose, onQuickReturn, onIn
                   </Typography>
                 </Box>
               ) : (
-                <Stack spacing={1}>
-                  {invoices.map((invoice) => (
-                    <Box
-                      key={invoice.id}
-                      sx={{
-                        display: 'flex',
-                        gap: 2,
-                        px: 2,
-                        py: 1.5,
-                        border: 1,
-                        borderColor: 'divider',
-                        borderRadius: 1,
-                        alignItems: 'center',
-                        '&:hover': {
-                          bgcolor: 'action.hover'
-                        }
-                      }}
-                    >
-                      <Typography
-                        sx={{ flex: '0 0 120px', color: 'primary.main', fontWeight: 500, cursor: 'pointer' }}
-                        onClick={() => onInvoiceSelect(invoice)}
-                      >
-                        {invoice.code}
-                      </Typography>
-                      <Typography sx={{ flex: '0 0 150px', fontSize: '0.875rem' }}>
-                        {formatDate(invoice.createdAt)}
-                      </Typography>
-                      <Box sx={{ flex: 1 }}>
-                        <Typography sx={{ fontSize: '0.875rem' }}>{invoice.customer.name}</Typography>
-                        <Typography sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                          ({invoice.customer.phone})
-                        </Typography>
-                      </Box>
-                      <Typography sx={{ flex: 1, fontSize: '0.875rem' }}>
-                        {invoice.receiver.name}
-                      </Typography>
-                      <Typography sx={{ flex: '0 0 120px', textAlign: 'right', fontWeight: 600 }}>
-                        <NumericFormat
-                          value={invoice.totalAmount}
-                          displayType="text"
-                          thousandSeparator=","
-                          decimalScale={0}
-                        />
-                      </Typography>
-                      <Box sx={{ flex: '0 0 80px' }}>
-                        <Button
-                          variant="contained"
-                          size="small"
-                          onClick={() => onInvoiceSelect(invoice)}
-                        >
-                          Chọn
-                        </Button>
-                      </Box>
-                    </Box>
-                  ))}
-                </Stack>
+                <TableContainer sx={{ maxHeight: 400 }}>
+                  <Table size="small" stickyHeader>
+                    <TableHead>
+                      <TableRow>
+                        <StyledTableCell sx={{ minWidth: 120 }}>Mã hóa đơn</StyledTableCell>
+                        <StyledTableCell sx={{ minWidth: 150 }}>Thời gian</StyledTableCell>
+                        <StyledTableCell sx={{ minWidth: 200 }}>Khách hàng</StyledTableCell>
+                        <StyledTableCell sx={{ minWidth: 150 }}>Nhân viên</StyledTableCell>
+                        <StyledTableCell align="right" sx={{ minWidth: 120 }}>Tổng cộng</StyledTableCell>
+                        <StyledTableCell align="center" sx={{ minWidth: 100 }}>Hành động</StyledTableCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {invoices.map((invoice) => (
+                        <StyledTableRow key={invoice.id} hover>
+                          <StyledTableCell>
+                            <Typography
+                              sx={{ color: 'primary.main', fontWeight: 500, cursor: 'pointer' }}
+                              onClick={() => onInvoiceSelect(invoice)}
+                            >
+                              {invoice.code}
+                            </Typography>
+                          </StyledTableCell>
+                          <StyledTableCell>
+                            <Typography variant="body2">
+                              {formatDate(invoice.createdAt)}
+                            </Typography>
+                          </StyledTableCell>
+                          <StyledTableCell>
+                            <Box>
+                              <Typography variant="body2">
+                                {invoice.customer ? invoice.customer.name : ''}
+                              </Typography>
+                              <Typography variant="caption" color="text.secondary">
+                                {invoice.customer ? `(${invoice.customer.phone})` : ''}
+                              </Typography>
+                            </Box>
+                          </StyledTableCell>
+                          <StyledTableCell>
+                            <Typography variant="body2">
+                              {invoice.receiver ? invoice.receiver.name : ''}
+                            </Typography>
+                          </StyledTableCell>
+                          <StyledTableCell align="right">
+                            <Typography variant="body2" fontWeight={600}>
+                              <NumericFormat
+                                value={invoice.totalAmount}
+                                displayType="text"
+                                thousandSeparator=","
+                                decimalScale={0}
+                              />
+                            </Typography>
+                          </StyledTableCell>
+                          <StyledTableCell align="center">
+                            <Button
+                              variant="contained"
+                              size="small"
+                              onClick={() => onInvoiceSelect(invoice)}
+                            >
+                              Chọn
+                            </Button>
+                          </StyledTableCell>
+                        </StyledTableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </TableContainer>
               )}
 
               {/* Pagination */}

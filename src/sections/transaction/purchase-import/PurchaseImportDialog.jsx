@@ -29,20 +29,20 @@ import Typography from '@mui/material/Typography';
 import { useTheme } from '@mui/material/styles';
 
 // third-party
-import { NumericFormat } from 'react-number-format';
 import debounce from 'lodash/debounce';
+import { NumericFormat } from 'react-number-format';
 
 // project-imports
+import { getGoodsList } from 'api/goods';
 import {
   completePurchaseImport,
   createPurchaseImport,
   formatPurchaseImportForAPI,
-  searchGoodsForPurchaseImport,
-  searchSuppliers,
   updatePurchaseImport,
   validatePurchaseImportData
 } from 'api/purchaseImport';
 import { openSnackbar } from 'api/snackbar';
+import { getAllSuppliers } from 'api/supplier';
 import { PurchaseImportStatus } from 'types/purchaseImport';
 
 // assets
@@ -74,7 +74,6 @@ export default function PurchaseImportDialog({ open, onClose, purchaseImport = n
   const [goodsSearchTerm, setGoodsSearchTerm] = useState('');
   const [goodsSearchResults, setGoodsSearchResults] = useState([]);
   const [goodsSearchLoading, setGoodsSearchLoading] = useState(false);
-  const [supplierSearchTerm, setSupplierSearchTerm] = useState('');
   const [supplierOptions, setSupplierOptions] = useState([]);
   const [supplierLoading, setSupplierLoading] = useState(false);
 
@@ -118,15 +117,15 @@ export default function PurchaseImportDialog({ open, onClose, purchaseImport = n
   // Load suppliers on mount
   useEffect(() => {
     if (open) {
-      loadSuppliers('');
+      loadSuppliers();
     }
   }, [open]);
 
-  // Load suppliers
-  const loadSuppliers = async (query) => {
+  // Load all suppliers
+  const loadSuppliers = async () => {
     setSupplierLoading(true);
     try {
-      const results = await searchSuppliers(query);
+      const results = await getAllSuppliers();
       setSupplierOptions(results);
     } catch (error) {
       console.error('Error loading suppliers:', error);
@@ -135,33 +134,21 @@ export default function PurchaseImportDialog({ open, onClose, purchaseImport = n
     }
   };
 
-  // Debounced supplier search
-  const debouncedSupplierSearch = useCallback(
-    debounce((query) => {
-      loadSuppliers(query);
-    }, 300),
-    []
-  );
-
-  // Handle supplier search input
-  const handleSupplierSearch = (event, value) => {
-    setSupplierSearchTerm(value);
-    if (value) {
-      debouncedSupplierSearch(value);
-    }
-  };
-
   // Search goods
   const searchGoods = async (query) => {
-    if (!query || query.trim().length < 1) {
+    if (!query || query.trim().length < 2) {
       setGoodsSearchResults([]);
       return;
     }
 
     setGoodsSearchLoading(true);
     try {
-      const results = await searchGoodsForPurchaseImport(query);
-      setGoodsSearchResults(results);
+      const response = await getGoodsList({
+        search: query.trim(),
+        page: 1,
+        pageSize: 20
+      });
+      setGoodsSearchResults(response.goods || []);
     } catch (error) {
       console.error('Error searching goods:', error);
       setGoodsSearchResults([]);
@@ -180,7 +167,7 @@ export default function PurchaseImportDialog({ open, onClose, purchaseImport = n
 
   // Handle goods search
   useEffect(() => {
-    if (goodsSearchTerm) {
+    if (goodsSearchTerm && goodsSearchTerm.trim().length >= 2) {
       debouncedGoodsSearch(goodsSearchTerm);
     } else {
       setGoodsSearchResults([]);
@@ -393,7 +380,7 @@ export default function PurchaseImportDialog({ open, onClose, purchaseImport = n
       {/* AppBar */}
       <AppBar sx={{ position: 'relative', boxShadow: 1 }}>
         <Toolbar>
-          <Typography sx={{ flex: 1 }} variant="h6" component="div">
+          <Typography sx={{ flex: 1 }} variant="h5" component="div">
             {dialogTitle}
           </Typography>
           <IconButton edge="end" color="inherit" onClick={handleClose} disabled={isSubmitting}>
@@ -410,79 +397,142 @@ export default function PurchaseImportDialog({ open, onClose, purchaseImport = n
             {/* Supplier & Code Section */}
             <Paper elevation={0} sx={{ p: 2, border: 1, borderColor: 'divider' }}>
               <Grid container spacing={2}>
-                <Grid item xs={12} md={6}>
-                  <Autocomplete
-                    value={supplier}
-                    onChange={(event, newValue) => setSupplier(newValue)}
-                    inputValue={supplierSearchTerm}
-                    onInputChange={handleSupplierSearch}
-                    options={supplierOptions}
-                    getOptionLabel={(option) => option.name || ''}
-                    loading={supplierLoading}
-                    disabled={isCompleted}
-                    renderInput={(params) => (
-                      <TextField
-                        {...params}
-                        label="Nhà cung cấp *"
-                        placeholder="Chọn hoặc tìm nhà cung cấp..."
-                        InputProps={{
-                          ...params.InputProps,
-                          endAdornment: (
-                            <>
-                              {supplierLoading ? <CircularProgress size={20} /> : null}
-                              {params.InputProps.endAdornment}
-                            </>
-                          )
-                        }}
-                      />
-                    )}
-                  />
+                <Grid item xs={12} md={4}>
+                  <Box>
+                    <Typography 
+                      variant="caption" 
+                      color="text.secondary" 
+                      sx={{ mb: 0.5, display: 'block' }}
+                    >
+                      Nhà cung cấp <span style={{ color: 'red' }}>*</span>
+                    </Typography>
+                    <Autocomplete
+                      // fullWidth
+                      value={supplier}
+                      onChange={(event, newValue) => setSupplier(newValue)}
+                      options={supplierOptions}
+                      getOptionLabel={(option) => option.name || ''}
+                      loading={supplierLoading}
+                      disabled={isCompleted}
+                      size="small"
+                      sx={{ minWidth: '180px' }}
+                      renderInput={(params) => (
+                        <TextField
+                          {...params}
+                          // fullWidth
+                          size="small"
+                          placeholder="Chọn nhà cung cấp..."
+                          InputLabelProps={{ shrink: true }}
+                          sx={{
+                            '& .MuiInputBase-root': {
+                              height: '40px'
+                            }
+                          }}
+                          InputProps={{
+                            ...params.InputProps,
+                            endAdornment: (
+                              <>
+                                {supplierLoading ? <CircularProgress size={20} /> : null}
+                                {params.InputProps.endAdornment}
+                              </>
+                            )
+                          }}
+                        />
+                      )}
+                    />
+                  </Box>
                 </Grid>
-                <Grid item xs={12} md={3}>
-                  <TextField
-                    fullWidth
-                    label="Mã phiếu nhập"
-                    value={code}
-                    onChange={(e) => setCode(e.target.value)}
-                    disabled={isCompleted}
-                    placeholder="Mã tự động"
-                  />
+                <Grid item xs={12} md={4}>
+                  <Box>
+                    <Typography 
+                      variant="caption" 
+                      color="text.secondary" 
+                      sx={{ mb: 0.5, display: 'block' }}
+                    >
+                      Mã phiếu nhập
+                    </Typography>
+                    <TextField
+                      fullWidth
+                      size="small"
+                      value={code}
+                      onChange={(e) => setCode(e.target.value)}
+                      disabled={isCompleted}
+                      placeholder="Mã tự động"
+                      InputLabelProps={{ shrink: true }}
+                      sx={{
+                        '& .MuiInputBase-root': {
+                          height: '40px'
+                        }
+                      }}
+                    />
+                  </Box>
                 </Grid>
-                <Grid item xs={12} md={3}>
-                  <TextField
-                    fullWidth
-                    label="Mã đặt hàng nhập"
-                    value={purchaseOrderCode}
-                    onChange={(e) => setPurchaseOrderCode(e.target.value)}
-                    disabled={isCompleted}
-                    placeholder="Tùy chọn"
-                  />
+                <Grid item xs={12} md={4}>
+                  <Box>
+                    <Typography 
+                      variant="caption" 
+                      color="text.secondary" 
+                      sx={{ mb: 0.5, display: 'block' }}
+                    >
+                      Mã đặt hàng nhập
+                    </Typography>
+                    <TextField
+                      fullWidth
+                      size="small"
+                      value={purchaseOrderCode}
+                      onChange={(e) => setPurchaseOrderCode(e.target.value)}
+                      disabled={isCompleted}
+                      placeholder="Tùy chọn"
+                      InputLabelProps={{ shrink: true }}
+                      sx={{
+                        '& .MuiInputBase-root': {
+                          height: '40px'
+                        }
+                      }}
+                    />
+                  </Box>
                 </Grid>
               </Grid>
             </Paper>
 
             {/* Goods Search */}
             <Paper elevation={0} sx={{ p: 2, border: 1, borderColor: 'divider' }}>
-              <TextField
-                fullWidth
-                ref={goodsSearchRef}
-                placeholder="Tìm hàng hóa theo mã hoặc tên (F3)"
-                value={goodsSearchTerm}
-                onChange={(e) => setGoodsSearchTerm(e.target.value)}
-                disabled={isCompleted}
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <SearchNormal1 />
-                    </InputAdornment>
-                  ),
-                  endAdornment: goodsSearchLoading && (
-                    <InputAdornment position="end">
-                      <CircularProgress size={20} />
-                    </InputAdornment>
-                  )
-                }}
-              />
+              <Box>
+                <Typography 
+                  variant="caption" 
+                  color="text.secondary" 
+                  sx={{ mb: 0.5, display: 'block' }}
+                >
+                  Tìm kiếm hàng hóa
+                </Typography>
+                <TextField
+                  fullWidth
+                  size="small"
+                  ref={goodsSearchRef}
+                  placeholder="Tìm hàng hóa theo mã hoặc tên (nhập ít nhất 2 ký tự)"
+                  value={goodsSearchTerm}
+                  onChange={(e) => setGoodsSearchTerm(e.target.value)}
+                  disabled={isCompleted}
+                  InputLabelProps={{ shrink: true }}
+                  sx={{
+                    '& .MuiInputBase-root': {
+                      height: '40px'
+                    }
+                  }}
+                  InputProps={{
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <SearchNormal1 />
+                      </InputAdornment>
+                    ),
+                    endAdornment: goodsSearchLoading && (
+                      <InputAdornment position="end">
+                        <CircularProgress size={20} />
+                      </InputAdornment>
+                    )
+                  }}
+                />
+              </Box>
 
               {/* Search Results */}
               {goodsSearchResults.length > 0 && (
@@ -631,16 +681,6 @@ export default function PurchaseImportDialog({ open, onClose, purchaseImport = n
         >
           <Box sx={{ p: 2, overflow: 'auto', height: '100%' }}>
             <Stack spacing={2}>
-              {/* Header */}
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-                <Typography variant="h6">Tóm tắt</Typography>
-                <IconButton size="small" onClick={() => setSidebarOpen(false)}>
-                  <CloseCircle size={20} />
-                </IconButton>
-              </Box>
-
-              <Divider />
-
               {/* Summary Fields */}
               <Stack spacing={2}>
                 <Box>

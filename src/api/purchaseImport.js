@@ -9,7 +9,7 @@ import axios from 'utils/axios';
 export const getPurchaseImportList = async (filters = {}) => {
   try {
     const params = {
-      page: filters.page || 1,
+      page: (filters.page || 1) - 1,
       pageSize: filters.pageSize || 20,
       search: filters.search || '',
       status: filters.status !== 'all' ? filters.status : undefined,
@@ -20,15 +20,17 @@ export const getPurchaseImportList = async (filters = {}) => {
       sortDirection: filters.sortDirection || 'desc'
     };
 
-    const response = await axios.get('/purchase-imports', { params });
+    const response = await axios.get('/api/purchase-imports/list', { params });
     
+    const pageData = response.data.data || {};
+
     return {
-      data: response.data.data || [],
+      data: pageData.content || [],
       pagination: {
-        page: response.data.page || 1,
-        pageSize: response.data.pageSize || 20,
-        totalPages: response.data.totalPages || 0,
-        totalItems: response.data.totalItems || 0
+        page: (pageData.page || 0) + 1,
+        pageSize: pageData.pageSize || 20,
+        totalPages: pageData.totalPages || 0,
+        totalItems: pageData.totalElements || 0
       }
     };
   } catch (error) {

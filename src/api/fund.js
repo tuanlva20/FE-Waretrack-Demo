@@ -45,10 +45,13 @@ export async function getFundTransactionsList(filters = {}) {
 export async function getFundStatistics(params = {}) {
   try {
     const queryParams = {};
-    if (params.startDate) queryParams.startDate = params.startDate;
-    if (params.endDate) queryParams.endDate = params.endDate;
+    
+    // Only include date params if they exist, otherwise send empty params 
+    // so backend will calculate summary for the whole system
+    if (params?.startDate) queryParams.startDate = params.startDate;
+    if (params?.endDate) queryParams.endDate = params.endDate;
 
-    const response = await axiosServices.get('/api/fund/statistics', { params: queryParams });
+    const response = await axiosServices.get('/api/fund/transactions/summary', { params: queryParams });
     return response.data.data;
   } catch (error) {
     const parsedError = parseApiError(error);

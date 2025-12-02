@@ -4,12 +4,11 @@ import { useCallback, useEffect, useState } from 'react';
 import Grid from '@mui/material/Grid';
 
 // project-imports
-import { bulkCreateInvoicesFromOrders, issueInvoices, sendInvoiceToCustomer, sendInvoiceToTaxAuthority } from 'api/invoice';
+import { bulkCreateInvoicesFromOrders, getInvoiceList, issueInvoices, sendInvoiceToCustomer, sendInvoiceToTaxAuthority } from 'api/invoice';
 import { openSnackbar } from 'api/snackbar';
 import InvoiceCreateDialog from 'sections/transaction/invoice/InvoiceCreateDialog';
 import InvoiceTable from 'sections/transaction/invoice/InvoiceTable';
 import { parseApiError, severityFromParsedError } from 'utils/errorHandler';
-import { filterMockInvoices, generateMockInvoices } from 'utils/mock-invoice-data';
 
 // ==============================|| INVOICE LIST PAGE ||============================== //
 
@@ -19,13 +18,13 @@ export default function InvoiceListPage() {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [pagination, setPagination] = useState({
     page: 1,
-    pageSize: 10,
+    pageSize: 20,
     total: 0,
     totalPages: 0
   });
   const [filters, setFilters] = useState({
     page: 1,
-    pageSize: 10,
+    pageSize: 20,
     search: '',
     status: 'all',
     paymentStatus: 'all',
@@ -41,19 +40,12 @@ export default function InvoiceListPage() {
     setFilters(newFilters);
   }, []);
 
-  // Generate mock data once on mount
-  const [allMockInvoices] = useState(() => generateMockInvoices(100));
-
   // Fetch invoices
   const fetchInvoices = useCallback(async () => {
     setLoading(true);
     try {
-      // USE MOCK DATA FOR DEVELOPMENT
-      // Simulate API delay
-      await new Promise((resolve) => setTimeout(resolve, 300));
-      
-      const response = filterMockInvoices(allMockInvoices, filters);
-      
+      const response = await getInvoiceList(filters);
+
       // Transform backend response to frontend format
       const transformedInvoices = (response.content || []).map((invoice) => ({
         ...invoice,
@@ -70,14 +62,10 @@ export default function InvoiceListPage() {
       setInvoices(transformedInvoices);
       setPagination({
         page: (response.page || 0) + 1, // Convert 0-based to 1-based
-        pageSize: response.pageSize || 10,
+        pageSize: response.pageSize || 20,
         total: response.totalElements || 0,
         totalPages: response.totalPages || 0
       });
-
-      // FOR PRODUCTION: Use real API
-      // const response = await getInvoiceList(filters);
-      // ... existing code
     } catch (error) {
       const parsedError = parseApiError(error);
       const severity = severityFromParsedError(parsedError);
@@ -100,7 +88,7 @@ export default function InvoiceListPage() {
     } finally {
       setLoading(false);
     }
-  }, [filters, allMockInvoices]);
+  }, [filters]);
 
   useEffect(() => {
     fetchInvoices();
