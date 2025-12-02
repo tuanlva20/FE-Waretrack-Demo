@@ -4,11 +4,9 @@ import { useEffect, useState } from 'react';
 import Box from '@mui/material/Box';
 
 // project-imports
-import {
-    deleteInventoryCheck,
-    getInventoryCheckList
-} from 'api/inventoryCheck';
+import { getInventoryCheckList } from 'api/inventoryCheck';
 import { openSnackbar } from 'api/snackbar';
+import AlertInventoryCheckDelete from 'sections/category/goods/check-inventory/AlertInventoryCheckDelete';
 import InventoryCheckDialog from 'sections/category/goods/check-inventory/InventoryCheckDialog';
 import InventoryCheckFilter from 'sections/category/goods/check-inventory/InventoryCheckFilter';
 import InventoryCheckTable from 'sections/category/goods/check-inventory/InventoryCheckTable';
@@ -38,6 +36,8 @@ export default function InventoryCheckPage() {
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [selectedInventoryCheck, setSelectedInventoryCheck] = useState(null);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deleteData, setDeleteData] = useState(null);
 
   // Fetch inventory checks
   const fetchInventoryChecks = async (currentFilters = filters) => {
@@ -108,7 +108,7 @@ export default function InventoryCheckPage() {
   };
 
   // Handle delete inventory check
-  const handleDeleteInventoryCheck = async (inventoryCheck) => {
+  const handleDeleteInventoryCheck = (inventoryCheck) => {
     if (inventoryCheck.status !== 'Phiếu tạm') {
       openSnackbar({
         open: true,
@@ -119,27 +119,16 @@ export default function InventoryCheckPage() {
       return;
     }
 
-    if (!window.confirm(`Bạn có chắc chắn muốn xóa phiếu kiểm kho ${inventoryCheck.code}?`)) {
-      return;
-    }
+    setDeleteData(inventoryCheck);
+    setDeleteDialogOpen(true);
+  };
 
-    try {
-      await deleteInventoryCheck(inventoryCheck.id);
-      openSnackbar({
-        open: true,
-        message: 'Xóa phiếu kiểm kho thành công',
-        variant: 'alert',
-        alert: { color: 'success' }
-      });
+  // Handle close delete dialog
+  const handleCloseDeleteDialog = (shouldRefresh) => {
+    setDeleteDialogOpen(false);
+    setDeleteData(null);
+    if (shouldRefresh) {
       handleRefresh();
-    } catch (error) {
-      const parsedError = parseApiError(error);
-      openSnackbar({
-        open: true,
-        message: parsedError.message || 'Có lỗi xảy ra khi xóa phiếu kiểm kho',
-        variant: 'alert',
-        alert: { color: 'error' }
-      });
     }
   };
 
@@ -195,6 +184,16 @@ export default function InventoryCheckPage() {
         inventoryCheck={selectedInventoryCheck}
         onSuccess={handleDialogSuccess}
       />
+
+      {/* Delete Confirmation Dialog */}
+      {deleteData && (
+        <AlertInventoryCheckDelete
+          id={deleteData.id}
+          code={deleteData.code}
+          open={deleteDialogOpen}
+          handleClose={handleCloseDeleteDialog}
+        />
+      )}
     </Box>
   );
 }

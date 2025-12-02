@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom';
 
 // material-ui
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Grid from '@mui/material/Grid';
 import Typography from '@mui/material/Typography';
-import Box from '@mui/material/Box';
 
 // project-imports
 import AnimateButton from 'components/@extended/AnimateButton';
@@ -31,7 +31,7 @@ export default function CheckMail() {
           <AnimateButton>
             <Button
               component={Link}
-              to={isLoggedIn ? '/auth/login' : '/login'}
+              to="/login"
               disableElevation
               fullWidth
               size="large"

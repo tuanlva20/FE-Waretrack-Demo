@@ -1,5 +1,5 @@
 import PropTypes from 'prop-types';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 // material-ui
 import Box from '@mui/material/Box';
@@ -7,13 +7,17 @@ import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import CircularProgress from '@mui/material/CircularProgress';
 import Divider from '@mui/material/Divider';
+import InputAdornment from '@mui/material/InputAdornment';
 import Stack from '@mui/material/Stack';
 import Tab from '@mui/material/Tab';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
+import TableCell from '@mui/material/TableCell';
 import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
+import TableRow from '@mui/material/TableRow';
 import Tabs from '@mui/material/Tabs';
+import TextField from '@mui/material/TextField';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { useTheme } from '@mui/material/styles';
@@ -21,11 +25,11 @@ import { useTheme } from '@mui/material/styles';
 // third-party
 import { rankItem } from '@tanstack/match-sorter-utils';
 import {
-    getCoreRowModel,
-    getFilteredRowModel,
-    getPaginationRowModel,
-    getSortedRowModel,
-    useReactTable
+  getCoreRowModel,
+  getFilteredRowModel,
+  getPaginationRowModel,
+  getSortedRowModel,
+  useReactTable
 } from '@tanstack/react-table';
 import { NumericFormat } from 'react-number-format';
 
@@ -36,8 +40,11 @@ import { a11yProps } from 'components/a11yProps';
 import { TablePagination } from 'components/third-party/react-table';
 import ReturnTableEmptyState from './ReturnTableEmptyState';
 
+// api
+import { getReturnList } from 'api/return';
+
 // assets
-import { Add, DocumentText, TickCircle } from 'iconsax-reactjs';
+import { Add, DocumentText, SearchNormal1, TickCircle } from 'iconsax-reactjs';
 
 const fuzzyFilter = (row, columnId, value, addMeta) => {
   const itemRank = rankItem(row.getValue(columnId), value);
@@ -48,20 +55,88 @@ const fuzzyFilter = (row, columnId, value, addMeta) => {
 
 // ==============================|| RETURN TABLE ||============================== //
 
-export default function ReturnTable({
-  data = [],
-  pagination,
-  filters,
-  onFiltersChange,
-  isLoading = false,
-  onRefresh,
-  onCreateReturn
-}) {
+export default function ReturnTable({ onCreateReturn }) {
   const theme = useTheme();
+  
+  // Internal state management
+  const [data, setData] = useState([]);
+  const [pagination, setPagination] = useState({
+    total: 0,
+    page: 1,
+    pageSize: 20,
+    totalPages: 0
+  });
+  const [filters, setFilters] = useState({
+    page: 1,
+    pageSize: 20,
+    search: '',
+    status: 'all',
+    sortBy: 'createdAt',
+    sortDirection: 'desc'
+  });
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState(null);
+  
+  // UI state
   const [sorting, setSorting] = useState([{ id: 'createdAt', desc: true }]);
   const [globalFilter, setGlobalFilter] = useState('');
   const [selectedRows, setSelectedRows] = useState([]);
   const [activeTab, setActiveTab] = useState(0);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [expandedRows, setExpandedRows] = useState({});
+  const searchTimeoutRef = useRef(null);
+
+
+
+  // Load data on mount and when filters change
+  useEffect(() => {
+    const loadData = async () => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        const response = await getReturnList(filters);
+        
+        // Handle response structure from BE
+        if (response && response.status === 'OK' && response.data) {
+          const { content, totalElements, page, pageSize, totalPages } = response.data;
+          
+          setData(content || []);
+          setPagination({
+            total: totalElements || 0,
+            page: (page || 0) + 1, // Convert from 0-based to 1-based
+            pageSize: pageSize || 20,
+            totalPages: totalPages || 0
+          });
+        } else {
+          // Fallback for unexpected response structure
+          setData([]);
+          setPagination({
+            total: 0,
+            page: 1,
+            pageSize: 20,
+            totalPages: 0
+          });
+        }
+      } catch (err) {
+        setError(err);
+        console.error('Error fetching return data:', err);
+        
+        // Set empty data on error
+        setData([]);
+        setPagination({
+          total: 0,
+          page: 1,
+          pageSize: 20,
+          totalPages: 0
+        });
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    
+    loadData();
+  }, [filters]);
+
 
   // Function to calculate STT based on pagination
   const calculateSTT = useCallback((rowIndex) => {
@@ -84,20 +159,31 @@ export default function ReturnTable({
     return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
   };
 
-  // Get status color
-  const getStatusColor = (status) => {
-    switch (status) {
+  // Handle row expansion
+  const toggleRowExpansion = useCallback((rowId) => {
+    setExpandedRows(prev => ({
+      ...prev,
+      [rowId]: !prev[rowId]
+    }));
+  }, []);
+
+  // Get status color and label
+  const getStatusInfo = (status) => {
+    switch (status?.toLowerCase()) {
       case 'completed':
-      case 'Hoàn thành':
-        return 'success';
+      case 'hoàn thành':
+        return { color: 'success', label: 'Hoàn thành' };
       case 'pending':
-      case 'Chờ xử lý':
-        return 'warning';
+      case 'chờ xử lý':
+        return { color: 'warning', label: 'Chờ xử lý' };
       case 'cancelled':
-      case 'Đã hủy':
-        return 'error';
+      case 'đã hủy':
+        return { color: 'error', label: 'Đã hủy' };
+      case 'draft':
+      case 'nháp':
+        return { color: 'default', label: 'Nháp' };
       default:
-        return 'default';
+        return { color: 'default', label: status || 'N/A' };
     }
   };
 
@@ -108,7 +194,23 @@ export default function ReturnTable({
         header: 'STT', 
         accessorKey: 'id', 
         meta: { align: 'center' },
-        cell: ({ row }) => calculateSTT(row.index)
+        cell: ({ row }) => {
+          const hasItems = row.original.items && row.original.items.length > 0;
+          const isExpanded = expandedRows[row.original.id];
+          
+          return (
+            <Stack direction="row" alignItems="center" spacing={1} justifyContent="center">
+              <Typography variant="body2">
+                {calculateSTT(row.index)}
+              </Typography>
+              {/* {hasItems && (
+                <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                  {isExpanded ? <ArrowDown2 size={14} /> : <ArrowRight2 size={14} />}
+                </Box>
+              )} */}
+            </Stack>
+          );
+        }
       },
       {
         header: 'Mã trả hàng',
@@ -146,51 +248,56 @@ export default function ReturnTable({
       },
       {
         header: 'Khách hàng',
-        accessorKey: 'customer',
+        accessorKey: 'customerName',
         meta: { 
           align: 'left',
-          style: { minWidth: '200px' }
+          style: { minWidth: '180px' }
         },
         cell: ({ getValue }) => {
-          const customer = getValue();
+          const customerName = getValue();
           return (
-            <Stack spacing={0.5}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                {customer?.name || 'N/A'}
-              </Typography>
-              <Typography variant="caption" color="textSecondary">
-                {customer?.phone || ''}
-              </Typography>
-            </Stack>
+            <Typography variant="body2" sx={{ fontWeight: 500 }}>
+              {customerName || 'Khách lẻ'}
+            </Typography>
           );
         }
       },
       {
-        header: 'Cần trả khách',
-        accessorKey: 'totalAmount',
-        meta: { align: 'right' },
-        cell: ({ getValue }) => (
-          <Typography variant="body2" sx={{ fontWeight: 600, color: theme.palette.error.main }}>
-            <NumericFormat
-              value={getValue() || 0}
-              displayType="text"
-              thousandSeparator=","
-              decimalScale={0}
-            />
-          </Typography>
-        )
+        header: 'Nhân viên',
+        accessorKey: 'employeeName',
+        meta: { 
+          align: 'left',
+          style: { minWidth: '150px' }
+        },
+        cell: ({ getValue }) => {
+          const employeeName = getValue();
+          return (
+            <Typography variant="body2" sx={{ fontWeight: 500 }}>
+              {employeeName || 'N/A'}
+            </Typography>
+          );
+        }
       },
       {
-        header: 'Đã trả khách',
-        accessorKey: 'paidAmount',
+        header: 'Tổng tiền trả',
+        accessorKey: 'totalReturnAmount',
         meta: { align: 'right' },
         cell: ({ getValue }) => (
-          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+          <Typography 
+            variant="body2" 
+            sx={{ 
+              fontWeight: 600, 
+              color: theme.palette.error.main,
+              textAlign: 'right',
+              fontFamily: 'monospace'
+            }}
+          >
             <NumericFormat
               value={getValue() || 0}
               displayType="text"
               thousandSeparator=","
               decimalScale={0}
+              suffix=" đ"
             />
           </Typography>
         )
@@ -201,11 +308,11 @@ export default function ReturnTable({
         meta: { align: 'center' },
         cell: ({ getValue }) => {
           const status = getValue();
-          const color = getStatusColor(status);
+          const { color, label } = getStatusInfo(status);
           
           return (
             <Chip
-              label={status}
+              label={label}
               color={color}
               size="small"
               sx={{ fontWeight: 500 }}
@@ -240,7 +347,7 @@ export default function ReturnTable({
         }
       }
     ];
-  }, [theme, calculateSTT]);
+  }, [theme, calculateSTT, expandedRows, toggleRowExpansion]);
 
   const table = useReactTable({
     data,
@@ -282,6 +389,12 @@ export default function ReturnTable({
     });
   };
 
+
+  // Handle filters change
+  const handleFiltersChange = useCallback((newFilters) => {
+    setFilters(newFilters);
+  }, []);
+
   // Handle tab change
   const handleTabChange = (event, newValue) => {
     setActiveTab(newValue);
@@ -291,17 +404,55 @@ export default function ReturnTable({
     const status = statuses[newValue];
     
     // Update filters with new status while preserving ALL other filters
-    onFiltersChange({
+    handleFiltersChange({
       ...filters,
       status: status !== 'all' ? status : 'all',
       page: 1 // Reset to first page when changing tab
     });
   };
 
+  // Handle search with debounce
+  const handleSearchChange = (event) => {
+    const value = event.target.value;
+    setSearchTerm(value);
+    
+    // Clear previous timeout
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current);
+    }
+    
+    // Set new timeout for debounce (500ms)
+    searchTimeoutRef.current = setTimeout(() => {
+      handleFiltersChange({
+        ...filters,
+        search: value,
+        page: 1 // Reset to first page when searching
+      });
+    }, 500);
+  };
+
+  // Clear timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (searchTimeoutRef.current) {
+        clearTimeout(searchTimeoutRef.current);
+      }
+    };
+  }, []);
+
   // Handle refresh - reset to first tab
   const handleRefresh = () => {
     setActiveTab(0);
-    onRefresh();
+    setSearchTerm('');
+    setFilters({
+      page: 1,
+      pageSize: 20,
+      search: '',
+      status: 'all',
+      sortBy: 'createdAt',
+      sortDirection: 'desc'
+    });
+    fetchData();
   };
 
   // Tab configuration
@@ -349,6 +500,22 @@ export default function ReturnTable({
               sx={{ gap: 2, alignItems: 'center', justifyContent: 'space-between', mb: 2 }}
             >
               <Stack direction="row" sx={{ gap: 2, alignItems: 'center' }}>
+                {/* Search Field */}
+                <TextField
+                  size="small"
+                  placeholder="Tìm kiếm theo mã phiếu trả, khách hàng..."
+                  value={searchTerm}
+                  onChange={handleSearchChange}
+                  sx={{ minWidth: 300 }}
+                  InputProps={{
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <SearchNormal1 size={20} />
+                      </InputAdornment>
+                    )
+                  }}
+                />
+                
                 {selectedRows.length > 0 && (
                   <Chip 
                     label={`${selectedRows.length} phiếu trả đã chọn`}
@@ -382,14 +549,13 @@ export default function ReturnTable({
                 <Table stickyHeader>
                   <TableHead>
                     {table.getHeaderGroups().map((headerGroup) => (
-                      <TableRow key={headerGroup.id}>
+                      <TableRow key={headerGroup.id} sx={{ bgcolor: 'grey.100' }}>
                         {headerGroup.headers.map((header) => (
                           <TableCell
                             key={header.id}
                             align={header.column.columnDef.meta?.align || 'left'}
                             sx={{
                               fontWeight: 600,
-                              backgroundColor: theme.palette.primary.lighter,
                               ...header.column.columnDef.meta?.style
                             }}
                           >
@@ -403,20 +569,113 @@ export default function ReturnTable({
                   </TableHead>
                   <TableBody>
                     {table.getRowModel().rows.map((row) => (
-                      <TableRow 
-                        key={row.id}
-                        hover
-                        selected={selectedRows.includes(row.index)}
-                      >
-                        {row.getVisibleCells().map((cell) => (
-                          <TableCell
-                            key={cell.id}
-                            align={cell.column.columnDef.meta?.align || 'left'}
-                          >
-                            {cell.column.columnDef.cell ? cell.column.columnDef.cell(cell) : null}
-                          </TableCell>
-                        ))}
-                      </TableRow>
+                      <>
+                        <TableRow 
+                          key={row.id}
+                          hover
+                          selected={selectedRows.includes(row.index)}
+                          onClick={() => {
+                            const hasItems = row.original.items && row.original.items.length > 0;
+                            if (hasItems) {
+                              toggleRowExpansion(row.original.id);
+                            }
+                          }}
+                          sx={{
+                            bgcolor: row.index % 2 === 0 ? 'background.paper' : 'grey.50',
+                            '& > *': { borderBottom: 'unset' },
+                            cursor: row.original.items && row.original.items.length > 0 ? 'pointer' : 'default',
+                            '&:hover': {
+                              backgroundColor: row.original.items && row.original.items.length > 0 
+                                ? theme.palette.action.hover 
+                                : 'inherit'
+                            }
+                          }}
+                        >
+                          {row.getVisibleCells().map((cell) => (
+                            <TableCell
+                              key={cell.id}
+                              align={cell.column.columnDef.meta?.align || 'left'}
+                            >
+                              {cell.column.columnDef.cell ? cell.column.columnDef.cell(cell) : null}
+                            </TableCell>
+                          ))}
+                        </TableRow>
+                        
+                        {/* Expanded row for items */}
+                        {expandedRows[row.original.id] && row.original.items && row.original.items.length > 0 && (
+                          <TableRow key={`${row.id}-expanded`} sx={{ bgcolor: 'grey.25', '& > *': { borderBottom: 'unset' } }}>
+                            <TableCell colSpan={columns.length} sx={{ py: 0, border: 0 }}>
+                              <Box sx={{ py: 2, px: 3, bgcolor: 'grey.25' }}>
+                                <Typography variant="subtitle2" sx={{ mb: 2, fontWeight: 600 }}>
+                                  Danh sách hàng trả: {row.original.items.length} sản phẩm
+                                </Typography>
+                                
+                                <Table size="small">
+                                  <TableHead>
+                                    <TableRow sx={{ bgcolor: 'grey.100' }}>
+                                      <TableCell sx={{ fontWeight: 600 }}>STT</TableCell>
+                                      <TableCell sx={{ fontWeight: 600 }}>Mã hàng</TableCell>
+                                      <TableCell sx={{ fontWeight: 600 }}>Tên hàng</TableCell>
+                                      <TableCell sx={{ fontWeight: 600 }}>Đơn vị</TableCell>
+                                      <TableCell align="right" sx={{ fontWeight: 600 }}>SL trả</TableCell>
+                                      <TableCell align="right" sx={{ fontWeight: 600 }}>Đơn giá</TableCell>
+                                      <TableCell align="right" sx={{ fontWeight: 600 }}>Thành tiền</TableCell>
+                                    </TableRow>
+                                  </TableHead>
+                                  <TableBody>
+                                    {row.original.items.map((item, index) => (
+                                      <TableRow 
+                                        key={item.id}
+                                        sx={{
+                                          bgcolor: index % 2 === 0 ? 'background.paper' : 'grey.50',
+                                          '& > *': { borderBottom: 'unset' }
+                                        }}
+                                      >
+                                        <TableCell>{index + 1}</TableCell>
+                                        <TableCell>{item.goodsCode}</TableCell>
+                                        <TableCell>{item.goodsName}</TableCell>
+                                        <TableCell>{item.unitName}</TableCell>
+                                        <TableCell align="right">
+                                          <Typography variant="body2" sx={{ fontFamily: 'monospace', textAlign: 'right' }}>
+                                            <NumericFormat
+                                              value={item.returnQuantity}
+                                              displayType="text"
+                                              thousandSeparator=","
+                                              decimalScale={0}
+                                            />
+                                          </Typography>
+                                        </TableCell>
+                                        <TableCell align="right">
+                                          <Typography variant="body2" sx={{ fontFamily: 'monospace', textAlign: 'right' }}>
+                                            <NumericFormat
+                                              value={item.salePrice}
+                                              displayType="text"
+                                              thousandSeparator=","
+                                              decimalScale={0}
+                                              suffix=" đ"
+                                            />
+                                          </Typography>
+                                        </TableCell>
+                                        <TableCell align="right">
+                                          <Typography variant="body2" sx={{ fontFamily: 'monospace', textAlign: 'right' }}>
+                                            <NumericFormat
+                                              value={item.totalPrice}
+                                              displayType="text"
+                                              thousandSeparator=","
+                                              decimalScale={0}
+                                              suffix=" đ"
+                                            />
+                                          </Typography>
+                                        </TableCell>
+                                      </TableRow>
+                                    ))}
+                                  </TableBody>
+                                </Table>
+                              </Box>
+                            </TableCell>
+                          </TableRow>
+                        )}
+                      </>
                     ))}
                   </TableBody>
                 </Table>
@@ -430,8 +689,8 @@ export default function ReturnTable({
                 <Box sx={{ p: 2 }}>
                   <TablePagination
                     {...{
-                      setPageSize: (pageSize) => onFiltersChange({ ...filters, pageSize }),
-                      setPageIndex: (pageIndex) => onFiltersChange({ ...filters, page: pageIndex + 1 }),
+                      setPageSize: (pageSize) => handleFiltersChange({ ...filters, pageSize }),
+                      setPageIndex: (pageIndex) => handleFiltersChange({ ...filters, page: pageIndex + 1 }),
                       getState: () => {
                         const state = {
                           pagination: {
@@ -456,11 +715,5 @@ export default function ReturnTable({
 }
 
 ReturnTable.propTypes = {
-  data: PropTypes.array.isRequired,
-  pagination: PropTypes.object,
-  filters: PropTypes.object.isRequired,
-  onFiltersChange: PropTypes.func.isRequired,
-  isLoading: PropTypes.bool,
-  onRefresh: PropTypes.func,
   onCreateReturn: PropTypes.func
 };

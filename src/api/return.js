@@ -2,7 +2,7 @@
 
 import axios from 'utils/axios';
 
-const API_URL = '/api/v1/returns';
+const API_URL = '/api/returns';
 
 /**
  * Get list of returns with filters
@@ -11,7 +11,26 @@ const API_URL = '/api/v1/returns';
  */
 export const getReturnList = async (filters = {}) => {
   try {
-    const response = await axios.get(API_URL, { params: filters });
+    // Map FE filter names to BE parameter names
+    const params = {
+      search: filters.search || undefined,
+      status: filters.status && filters.status !== 'all' ? filters.status : undefined,
+      startDate: filters.startDate || undefined,
+      endDate: filters.endDate || undefined,
+      page: (filters.page || 1) - 1, // BE uses 0-based pagination
+      pageSize: filters.pageSize || 10,
+      sortBy: filters.sortBy || 'createdAt',
+      sortDirection: filters.sortDirection || 'desc'
+    };
+
+    // Remove undefined values
+    Object.keys(params).forEach(key => {
+      if (params[key] === undefined) {
+        delete params[key];
+      }
+    });
+
+    const response = await axios.get(`${API_URL}/list`, { params });
     return response.data;
   } catch (error) {
     console.error('Error fetching returns:', error);

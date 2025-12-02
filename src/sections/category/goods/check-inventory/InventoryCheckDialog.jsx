@@ -83,23 +83,27 @@ export default function InventoryCheckDialog({ open, onClose, inventoryCheck = n
             // Map items with proper structure
             const mappedItems = (response.items || []).map(item => {
               // Build available units from item data
+              const baseCostPrice = item.unitPrice || 0;
               const availableUnits = [
                 {
                   unitId: item.unitId || 0,
                   unitName: item.unitName || 'Thùng',
-                  costPrice: item.unitPrice || 0,
+                  costPrice: baseCostPrice,
                   conversionRate: 1,
                   isBasicUnit: true
                 },
                 ...(item.convertedUnits || []).map(u => ({
                   unitId: u.unitId,
                   unitName: u.unitName,
-                  costPrice: u.costPrice || Math.round((item.unitPrice || 0) / (u.conversionRate || 1)),
+                  costPrice: Math.round(baseCostPrice / (u.conversionRate || 1)),
                   conversionRate: u.conversionRate || 1,
                   isBasicUnit: false
                 }))
               ];
 
+              const conversionRate = item.conversionRate || 1;
+              const actualStock = item.actualStock || 0;
+              
               return {
                 goodsId: item.goodsId,
                 goodsCode: item.goodsCode,
@@ -107,10 +111,11 @@ export default function InventoryCheckDialog({ open, onClose, inventoryCheck = n
                 unitId: item.unitId || 0,
                 unitName: item.unitName || 'Thùng',
                 systemStock: item.systemStock || 0,
-                actualStock: item.actualStock || 0,
-                differenceStock: item.differenceStock || (item.actualStock - item.systemStock) || 0,
+                actualStock: actualStock,
+                inputQuantity: Math.round(actualStock * conversionRate * 1000) / 1000, // Quy đổi về đơn vị đang chọn
+                differenceStock: item.differenceStock || (actualStock - item.systemStock) || 0,
                 unitPrice: item.unitPrice || 0,
-                conversionRate: item.conversionRate || 1,
+                conversionRate: conversionRate,
                 differenceValue: item.differenceValue || 0,
                 note: item.note || '',
                 availableUnits
@@ -183,47 +188,61 @@ export default function InventoryCheckDialog({ open, onClose, inventoryCheck = n
 
   // Handle add item to check
   const handleAddItem = (goods) => {
-    const existingItemIndex = checkItems.findIndex(item => item.goodsId === goods.id);
-
-    if (existingItemIndex >= 0) {
-      openSnackbar({
-        open: true,
-        message: 'Sản phẩm đã có trong danh sách',
-        variant: 'alert',
-        alert: { color: 'warning' }
-      });
-      return;
-    }
-
-    // Build available units list: basic unit + converted units
+    // Build available units list: basic unit + convertedUnits
+    const baseCostPrice = goods.costPrice || 0;
     const availableUnits = [
       {
         unitId: goods.unitId || 0,
         unitName: goods.unitName || 'Thùng',
-        costPrice: goods.costPrice || 0,
+        costPrice: baseCostPrice,
         conversionRate: 1,
         isBasicUnit: true
       },
       ...(goods.convertedUnits || []).map(u => ({
         unitId: u.unitId,
         unitName: u.unitName,
-        costPrice: Math.round((goods.costPrice || 0) / (u.conversionRate || 1)),
-        conversionRate: u.conversionRate || 1,
+        costPrice: Math.round(baseCostPrice / (u.conversionRate || 1)),
+        conversionRate: u.conversionRate,
         isBasicUnit: false
       }))
     ];
+
+    // Kiểm tra các đơn vị đã được thêm vào danh sách
+    const existingItems = checkItems.filter(item => item.goodsId === goods.id);
+    const usedUnitIds = existingItems.map(item => item.unitId);
+    
+    // Tìm đơn vị chưa được sử dụng
+    const availableUnusedUnits = availableUnits.filter(unit => !usedUnitIds.includes(unit.unitId));
+
+    if (availableUnusedUnits.length === 0) {
+      // Tất cả đơn vị đã được thêm vào danh sách
+      openSnackbar({
+        open: true,
+        message: 'Sản phẩm đã có trong danh sách với tất cả các đơn vị',
+        variant: 'alert',
+        alert: { color: 'warning' }
+      });
+      return;
+    }
+
+    // Sử dụng đơn vị đầu tiên chưa được sử dụng (ưu tiên đơn vị cơ bản)
+    const selectedUnit = availableUnusedUnits.find(unit => unit.isBasicUnit) || availableUnusedUnits[0];
+
+    // Tính toán stock theo đơn vị được chọn
+    const stockInSelectedUnit = Math.round((goods.stock || 0) * selectedUnit.conversionRate * 1000) / 1000;
 
     const newItem = {
       goodsId: goods.id,
       goodsCode: goods.code,
       goodsName: goods.name,
-      unitId: goods.unitId || 0,
-      unitName: goods.unitName || 'Thùng',
-      systemStock: goods.stock || 0,
-      actualStock: goods.stock || 0,  // Default to system stock
+      unitId: selectedUnit.unitId,
+      unitName: selectedUnit.unitName,
+      systemStock: goods.stock || 0, // Luôn lưu theo đơn vị cơ bản
+      actualStock: goods.stock || 0,  // Số lượng thực tế (đơn vị cơ bản)
+      inputQuantity: stockInSelectedUnit, // Số lượng user nhập (theo đơn vị đang chọn)
       differenceStock: 0,
-      unitPrice: goods.costPrice || 0,
-      conversionRate: 1,
+      unitPrice: selectedUnit.costPrice,
+      conversionRate: selectedUnit.conversionRate,
       differenceValue: 0,
       note: '',
       availableUnits
@@ -267,33 +286,40 @@ export default function InventoryCheckDialog({ open, onClose, inventoryCheck = n
   };
 
   // Handle update actual stock
-  const handleUpdateActualStock = (index, actualStock) => {
+  // User nhập số lượng theo đơn vị đang chọn, cần quy đổi về đơn vị cơ bản
+  const handleUpdateActualStock = (index, inputQuantity) => {
     const newItems = [...checkItems];
     const item = newItems[index];
 
-    if (actualStock < 0) return;
+    // Cho phép số âm vì stock có thể âm
 
-    const oldActualStock = item.actualStock;
+    const oldInputQuantity = item.inputQuantity ?? item.actualStock;
+    const conversionRate = item.conversionRate || 1;
 
-    // Round to 3 decimal places to avoid floating point errors
+    // Quy đổi số lượng nhập về đơn vị cơ bản
+    // actualStock = inputQuantity / conversionRate
+    const actualStock = Math.round((inputQuantity / conversionRate) * 1000) / 1000;
+
+    // Chênh lệch SL = actualStock - systemStock (đều theo đơn vị cơ bản)
     const differenceStock = Math.round((actualStock - item.systemStock) * 1000) / 1000;
     const differenceValue = Math.round(differenceStock * item.unitPrice);
 
-    item.actualStock = actualStock;
+    item.inputQuantity = inputQuantity; // Số lượng user nhập (theo đơn vị đang chọn)
+    item.actualStock = actualStock; // Số lượng thực tế (quy đổi về đơn vị cơ bản)
     item.differenceStock = differenceStock;
     item.differenceValue = differenceValue;
     
     setCheckItems(newItems);
 
     // Log activity if value changed
-    if (oldActualStock !== actualStock) {
+    if (oldInputQuantity !== inputQuantity) {
       setActivityLog([
         ...activityLog,
         {
           type: 'edited',
           goodsName: item.goodsName,
           goodsCode: item.goodsCode,
-          change: `${oldActualStock} → ${actualStock}`,
+          change: `${oldInputQuantity} → ${inputQuantity}`,
           timestamp: new Date(),
           icon: 'edit'
         }
@@ -308,15 +334,29 @@ export default function InventoryCheckDialog({ open, onClose, inventoryCheck = n
     const newItems = [...checkItems];
     const item = newItems[index];
     const oldUnitName = item.unitName;
+    const newConversionRate = newUnit.conversionRate || 1;
+
+    // Giữ nguyên inputQuantity (số lượng user đã nhập)
+    const currentInputQuantity = item.inputQuantity ?? Math.round(item.actualStock * (item.conversionRate || 1) * 1000) / 1000;
 
     // Update item with new unit info
     item.unitId = newUnit.unitId;
     item.unitName = newUnit.unitName;
     item.unitPrice = newUnit.costPrice || 0;
-    item.conversionRate = newUnit.conversionRate || 1;
+    item.conversionRate = newConversionRate;
 
-    // Recalculate difference value based on new unit price
-    item.differenceValue = Math.round(item.differenceStock * item.unitPrice);
+    // Giữ nguyên inputQuantity, tính lại actualStock theo đơn vị mới
+    // actualStock = inputQuantity / conversionRate
+    const newActualStock = Math.round((currentInputQuantity / newConversionRate) * 1000) / 1000;
+    
+    // Tính lại chênh lệch SL = actualStock - systemStock (đều theo đơn vị cơ bản)
+    const differenceStock = Math.round((newActualStock - item.systemStock) * 1000) / 1000;
+    const differenceValue = Math.round(differenceStock * item.unitPrice);
+
+    item.inputQuantity = currentInputQuantity; // Giữ nguyên số lượng user đã nhập
+    item.actualStock = newActualStock; // Cập nhật actualStock theo đơn vị mới
+    item.differenceStock = differenceStock;
+    item.differenceValue = differenceValue;
 
     setCheckItems(newItems);
 
@@ -338,17 +378,34 @@ export default function InventoryCheckDialog({ open, onClose, inventoryCheck = n
 
   // Calculate totals
   const calculateTotals = () => {
-    const totalSystemStock = checkItems.reduce((sum, item) => sum + (item.systemStock || 0), 0);
-    const totalActualStock = checkItems.reduce((sum, item) => sum + (item.actualStock || 0), 0);
+    // Group items by goodsId to avoid double counting system stock for same product
+    const groupedByGoods = checkItems.reduce((acc, item) => {
+      if (!acc[item.goodsId]) {
+        acc[item.goodsId] = {
+          systemStock: item.systemStock || 0, // Chỉ lấy systemStock một lần cho mỗi sản phẩm
+          actualStock: 0,
+          differenceValue: 0
+        };
+      }
+      // Cộng dồn actualStock và differenceValue của tất cả đơn vị
+      acc[item.goodsId].actualStock += item.actualStock || 0;
+      acc[item.goodsId].differenceValue += item.differenceValue || 0;
+      return acc;
+    }, {});
+
+    // Calculate totals from grouped data
+    const totalSystemStock = Object.values(groupedByGoods).reduce((sum, group) => sum + group.systemStock, 0);
+    const totalActualStock = Object.values(groupedByGoods).reduce((sum, group) => sum + group.actualStock, 0);
+    const totalDifferenceValue = Object.values(groupedByGoods).reduce((sum, group) => sum + group.differenceValue, 0);
+    
     // Round to 3 decimal places
     const totalDifferenceStock = Math.round((totalActualStock - totalSystemStock) * 1000) / 1000;
-    const totalDifferenceValue = Math.round(checkItems.reduce((sum, item) => sum + (item.differenceValue || 0), 0));
 
     return {
       totalSystemStock: Math.round(totalSystemStock * 1000) / 1000,
       totalActualStock: Math.round(totalActualStock * 1000) / 1000,
       totalDifferenceStock,
-      totalDifferenceValue
+      totalDifferenceValue: Math.round(totalDifferenceValue)
     };
   };
 
@@ -385,9 +442,12 @@ export default function InventoryCheckDialog({ open, onClose, inventoryCheck = n
           goodsId: item.goodsId,
           goodsCode: item.goodsCode,
           goodsName: item.goodsName,
+          unitId: item.unitId,
           unitName: item.unitName,
           systemStock: item.systemStock,
           actualStock: item.actualStock,
+          inputQuantity: item.inputQuantity,
+          conversionRate: item.conversionRate,
           unitPrice: item.unitPrice,
           note: item.note || ''
         }))
@@ -742,7 +802,7 @@ export default function InventoryCheckDialog({ open, onClose, inventoryCheck = n
                               <Stack direction="row" spacing={0.5} alignItems="center" justifyContent="center">
                                 <IconButton
                                   size="small"
-                                  onClick={() => handleUpdateActualStock(index, (item.actualStock || 0) - 1)}
+                                  onClick={() => handleUpdateActualStock(index, (item.inputQuantity ?? item.actualStock * (item.conversionRate || 1)) - 1)}
                                   disabled={isBalanced}
                                 >
                                   <Minus size={16} />
@@ -750,15 +810,29 @@ export default function InventoryCheckDialog({ open, onClose, inventoryCheck = n
                                 <TextField
                                   size="small"
                                   type="number"
-                                  value={item.actualStock || 0}
-                                  onChange={(e) => handleUpdateActualStock(index, parseInt(e.target.value) || 0)}
+                                  value={item.inputQuantity ?? Math.round(item.actualStock * (item.conversionRate || 1) * 1000) / 1000}
+                                  onChange={(e) => {
+                                    const val = e.target.value;
+                                    // Cho phép user xóa input (giá trị trống)
+                                    if (val === '' || val === '-') return;
+                                    const numVal = parseFloat(val);
+                                    if (!isNaN(numVal)) {
+                                      handleUpdateActualStock(index, numVal);
+                                    }
+                                  }}
+                                  onBlur={(e) => {
+                                    // Khi blur, nếu trống thì set về 0
+                                    if (e.target.value === '' || e.target.value === '-') {
+                                      handleUpdateActualStock(index, 0);
+                                    }
+                                  }}
                                   disabled={isBalanced}
                                   sx={{ width: 80 }}
-                                  inputProps={{ min: 0, style: { textAlign: 'center' } }}
+                                  inputProps={{ step: 'any', style: { textAlign: 'center' } }}
                                 />
                                 <IconButton
                                   size="small"
-                                  onClick={() => handleUpdateActualStock(index, (item.actualStock || 0) + 1)}
+                                  onClick={() => handleUpdateActualStock(index, (item.inputQuantity ?? item.actualStock * (item.conversionRate || 1)) + 1)}
                                   disabled={isBalanced}
                                 >
                                   <Add size={16} />
@@ -857,7 +931,7 @@ export default function InventoryCheckDialog({ open, onClose, inventoryCheck = n
 
                     {/* Chênh lệch SL */}
                     <Stack direction="row" justifyContent="space-between">
-                      <Typography variant="body2" color="text.secondary">Chênh lệch SL</Typography>
+                      <Typography variant="body2" color="text.secondary">Tổng SL chênh lệch</Typography>
                       <Typography 
                         variant="body2" 
                         sx={{ 

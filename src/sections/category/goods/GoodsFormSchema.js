@@ -119,7 +119,6 @@ export const goodsBasicInfoSchema = yup.object({
       
       // If it's a number (legacy support)
       if (typeof value === 'number') {
-        if (value < 0) return this.createError({ message: 'Tồn kho phải lớn hơn hoặc bằng 0' });
         if (value > 999999999) return this.createError({ message: 'Tồn kho không được quá 999,999,999' });
         return true;
       }
@@ -127,7 +126,6 @@ export const goodsBasicInfoSchema = yup.object({
       // If it's a fraction object
       if (typeof value === 'object' && value.numerator !== undefined && value.denominator !== undefined) {
         if (value.denominator === 0) return this.createError({ message: 'Mẫu số không được bằng 0' });
-        if (value.numerator < 0) return this.createError({ message: 'Tồn kho phải lớn hơn hoặc bằng 0' });
         if (value.decimal > 999999999) return this.createError({ message: 'Tồn kho không được quá 999,999,999' });
         return true;
       }

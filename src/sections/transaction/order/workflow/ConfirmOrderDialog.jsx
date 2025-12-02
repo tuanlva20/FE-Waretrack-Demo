@@ -37,7 +37,7 @@ const defaultConfirmOrderValues = {
   notes: ''
 };
 
-export default function ConfirmOrderDialog({ open, onClose, order, onSuccess }) {
+export default function ConfirmOrderDialog({ open, onClose, order, onSuccess, onReturnOrder }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Form setup
@@ -172,6 +172,18 @@ export default function ConfirmOrderDialog({ open, onClose, order, onSuccess }) 
         >
           Xác nhận đơn hàng
         </Button>
+        {onReturnOrder && (
+          <Button
+            variant="outlined"
+            color="warning"
+            onClick={() => {
+              onReturnOrder(order);
+              handleClose();
+            }}
+          >
+            Trả hàng
+          </Button>
+        )}
         <Button
           variant="outlined"
           color="inherit"
@@ -190,5 +202,6 @@ ConfirmOrderDialog.propTypes = {
   open: PropTypes.bool.isRequired,
   onClose: PropTypes.func.isRequired,
   order: PropTypes.object,
-  onSuccess: PropTypes.func
+  onSuccess: PropTypes.func,
+  onReturnOrder: PropTypes.func
 };

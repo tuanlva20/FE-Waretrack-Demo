@@ -23,7 +23,7 @@ export default function ForgotPassword() {
             <Typography variant="h3">Forgot Password</Typography>
             <Typography
               component={Link}
-              to={isLoggedIn ? '/auth/login' : '/login'}
+              to="/login"
               variant="body1"
               sx={{ textDecoration: 'none' }}
               color="primary"

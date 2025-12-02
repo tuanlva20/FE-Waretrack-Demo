@@ -6,6 +6,8 @@ import AppBar from '@mui/material/AppBar';
 import Autocomplete from '@mui/material/Autocomplete';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
 import Chip from '@mui/material/Chip';
 import CircularProgress from '@mui/material/CircularProgress';
 import Dialog from '@mui/material/Dialog';
@@ -14,9 +16,12 @@ import Drawer from '@mui/material/Drawer';
 import Grid from '@mui/material/Grid';
 import IconButton from '@mui/material/IconButton';
 import InputAdornment from '@mui/material/InputAdornment';
+import MenuItem from '@mui/material/MenuItem';
 import Paper from '@mui/material/Paper';
+import Select from '@mui/material/Select';
 import Slide from '@mui/material/Slide';
 import Stack from '@mui/material/Stack';
+import { useTheme } from '@mui/material/styles';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
@@ -26,8 +31,8 @@ import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
 import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
-import { useTheme } from '@mui/material/styles';
-
+import useMediaQuery from '@mui/material/useMediaQuery';
+import PurchaseImportStatusChip from 'components/PurchaseImportStatusChip';
 // third-party
 import debounce from 'lodash/debounce';
 import { NumericFormat } from 'react-number-format';
@@ -46,7 +51,7 @@ import { getAllSuppliers } from 'api/supplier';
 import { PurchaseImportStatus } from 'types/purchaseImport';
 
 // assets
-import { Add, CloseCircle, Minus, Save2, SearchNormal1, TickCircle, Trash } from 'iconsax-reactjs';
+import { Add, CloseCircle, Minus, SearchNormal1, TickCircle, Trash } from 'iconsax-reactjs';
 
 // ==============================|| TRANSITION ||============================== //
 
@@ -56,6 +61,7 @@ const Transition = forwardRef((props, ref) => <Slide direction="up" ref={ref} {.
 
 export default function PurchaseImportDialog({ open, onClose, purchaseImport = null, onSuccess }) {
   const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const goodsSearchRef = useRef(null);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -86,14 +92,15 @@ export default function PurchaseImportDialog({ open, onClose, purchaseImport = n
     ? `${isCompleted ? 'Xem' : 'Chỉnh sửa'} phiếu nhập hàng / ${purchaseImport?.code || ''}`
     : 'Nhập hàng';
 
-  // Load purchase import data
+  // Load purchase import data (without supplier)
   useEffect(() => {
     if (open) {
       if (isEdit && purchaseImport) {
         setCode(purchaseImport.code || '');
         setPurchaseOrderCode(purchaseImport.purchaseOrderCode || '');
-        setSupplier(purchaseImport.supplier || null);
+        
         setItems(purchaseImport.items || []);
+        
         setNotes(purchaseImport.notes || '');
         setDiscount(purchaseImport.discount || 0);
         setImportCost(purchaseImport.importCost || 0);
@@ -120,6 +127,20 @@ export default function PurchaseImportDialog({ open, onClose, purchaseImport = n
       loadSuppliers();
     }
   }, [open]);
+
+  // Set supplier after suppliers are loaded
+  useEffect(() => {
+    if (isEdit && purchaseImport && supplierOptions.length > 0 && !supplierLoading) {
+      // Find supplier in loaded options by supplierId
+      const foundSupplier = supplierOptions.find(s => s.id === purchaseImport.supplierId);
+      if (foundSupplier) {
+        setSupplier(foundSupplier);
+      } else if (purchaseImport.supplier) {
+        // Fallback: use supplier data from purchaseImport if not found in options
+        setSupplier(purchaseImport.supplier);
+      }
+    }
+  }, [isEdit, purchaseImport, supplierOptions, supplierLoading]);
 
   // Load all suppliers
   const loadSuppliers = async () => {
@@ -176,29 +197,99 @@ export default function PurchaseImportDialog({ open, onClose, purchaseImport = n
 
   // Add item
   const handleAddItem = (goods) => {
-    const existing = items.find((item) => item.goodsId === goods.id);
-    if (existing) {
-      openSnackbar({
-        open: true,
-        message: 'Sản phẩm đã có trong danh sách',
-        variant: 'alert',
-        alert: { color: 'warning' }
+    // Build available units list first
+    const availableUnits = [
+      { 
+        unitName: goods.basicUnitName || 'Cái', 
+        conversionRate: 1, 
+        isBasicUnit: true,
+        costPrice: goods.costPrice || 0
+      }
+    ];
+    
+    // Add additional units if available
+    if (goods.additionalUnits && goods.additionalUnits.length > 0) {
+      goods.additionalUnits.forEach(unit => {
+        const conversionRate = unit.conversionRate || 1;
+        availableUnits.push({
+          unitName: unit.unitName,
+          conversionRate,
+          isBasicUnit: false,
+          costPrice: (goods.costPrice || 0) / conversionRate
+        });
       });
-      return;
     }
 
-    const newItem = {
-      goodsId: goods.id,
-      goodsCode: goods.code,
-      goodsName: goods.name,
-      unitName: goods.unitName || 'Cái',
-      quantity: 1,
-      unitPrice: goods.costPrice || 0,
-      discount: 0,
-      amount: goods.costPrice || 0
-    };
+    // Check existing items with same goodsId
+    const existingItems = items.filter((item) => item.goodsId === goods.id);
+    
+    if (existingItems.length > 0) {
+      // Get used units
+      const usedUnits = existingItems.map(item => item.unitName);
+      
+      // Find unused units
+      const unusedUnits = availableUnits.filter(unit => !usedUnits.includes(unit.unitName));
+      
+      if (unusedUnits.length === 0) {
+        // All units are used
+        openSnackbar({
+          open: true,
+          message: `Sản phẩm "${goods.name}" đã thêm hết tất cả đơn vị tính có sẵn`,
+          variant: 'alert',
+          alert: { color: 'warning' }
+        });
+        return;
+      }
+      
+      // Use the first unused unit
+      const selectedUnit = unusedUnits[0];
+      const newItem = {
+        goodsId: goods.id,
+        goodsCode: goods.code,
+        goodsName: goods.name,
+        basicUnitName: goods.basicUnitName || 'Cái',
+        unitName: selectedUnit.unitName,
+        conversionRate: selectedUnit.conversionRate || 1,
+        availableUnits,
+        quantity: 1,
+        unitPrice: selectedUnit.costPrice || 0,
+        discount: 0,
+        amount: selectedUnit.costPrice || 0
+      };
 
-    setItems([...items, newItem]);
+      setItems([...items, newItem]);
+      openSnackbar({
+        open: true,
+        message: `Đã thêm sản phẩm "${goods.name}" với ĐVT "${selectedUnit.unitName}"`,
+        variant: 'alert',
+        alert: { color: 'success' }
+      });
+    } else {
+      // First time adding this product, use basic unit
+      const basicUnit = availableUnits[0];
+      const newItem = {
+        goodsId: goods.id,
+        goodsCode: goods.code,
+        goodsName: goods.name,
+        basicUnitName: goods.basicUnitName || 'Cái',
+        unitName: basicUnit.unitName,
+        conversionRate: basicUnit.conversionRate || 1,
+        availableUnits,
+        quantity: 1,
+        unitPrice: basicUnit.costPrice || 0,
+        discount: 0,
+        amount: basicUnit.costPrice || 0
+      };
+
+      setItems([...items, newItem]);
+      openSnackbar({
+        open: true,
+        message: `Đã thêm sản phẩm "${goods.name}"`,
+        variant: 'alert',
+        alert: { color: 'success' }
+      });
+    }
+
     setGoodsSearchTerm('');
     setGoodsSearchResults([]);
   };
@@ -241,12 +332,28 @@ export default function PurchaseImportDialog({ open, onClose, purchaseImport = n
     setItems(newItems);
   };
 
+  // Update item unit
+  const handleUpdateItemUnit = (index, unitName) => {
+    const newItems = [...items];
+    const item = newItems[index];
+    const selectedUnit = item.availableUnits?.find(u => u.unitName === unitName);
+    
+    if (selectedUnit) {
+      item.unitName = unitName;
+      item.conversionRate = selectedUnit.conversionRate || 1;
+      item.unitPrice = selectedUnit.costPrice;
+      item.amount = item.quantity * item.unitPrice - item.discount;
+    }
+    
+    setItems(newItems);
+  };
+
   // Calculate totals
   const calculateTotals = () => {
     const totalAmount = items.reduce((sum, item) => sum + item.amount, 0);
     const totalQuantity = items.reduce((sum, item) => sum + item.quantity, 0);
     const totalItems = items.length;
-    const supplierPayable = totalAmount - discount + importCost + otherCost;
+    const supplierPayable = totalAmount - discount + importCost - otherCost;
 
     return {
       totalAmount,
@@ -294,14 +401,17 @@ export default function PurchaseImportDialog({ open, onClose, purchaseImport = n
         totalAmount: totals.totalAmount,
         supplierPayable: totals.supplierPayable,
         items: items.map((item) => ({
+          id: item.id,
           goodsId: item.goodsId,
           goodsCode: item.goodsCode,
           goodsName: item.goodsName,
           unitName: item.unitName,
+          conversionRate: item.conversionRate,
           quantity: item.quantity,
           unitPrice: item.unitPrice,
           discount: item.discount,
-          amount: item.amount
+          amount: item.amount,
+          note: item.note || ''
         }))
       };
 
@@ -327,7 +437,8 @@ export default function PurchaseImportDialog({ open, onClose, purchaseImport = n
       }
 
       if (shouldComplete) {
-        response = await completePurchaseImport(response.id);
+        const purchaseImportId = response.data.id;
+        response = await completePurchaseImport(purchaseImportId);
         openSnackbar({
           open: true,
           message: isEdit ? 'Cập nhật và hoàn thành nhập hàng thành công!' : 'Tạo và hoàn thành nhập hàng thành công!',
@@ -380,24 +491,29 @@ export default function PurchaseImportDialog({ open, onClose, purchaseImport = n
       {/* AppBar */}
       <AppBar sx={{ position: 'relative', boxShadow: 1 }}>
         <Toolbar>
+          <IconButton edge="start" color="inherit" onClick={handleClose} disabled={isSubmitting} sx={{ mr: 2 }}>
+            <CloseCircle />
+          </IconButton>
           <Typography sx={{ flex: 1 }} variant="h5" component="div">
             {dialogTitle}
           </Typography>
-          <IconButton edge="end" color="inherit" onClick={handleClose} disabled={isSubmitting}>
-            <CloseCircle />
-          </IconButton>
         </Toolbar>
       </AppBar>
 
       {/* Content */}
-      <Box sx={{ display: 'flex', flexGrow: 1, overflow: 'hidden' }}>
+      <Box sx={{ 
+        display: 'flex', 
+        flexDirection: { xs: 'column', md: 'row' },
+        flexGrow: 1, 
+        overflow: 'hidden' 
+      }}>
         {/* Main Content */}
-        <Box sx={{ flexGrow: 1, p: 3, overflow: 'auto' }}>
-          <Stack spacing={3}>
+        <Box sx={{ flexGrow: 1, p: { xs: 1.5, sm: 2, md: 3 }, overflow: 'auto' }}>
+          <Stack spacing={{ xs: 2, md: 3 }}>
             {/* Supplier & Code Section */}
-            <Paper elevation={0} sx={{ p: 2, border: 1, borderColor: 'divider' }}>
+            <Paper elevation={0} sx={{ p: { xs: 1.5, sm: 2 }, border: 1, borderColor: 'divider' }}>
               <Grid container spacing={2}>
-                <Grid item xs={12} md={4}>
+                <Grid size={{ xs: 12, sm: 4, md: 4 }}>
                   <Box>
                     <Typography 
                       variant="caption" 
@@ -407,7 +523,7 @@ export default function PurchaseImportDialog({ open, onClose, purchaseImport = n
                       Nhà cung cấp <span style={{ color: 'red' }}>*</span>
                     </Typography>
                     <Autocomplete
-                      // fullWidth
+                      fullWidth
                       value={supplier}
                       onChange={(event, newValue) => setSupplier(newValue)}
                       options={supplierOptions}
@@ -415,11 +531,10 @@ export default function PurchaseImportDialog({ open, onClose, purchaseImport = n
                       loading={supplierLoading}
                       disabled={isCompleted}
                       size="small"
-                      sx={{ minWidth: '180px' }}
                       renderInput={(params) => (
                         <TextField
                           {...params}
-                          // fullWidth
+                          fullWidth
                           size="small"
                           placeholder="Chọn nhà cung cấp..."
                           InputLabelProps={{ shrink: true }}
@@ -442,7 +557,7 @@ export default function PurchaseImportDialog({ open, onClose, purchaseImport = n
                     />
                   </Box>
                 </Grid>
-                <Grid item xs={12} md={4}>
+                <Grid size={{ xs: 12, sm: 4, md: 4 }}>
                   <Box>
                     <Typography 
                       variant="caption" 
@@ -467,7 +582,7 @@ export default function PurchaseImportDialog({ open, onClose, purchaseImport = n
                     />
                   </Box>
                 </Grid>
-                <Grid item xs={12} md={4}>
+                <Grid size={{ xs: 12, sm: 4, md: 4 }}>
                   <Box>
                     <Typography 
                       variant="caption" 
@@ -496,20 +611,13 @@ export default function PurchaseImportDialog({ open, onClose, purchaseImport = n
             </Paper>
 
             {/* Goods Search */}
-            <Paper elevation={0} sx={{ p: 2, border: 1, borderColor: 'divider' }}>
+            <Paper elevation={0} sx={{ p: { xs: 1.5, sm: 2 }, border: 1, borderColor: 'divider' }}>
               <Box>
-                <Typography 
-                  variant="caption" 
-                  color="text.secondary" 
-                  sx={{ mb: 0.5, display: 'block' }}
-                >
-                  Tìm kiếm hàng hóa
-                </Typography>
                 <TextField
                   fullWidth
                   size="small"
                   ref={goodsSearchRef}
-                  placeholder="Tìm hàng hóa theo mã hoặc tên (nhập ít nhất 2 ký tự)"
+                  placeholder="Tìm hàng hóa theo mã hoặc tên"
                   value={goodsSearchTerm}
                   onChange={(e) => setGoodsSearchTerm(e.target.value)}
                   disabled={isCompleted}
@@ -551,7 +659,7 @@ export default function PurchaseImportDialog({ open, onClose, purchaseImport = n
                     >
                       <Typography variant="subtitle2">{goods.name}</Typography>
                       <Typography variant="caption" color="text.secondary">
-                        {goods.code} • {goods.unitName}
+                        {goods.code} • {goods.basicUnitName}
                       </Typography>
                     </Box>
                   ))}
@@ -559,198 +667,382 @@ export default function PurchaseImportDialog({ open, onClose, purchaseImport = n
               )}
             </Paper>
 
-            {/* Items Table */}
-            <Paper elevation={0} sx={{ border: 1, borderColor: 'divider' }}>
-              <TableContainer sx={{ maxHeight: 400 }}>
-                <Table size="small" stickyHeader>
-                  <TableHead>
-                    <TableRow sx={{ bgcolor: 'grey.100' }}>
-                      <TableCell width={40}>STT</TableCell>
-                      <TableCell width={40}></TableCell>
-                      <TableCell>Tên hàng</TableCell>
-                      <TableCell>ĐVT</TableCell>
-                      <TableCell align="right" width={120}>Số lượng</TableCell>
-                      <TableCell align="right" width={150}>Đơn giá</TableCell>
-                      <TableCell align="right" width={120}>Giảm giá</TableCell>
-                      <TableCell align="right" width={150}>Thành tiền</TableCell>
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {items.map((item, index) => (
-                      <TableRow key={index}>
-                        <TableCell>{index + 1}</TableCell>
-                        <TableCell>
-                          <IconButton size="small" color="error" onClick={() => handleRemoveItem(index)} disabled={isCompleted}>
-                            <Trash size={16} />
-                          </IconButton>
-                        </TableCell>
-                        <TableCell>
-                          <Typography variant="subtitle2">{item.goodsName}</Typography>
-                          <Typography variant="caption" color="text.secondary">
-                            {item.goodsCode}
-                          </Typography>
-                        </TableCell>
-                        <TableCell>{item.unitName}</TableCell>
-                        <TableCell align="right">
-                          <Stack direction="row" spacing={0.5} alignItems="center" justifyContent="flex-end">
-                            <IconButton
-                              size="small"
-                              onClick={() => handleUpdateQuantity(index, item.quantity - 1)}
-                              disabled={isCompleted}
-                            >
-                              <Minus size={14} />
+            {/* Items Table/Cards */}
+            <Paper elevation={0} sx={{ border: 1, borderColor: 'divider', borderRadius: { xs: 2, md: 1 }, flexGrow: { xs: 1, md: 0 } }}>
+              {/* Desktop: Table view */}
+              {!isMobile && (
+                <TableContainer sx={{ maxHeight: { xs: 'calc(70vh - 80px)', sm: 'calc(60vh - 80px)', md: 500 } }}>
+                  <Table size="small" stickyHeader>
+                    <TableHead>
+                      <TableRow sx={{ bgcolor: 'grey.100' }}>
+                        <TableCell width={40}>STT</TableCell>
+                        <TableCell width={40}></TableCell>
+                        <TableCell>Tên hàng</TableCell>
+                        <TableCell align='center' width={120}>ĐVT</TableCell>
+                        <TableCell align="right" width={120}>Số lượng</TableCell>
+                        <TableCell align="right" width={150}>Đơn giá</TableCell>
+                        <TableCell align="right" width={120}>Giảm giá</TableCell>
+                        <TableCell align="right" width={150}>Thành tiền</TableCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {items.map((item, index) => (
+                        <TableRow key={index}>
+                          <TableCell>{index + 1}</TableCell>
+                          <TableCell>
+                            <IconButton size="small" color="error" onClick={() => handleRemoveItem(index)} disabled={isCompleted}>
+                              <Trash size={16} />
                             </IconButton>
-                            <TextField
+                          </TableCell>
+                          <TableCell>
+                            <Typography variant="subtitle2">{item.goodsName}</Typography>
+                            <Typography variant="caption" color="text.secondary">
+                              {item.goodsCode}
+                            </Typography>
+                          </TableCell>
+                          <TableCell>
+                            {item.availableUnits && item.availableUnits.length > 1 ? (
+                              <Select
+                                size="small"
+                                value={item.unitName}
+                                onChange={(e) => handleUpdateItemUnit(index, e.target.value)}
+                                disabled={isCompleted}
+                                sx={{ minWidth: 80 }}
+                              >
+                                {item.availableUnits.map((unit) => (
+                                  <MenuItem key={unit.unitName} value={unit.unitName}>
+                                    {unit.unitName}
+                                  </MenuItem>
+                                ))}
+                              </Select>
+                            ) : (
+                              <Typography variant="body2">{item.unitName}</Typography>
+                            )}
+                          </TableCell>
+                          <TableCell align="right">
+                            <Stack direction="row" spacing={0.5} alignItems="center" justifyContent="flex-end">
+                              <IconButton
+                                size="small"
+                                onClick={() => handleUpdateQuantity(index, item.quantity - 1)}
+                                disabled={isCompleted}
+                              >
+                                <Minus size={14} />
+                              </IconButton>
+                              <TextField
+                                size="small"
+                                type="number"
+                                value={item.quantity}
+                                onChange={(e) => handleUpdateQuantity(index, parseInt(e.target.value) || 0)}
+                                disabled={isCompleted}
+                                sx={{ width: 70 }}
+                                inputProps={{ min: 0, style: { textAlign: 'center' } }}
+                              />
+                              <IconButton
+                                size="small"
+                                onClick={() => handleUpdateQuantity(index, item.quantity + 1)}
+                                disabled={isCompleted}
+                              >
+                                <Add size={14} />
+                              </IconButton>
+                            </Stack>
+                          </TableCell>
+                          <TableCell align="right">
+                            <NumericFormat
+                              customInput={TextField}
                               size="small"
-                              type="number"
-                              value={item.quantity}
-                              onChange={(e) => handleUpdateQuantity(index, parseInt(e.target.value) || 0)}
+                              value={item.unitPrice}
+                              onValueChange={(values) => handleUpdatePrice(index, values.floatValue || 0)}
                               disabled={isCompleted}
-                              sx={{ width: 70 }}
-                              inputProps={{ min: 0, style: { textAlign: 'center' } }}
+                              sx={{ width: 120 }}
+                              thousandSeparator=","
+                              decimalScale={0}
+                              allowNegative={false}
+                              style={{ textAlign: 'right' }}
                             />
-                            <IconButton
+                          </TableCell>
+                          <TableCell align="right">
+                            <NumericFormat
+                              customInput={TextField}
                               size="small"
-                              onClick={() => handleUpdateQuantity(index, item.quantity + 1)}
+                              value={item.discount}
+                              onValueChange={(values) => handleUpdateItemDiscount(index, values.floatValue || 0)}
                               disabled={isCompleted}
-                            >
-                              <Add size={14} />
-                            </IconButton>
-                          </Stack>
-                        </TableCell>
-                        <TableCell align="right">
-                          <TextField
-                            size="small"
-                            type="number"
-                            value={item.unitPrice}
-                            onChange={(e) => handleUpdatePrice(index, parseFloat(e.target.value) || 0)}
-                            disabled={isCompleted}
-                            sx={{ width: 120 }}
-                            inputProps={{ min: 0, style: { textAlign: 'right' } }}
-                          />
-                        </TableCell>
-                        <TableCell align="right">
-                          <TextField
-                            size="small"
-                            type="number"
-                            value={item.discount}
-                            onChange={(e) => handleUpdateItemDiscount(index, parseFloat(e.target.value) || 0)}
-                            disabled={isCompleted}
-                            sx={{ width: 100 }}
-                            inputProps={{ min: 0, style: { textAlign: 'right' } }}
-                          />
-                        </TableCell>
-                        <TableCell align="right">
-                          <Typography variant="body2" fontWeight={600}>
-                            <NumericFormat value={item.amount} displayType="text" thousandSeparator="," decimalScale={0} />
-                          </Typography>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                    {items.length === 0 && (
-                      <TableRow>
-                        <TableCell colSpan={8} align="center">
-                          <Typography variant="body2" color="text.secondary" sx={{ py: 3 }}>
-                            Chưa có sản phẩm. Tìm và thêm sản phẩm ở trên.
-                          </Typography>
-                        </TableCell>
-                      </TableRow>
-                    )}
-                  </TableBody>
-                </Table>
-              </TableContainer>
+                              sx={{ width: 100 }}
+                              thousandSeparator=","
+                              decimalScale={0}
+                              allowNegative={false}
+                              style={{ textAlign: 'right' }}
+                            />
+                          </TableCell>
+                          <TableCell align="right">
+                            <Typography variant="body2" fontWeight={600}>
+                              <NumericFormat value={item.amount} displayType="text" thousandSeparator="," decimalScale={0} />
+                            </Typography>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                      {items.length === 0 && (
+                        <TableRow>
+                          <TableCell colSpan={8} align="center">
+                            <Typography variant="body2" color="text.secondary" sx={{ py: 3 }}>
+                              Chưa có sản phẩm. Tìm và thêm sản phẩm ở trên.
+                            </Typography>
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                </TableContainer>
+              )}
+
+              {/* Mobile: Card view */}
+              {isMobile && (
+                <Box sx={{ maxHeight: 'calc(70vh - 80px)', minHeight: 400, overflow: 'auto', p: 1.5 }}>
+                  {items.length === 0 ? (
+                    <Typography variant="body2" color="text.secondary" align="center" sx={{ py: 3 }}>
+                      Chưa có sản phẩm. Tìm và thêm sản phẩm ở trên.
+                    </Typography>
+                  ) : (
+                    <Stack spacing={1.5}>
+                      {items.map((item, index) => (
+                        <Card 
+                          key={index} 
+                          variant="outlined"
+                          sx={{ 
+                            borderRadius: 2,
+                            '&:hover': { borderColor: 'primary.main', boxShadow: 1 }
+                          }}
+                        >
+                          <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
+                            {/* Header: STT, Name & Delete */}
+                            <Stack direction="row" justifyContent="space-between" alignItems="flex-start" sx={{ mb: 1.5 }}>
+                              <Stack direction="row" spacing={1} alignItems="flex-start" sx={{ flex: 1 }}>
+                                <Chip 
+                                  label={index + 1} 
+                                  size="small" 
+                                  sx={{ 
+                                    minWidth: 28, 
+                                    height: 24,
+                                    bgcolor: 'primary.lighter',
+                                    color: 'primary.main',
+                                    fontWeight: 600
+                                  }} 
+                                />
+                                <Box>
+                                  <Typography variant="subtitle2" fontWeight={600}>{item.goodsName}</Typography>
+                                  <Typography variant="caption" color="text.secondary">
+                                    {item.goodsCode}
+                                  </Typography>
+                                </Box>
+                              </Stack>
+                              <IconButton 
+                                size="small" 
+                                color="error" 
+                                onClick={() => handleRemoveItem(index)} 
+                                disabled={isCompleted}
+                                sx={{ ml: 1 }}
+                              >
+                                <Trash size={18} />
+                              </IconButton>
+                            </Stack>
+
+                            {/* Unit & Quantity Row */}
+                            <Grid container spacing={1.5} sx={{ mb: 1.5 }}>
+                              <Grid size={6}>
+                                <Typography variant="caption" color="text.secondary" sx={{ mb: 0.5, display: 'block' }}>
+                                  Đơn vị tính
+                                </Typography>
+                                {item.availableUnits && item.availableUnits.length > 1 ? (
+                                  <Select
+                                    fullWidth
+                                    size="small"
+                                    value={item.unitName}
+                                    onChange={(e) => handleUpdateItemUnit(index, e.target.value)}
+                                    disabled={isCompleted}
+                                  >
+                                    {item.availableUnits.map((unit) => (
+                                      <MenuItem key={unit.unitName} value={unit.unitName}>
+                                        {unit.unitName}
+                                      </MenuItem>
+                                    ))}
+                                  </Select>
+                                ) : (
+                                  <TextField
+                                    fullWidth
+                                    size="small"
+                                    value={item.unitName}
+                                    disabled
+                                  />
+                                )}
+                              </Grid>
+                              <Grid size={6}>
+                                <Typography variant="caption" color="text.secondary" sx={{ mb: 0.5, display: 'block' }}>
+                                  Số lượng
+                                </Typography>
+                                <Stack direction="row" spacing={0.5} alignItems="center">
+                                  <IconButton
+                                    size="small"
+                                    onClick={() => handleUpdateQuantity(index, item.quantity - 1)}
+                                    disabled={isCompleted}
+                                    sx={{ border: 1, borderColor: 'divider', borderRadius: 1 }}
+                                  >
+                                    <Minus size={16} />
+                                  </IconButton>
+                                  <TextField
+                                    size="small"
+                                    type="number"
+                                    value={item.quantity}
+                                    onChange={(e) => handleUpdateQuantity(index, parseInt(e.target.value) || 0)}
+                                    disabled={isCompleted}
+                                    sx={{ flex: 1 }}
+                                    inputProps={{ min: 0, style: { textAlign: 'center' } }}
+                                  />
+                                  <IconButton
+                                    size="small"
+                                    onClick={() => handleUpdateQuantity(index, item.quantity + 1)}
+                                    disabled={isCompleted}
+                                    sx={{ border: 1, borderColor: 'divider', borderRadius: 1 }}
+                                  >
+                                    <Add size={16} />
+                                  </IconButton>
+                                </Stack>
+                              </Grid>
+                            </Grid>
+
+                            {/* Price & Discount Row */}
+                            <Grid container spacing={1.5} sx={{ mb: 1.5 }}>
+                              <Grid size={6}>
+                                <Typography variant="caption" color="text.secondary" sx={{ mb: 0.5, display: 'block' }}>
+                                  Đơn giá
+                                </Typography>
+                                <NumericFormat
+                                  customInput={TextField}
+                                  fullWidth
+                                  size="small"
+                                  value={item.unitPrice}
+                                  onValueChange={(values) => handleUpdatePrice(index, values.floatValue || 0)}
+                                  disabled={isCompleted}
+                                  thousandSeparator=","
+                                  decimalScale={0}
+                                  allowNegative={false}
+                                  style={{ textAlign: 'right' }}
+                                />
+                              </Grid>
+                              <Grid size={6}>
+                                <Typography variant="caption" color="text.secondary" sx={{ mb: 0.5, display: 'block' }}>
+                                  Giảm giá
+                                </Typography>
+                                <NumericFormat
+                                  customInput={TextField}
+                                  fullWidth
+                                  size="small"
+                                  value={item.discount}
+                                  onValueChange={(values) => handleUpdateItemDiscount(index, values.floatValue || 0)}
+                                  disabled={isCompleted}
+                                  thousandSeparator=","
+                                  decimalScale={0}
+                                  allowNegative={false}
+                                  style={{ textAlign: 'right' }}
+                                />
+                              </Grid>
+                            </Grid>
+
+                            {/* Total */}
+                            <Box sx={{ 
+                              bgcolor: 'grey.50', 
+                              borderRadius: 1, 
+                              p: 1.5, 
+                              display: 'flex', 
+                              justifyContent: 'space-between',
+                              alignItems: 'center'
+                            }}>
+                              <Typography variant="body2" color="text.secondary">Thành tiền:</Typography>
+                              <Typography variant="subtitle1" fontWeight={700} color="primary.main">
+                                <NumericFormat value={item.amount} displayType="text" thousandSeparator="," decimalScale={0} suffix=" đ" />
+                              </Typography>
+                            </Box>
+                          </CardContent>
+                        </Card>
+                      ))}
+                    </Stack>
+                  )}
+                </Box>
+              )}
             </Paper>
           </Stack>
         </Box>
 
-        {/* Sidebar */}
-        <Drawer
-          variant="persistent"
-          anchor="right"
-          open={sidebarOpen}
-          sx={{
-            width: 380,
-            flexShrink: 0,
-            '& .MuiDrawer-paper': {
-              width: 380,
-              position: 'relative',
-              borderLeft: 1,
-              borderColor: 'divider'
-            }
-          }}
-        >
-          <Box sx={{ p: 2, overflow: 'auto', height: '100%' }}>
+        {/* Sidebar - responsive: Box on mobile, Drawer on desktop */}
+        {isMobile ? (
+          <Paper 
+            elevation={0} 
+            sx={{ 
+              p: { xs: 1.5, sm: 2 }, 
+              borderTop: 1, 
+              borderColor: 'divider',
+              bgcolor: 'background.paper'
+            }}
+          >
             <Stack spacing={2}>
               {/* Summary Fields */}
               <Stack spacing={2}>
-                <Box>
-                  <Typography variant="caption" color="text.secondary">
-                    Mã phiếu nhập
-                  </Typography>
-                  <Typography variant="body1">{code || 'Mã phiếu tự động'}</Typography>
-                </Box>
-
-                <Box>
-                  <Typography variant="caption" color="text.secondary">
-                    Mã đặt hàng nhập
-                  </Typography>
-                  <Typography variant="body1">{purchaseOrderCode || '—'}</Typography>
-                </Box>
-
-                <Divider />
 
                 {/* Status */}
-                <Stack direction="row" justifyContent="space-between" alignItems="center">
-                  <Typography variant="subtitle2" fontWeight={600}>
+                <Stack direction="row" justifyContent="space-start" alignItems="center">
+                  <Typography variant="subtitle2" fontWeight={600} sx={{ mr: 1 }}>
                     Trạng thái
                   </Typography>
-                  <Chip label="Phiếu tạm" color="warning" variant="outlined" size="small" />
+                  <PurchaseImportStatusChip status={purchaseImport?.status || PurchaseImportStatus.TEMPORARY} />
                 </Stack>
-
-                <Divider />
 
                 {/* Totals */}
                 <Box>
-                  <Stack direction="row" justifyContent="space-between" sx={{ mb: 1 }}>
-                    <Typography variant="body2">Tổng tiền hàng</Typography>
+                  <Stack direction="row" justifyContent="space-start" sx={{ mb: 1 }}>
+                    <Typography variant="body2" sx={{ mr: 1, mb:1 }}>Tổng tiền hàng</Typography>
                     <Typography variant="body2" fontWeight={600}>
                       <NumericFormat value={totals.totalAmount} displayType="text" thousandSeparator="," decimalScale={0} />
                     </Typography>
                   </Stack>
 
-                  <TextField
-                    fullWidth
-                    size="small"
-                    label="Giảm giá"
-                    type="number"
-                    value={discount}
-                    onChange={(e) => setDiscount(parseFloat(e.target.value) || 0)}
-                    disabled={isCompleted}
-                    inputProps={{ min: 0 }}
-                  />
+                  <Grid container spacing={1} sx={{ mt: 1 }}>
+                    <Grid size={4}>
+                      <TextField
+                        fullWidth
+                        size="small"
+                        label="Giảm giá"
+                        type="number"
+                        value={discount}
+                        onChange={(e) => setDiscount(parseFloat(e.target.value) || 0)}
+                        disabled={isCompleted}
+                        inputProps={{ min: 0 }}
+                      />
+                    </Grid>
+                    <Grid size={4}>
+                      <TextField
+                        fullWidth
+                        size="small"
+                        label="Chi phí NCC"
+                        type="number"
+                        value={importCost}
+                        onChange={(e) => setImportCost(parseFloat(e.target.value) || 0)}
+                        disabled={isCompleted}
+                        inputProps={{ min: 0 }}
+                      />
+                    </Grid>
+                    <Grid size={4}>
+                      <TextField
+                        fullWidth
+                        size="small"
+                        label="Đã trả NCC"
+                        type="number"
+                        value={otherCost}
+                        onChange={(e) => setOtherCost(parseFloat(e.target.value) || 0)}
+                        disabled={isCompleted}
+                        inputProps={{ min: 0 }}
+                      />
+                    </Grid>
+                  </Grid>
                 </Box>
-
-                <TextField
-                  fullWidth
-                  size="small"
-                  label="Chi phí nhập hàng NCC"
-                  type="number"
-                  value={importCost}
-                  onChange={(e) => setImportCost(parseFloat(e.target.value) || 0)}
-                  disabled={isCompleted}
-                  inputProps={{ min: 0 }}
-                />
-
-                <TextField
-                  fullWidth
-                  size="small"
-                  label="Cần trả nhà cung cấp"
-                  type="number"
-                  value={otherCost}
-                  onChange={(e) => setOtherCost(parseFloat(e.target.value) || 0)}
-                  disabled={isCompleted}
-                  inputProps={{ min: 0 }}
-                />
 
                 <Divider />
 
@@ -782,28 +1074,16 @@ export default function PurchaseImportDialog({ open, onClose, purchaseImport = n
 
                 {/* Action Buttons */}
                 {(!isEdit || purchaseImport?.status === PurchaseImportStatus.TEMPORARY) && (
-                  <Stack spacing={1}>
-                    <Button
-                      fullWidth
-                      variant="contained"
-                      startIcon={<TickCircle />}
-                      onClick={handleComplete}
-                      disabled={isSubmitting || items.length === 0}
-                      sx={{ bgcolor: 'success.main', '&:hover': { bgcolor: 'success.dark' } }}
-                    >
-                      {isSubmitting ? <CircularProgress size={24} /> : 'Hoàn thành'}
-                    </Button>
-
-                    <Button
-                      fullWidth
-                      variant="outlined"
-                      startIcon={<Save2 />}
-                      onClick={handleSaveTemporary}
-                      disabled={isSubmitting || items.length === 0}
-                    >
-                      Lưu tạm
-                    </Button>
-                  </Stack>
+                  <Button
+                    fullWidth
+                    variant="contained"
+                    startIcon={<TickCircle />}
+                    onClick={isEdit ? handleComplete : handleSaveTemporary}
+                    disabled={isSubmitting || items.length === 0}
+                    sx={{ bgcolor: 'primary.main', '&:hover': { bgcolor: 'primary.dark' } }}
+                  >
+                    {isSubmitting ? <CircularProgress size={24} /> : (isEdit ? 'Hoàn thành' : 'Tạo phiếu')}
+                  </Button>
                 )}
 
                 {isEdit && purchaseImport?.status === PurchaseImportStatus.COMPLETED && (
@@ -815,25 +1095,131 @@ export default function PurchaseImportDialog({ open, onClose, purchaseImport = n
                 )}
               </Stack>
             </Stack>
-          </Box>
-        </Drawer>
-
-        {/* Toggle Sidebar Button (when closed) */}
-        {!sidebarOpen && (
-          <IconButton
-            onClick={() => setSidebarOpen(true)}
+          </Paper>
+        ) : (
+          <Drawer
+            variant="persistent"
+            anchor="right"
+            open={sidebarOpen}
             sx={{
-              position: 'fixed',
-              right: 16,
-              top: '50%',
-              transform: 'translateY(-50%)',
-              bgcolor: 'primary.main',
-              color: 'white',
-              '&:hover': { bgcolor: 'primary.dark' }
+              width: 380,
+              flexShrink: 0,
+              '& .MuiDrawer-paper': {
+                width: 380,
+                position: 'relative',
+                borderLeft: 1,
+                borderColor: 'divider'
+              }
             }}
           >
-            <SearchNormal1 />
-          </IconButton>
+            <Box sx={{ p: 2, overflow: 'auto', height: '100%' }}>
+              <Stack spacing={2}>
+                {/* Summary Fields */}
+                <Stack spacing={2}>
+                  {/* Status */}
+                  <Stack direction="row" justifyContent="space-start" alignItems="center">
+                    <Typography variant="subtitle2" fontWeight={600} sx={{ mr: 1 }}>
+                      Trạng thái
+                    </Typography>
+                    <PurchaseImportStatusChip status={purchaseImport?.status || PurchaseImportStatus.TEMPORARY} />
+                  </Stack>
+
+                  <Divider />
+
+                  {/* Totals */}
+                  <Box>
+                    <Stack direction="row" justifyContent="space-between" sx={{ mb: 1 }}>
+                      <Typography variant="body2">Tổng tiền hàng</Typography>
+                      <Typography variant="body2" fontWeight={600}>
+                        <NumericFormat value={totals.totalAmount} displayType="text" thousandSeparator="," decimalScale={0} />
+                      </Typography>
+                    </Stack>
+
+                    <Grid container spacing={1} sx={{ mt: 1 }}>
+                      <Grid size={6}>
+                        <NumericFormat
+                          customInput={TextField}
+                          fullWidth
+                          size="small"
+                          label="Giảm giá"
+                          value={discount}
+                          onValueChange={(values) => setDiscount(values.floatValue || 0)}
+                          disabled={isCompleted}
+                          thousandSeparator=","
+                          decimalScale={0}
+                          allowNegative={false}
+                        />
+                      </Grid>
+                      <Grid size={6}>
+                        <NumericFormat
+                          customInput={TextField}
+                          fullWidth
+                          size="small"
+                          label="Đã trả NCC"
+                          value={otherCost}
+                          onValueChange={(values) => setOtherCost(values.floatValue || 0)}
+                          disabled={isCompleted}
+                          thousandSeparator=","
+                          decimalScale={0}
+                          allowNegative={false}
+                        />
+                      </Grid>
+                    </Grid>
+                  </Box>
+
+                  <Divider />
+
+                  <Stack direction="row" justifyContent="space-between">
+                    <Typography variant="subtitle2" fontWeight={600}>
+                      Cần trả NCC
+                    </Typography>
+                    <Typography variant="h6" color="primary">
+                      <NumericFormat value={totals.supplierPayable} displayType="text" thousandSeparator="," decimalScale={0} />
+                    </Typography>
+                  </Stack>
+
+                  <Divider />
+
+                  {/* Notes */}
+                  <TextField
+                    fullWidth
+                    multiline
+                    rows={2}
+                    label="Ghi chú"
+                    placeholder="Nhập ghi chú..."
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    disabled={isCompleted}
+                    size="small"
+                  />
+
+                  <Divider />
+
+                  {/* Action Buttons */}
+                  {(!isEdit || purchaseImport?.status === PurchaseImportStatus.TEMPORARY) && (
+                    <Button
+                      fullWidth
+                      variant="contained"
+                      startIcon={<TickCircle />}
+                      onClick={isEdit ? handleComplete : handleSaveTemporary}
+                      disabled={isSubmitting || items.length === 0}
+                      sx={{ bgcolor: 'primary.main', '&:hover': { bgcolor: 'primary.dark' } }}
+                    >
+                      {isSubmitting ? <CircularProgress size={24} /> : (isEdit ? 'Hoàn thành' : 'Tạo phiếu')}
+                    </Button>
+                  )}
+
+                  {isEdit && purchaseImport?.status === PurchaseImportStatus.COMPLETED && (
+                    <Box sx={{ p: 2, bgcolor: 'success.lighter', borderRadius: 1 }}>
+                      <Typography variant="body2" color="success.dark" align="center">
+                        Phiếu nhập đã hoàn thành
+                      </Typography>
+                    </Box>
+                  )}
+                </Stack>
+              </Stack>
+            </Box>
+          </Drawer>
         )}
       </Box>
     </Dialog>

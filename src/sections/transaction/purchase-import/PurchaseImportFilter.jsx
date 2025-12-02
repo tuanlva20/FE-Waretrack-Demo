@@ -93,7 +93,7 @@ export default function PurchaseImportFilter({ filters, onFiltersChange, supplie
         <LocalizationProvider dateAdapter={AdapterDateFns}>
           <Grid container spacing={2} alignItems="center">
           {/* Search */}
-          <Grid item xs={12} sm={6} md={3}>
+          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
             <TextField
               fullWidth
               size="small"
@@ -111,7 +111,7 @@ export default function PurchaseImportFilter({ filters, onFiltersChange, supplie
           </Grid>
 
           {/* Status Filter */}
-          <Grid item xs={12} sm={6} md={2}>
+          <Grid size={{ xs: 12, sm: 6, md: 2 }}>
             <TextField
               fullWidth
               select
@@ -128,7 +128,7 @@ export default function PurchaseImportFilter({ filters, onFiltersChange, supplie
           </Grid>
 
           {/* Supplier Filter */}
-          <Grid item xs={12} sm={6} md={2}>
+          <Grid size={{ xs: 12, sm: 6, md: 2 }}>
             <Autocomplete
               size="small"
               options={suppliers}
@@ -142,7 +142,7 @@ export default function PurchaseImportFilter({ filters, onFiltersChange, supplie
           </Grid>
 
           {/* Start Date */}
-          <Grid item xs={12} sm={6} md={2}>
+          <Grid size={{ xs: 12, sm: 6, md: 2 }}>
             <DatePicker
               label="Từ ngày"
               value={filters.startDate}
@@ -157,7 +157,7 @@ export default function PurchaseImportFilter({ filters, onFiltersChange, supplie
           </Grid>
 
           {/* End Date */}
-          <Grid item xs={12} sm={6} md={2}>
+          <Grid size={{ xs: 12, sm: 6, md: 2 }}>
             <DatePicker
               label="Đến ngày"
               value={filters.endDate}
@@ -171,27 +171,8 @@ export default function PurchaseImportFilter({ filters, onFiltersChange, supplie
             />
           </Grid>
 
-          {/* Action Buttons */}
-          <Grid item xs={12} sm={6} md={1}>
-            <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
-              {/* Sort Direction */}
-              <IconButton
-                size="small"
-                onClick={handleSortChange}
-                title={filters.sortDirection === 'asc' ? 'Sắp xếp tăng dần' : 'Sắp xếp giảm dần'}
-              >
-                {filters.sortDirection === 'asc' ? <ArrowUp2 size={20} /> : <ArrowDown2 size={20} />}
-              </IconButton>
-
-              {/* Refresh */}
-              <IconButton size="small" onClick={handleRefresh} title="Làm mới">
-                <RefreshCircle size={20} />
-              </IconButton>
-            </Box>
-          </Grid>
-
           {/* Reset Button */}
-          <Grid item xs={12}>
+          <Grid size={12}>
             <Button variant="outlined" size="small" onClick={handleReset}>
               Đặt lại bộ lọc
             </Button>

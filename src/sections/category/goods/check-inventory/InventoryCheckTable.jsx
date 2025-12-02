@@ -174,23 +174,29 @@ export default function InventoryCheckTable({
         header: 'SL thực tế',
         accessorKey: 'totalActualStock',
         meta: { align: 'right', style: { minWidth: '80px' } },
-        cell: ({ getValue }) => (
-          <NumericFormat
-            value={getValue()}
-            displayType="text"
-            thousandSeparator=","
-            decimalScale={3}
-            fixedDecimalScale={false}
-            style={{ fontWeight: 500, fontSize: '0.8125rem' }}
-          />
-        )
+        cell: ({ getValue }) => {
+          // Làm tròn đến 3 chữ số thập phân
+          const value = Math.round((getValue() || 0) * 1000) / 1000;
+          return (
+            <NumericFormat
+              value={value}
+              displayType="text"
+              thousandSeparator=","
+              decimalScale={3}
+              fixedDecimalScale={false}
+              style={{ fontWeight: 500, fontSize: '0.8125rem' }}
+            />
+          );
+        }
       },
       {
-        header: 'SL lịch giảm',
+        header: 'SL lệch',
         accessorKey: 'totalDifferenceStock',
         meta: { align: 'right', style: { minWidth: '90px' } },
         cell: ({ getValue }) => {
-          const value = getValue();
+          // Làm tròn đến 3 chữ số thập phân
+          // const value = Math.round((getValue() || 0) * 1000) / 1000;
+          const value = getValue() || 0;
           return (
             <NumericFormat
               value={value}
@@ -213,13 +219,15 @@ export default function InventoryCheckTable({
         accessorKey: 'totalDifferenceValue',
         meta: { align: 'right', style: { minWidth: '110px' } },
         cell: ({ getValue }) => {
-          const value = getValue();
+          // Làm tròn số nguyên (>=0.5 làm tròn lên)
+          const value = Math.round(getValue() || 0);
           return (
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 0.5 }}>
               <NumericFormat
                 value={value}
                 displayType="text"
                 thousandSeparator=","
+                decimalScale={0}
                 style={{ 
                   fontWeight: 600,
                   fontSize: '0.8125rem',

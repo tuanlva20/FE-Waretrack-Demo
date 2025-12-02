@@ -1,5 +1,5 @@
 import PropTypes from 'prop-types';
-import { forwardRef, useEffect, useRef, useState } from 'react';
+import { forwardRef, useCallback, useEffect, useRef, useState } from 'react';
 
 // material-ui
 import AppBar from '@mui/material/AppBar';
@@ -19,10 +19,15 @@ import Paper from '@mui/material/Paper';
 import Slide from '@mui/material/Slide';
 import Stack from '@mui/material/Stack';
 import { useTheme } from '@mui/material/styles';
+import Table from '@mui/material/Table';
+import TableBody from '@mui/material/TableBody';
+import TableCell from '@mui/material/TableCell';
+import TableContainer from '@mui/material/TableContainer';
+import TableHead from '@mui/material/TableHead';
+import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
 import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
-import useMediaQuery from '@mui/material/useMediaQuery';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 
@@ -33,21 +38,21 @@ import { NumericFormat } from 'react-number-format';
 import * as yup from 'yup';
 
 // project-imports
-import { getGoodsList } from 'api/goods';
+import { searchGoodsForInventoryCheck } from 'api/inventoryCheck';
 import { getCustomersList, getOrderList, getUsersList } from 'api/order';
 import { createReturn } from 'api/return';
 import { openSnackbar } from 'api/snackbar';
 
 // assets
 import {
-  Add,
-  CloseCircle,
-  Minus,
-  Money,
-  MoneyChange,
-  Save2,
-  SearchNormal1,
-  Trash
+    Add,
+    CloseCircle,
+    Minus,
+    Money,
+    MoneyChange,
+    Save2,
+    SearchNormal1,
+    Trash
 } from 'iconsax-reactjs';
 
 // ==============================|| TRANSITION ||============================== //
@@ -60,8 +65,8 @@ const Transition = forwardRef((props, ref) => <Slide direction="up" ref={ref} {.
 const returnFormSchema = yup.object().shape({
   code: yup.string(),
   notes: yup.string(),
-  customerId: yup.number().required('Khách hàng là bắt buộc'),
-  employeeId: yup.number().nullable(),
+  customerId: yup.number().nullable(), // Remove required validation for customerId
+  employeeId: yup.number().required('Nhân viên là bắt buộc').nullable(),
   supplierId: yup.number().nullable(),
   storeDebt: yup.number().min(0, 'Công nợ cửa hàng không được âm'),
   employeeDebt: yup.number().min(0, 'Công nợ nhân viên không được âm'),
@@ -82,13 +87,10 @@ const defaultReturnFormValues = {
   items: []
 };
 
-export default function ReturnDialog({ open, onClose, invoice = null, onSuccess }) {
+export default function ReturnDialog({ open, onClose, invoice = null, order = null, onSuccess }) {
   const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
-  const isTablet = useMediaQuery(theme.breakpoints.between('md', 'lg'));
 
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [activeTab, setActiveTab] = useState(0);
   const [goodsSearchTerm, setGoodsSearchTerm] = useState('');
 
   // Data states
@@ -101,6 +103,8 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
   const [employeesLoading, setEmployeesLoading] = useState(false);
   const [partnersLoading, setPartnersLoading] = useState(false);
   const [ordersLoading, setOrdersLoading] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const searchTimeoutRef = useRef(null);
   const [isDataLoaded, setIsDataLoaded] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState(null);
 
@@ -113,7 +117,12 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
   });
 
   const isFromInvoice = Boolean(invoice);
-  const dialogTitle = isFromInvoice ? `Trả hàng / ${invoice?.code || ''}` : 'Trả hàng nhanh';
+  const isFromOrder = Boolean(order);
+  const dialogTitle = isFromInvoice 
+    ? `Trả hàng / ${invoice?.code || ''}` 
+    : isFromOrder 
+    ? `Trả hàng / ${order?.code || ''}`
+    : 'Trả hàng nhanh';
 
   // Form setup
   const {
@@ -180,67 +189,36 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
     }
   }, [open, isDataLoaded]);
 
-  // Reset form and load invoice data when dialog opens
-  useEffect(() => {
-    if (open) {
-      if (isFromInvoice && invoice) {
-        // Pre-fill from invoice
-        setValue('customerId', invoice.customer?.id);
-        setValue('code', invoice.code); // Set invoice code
-        
-        // Auto-fill employee or partner based on invoice
-        if (invoice.employee) {
-          setValue('employeeId', invoice.employee.id);
-        }
-        if (invoice.partner || invoice.supplier) {
-          const partner = invoice.partner || invoice.supplier;
-          setValue('supplierId', partner.id);
-        }
-        
-        // Convert invoice items to return items
-        const items = (invoice.items || []).map(item => ({
-          ...item,
-          returnQuantity: 0,
-          returnTotalPrice: 0,
-          isReturnable: true
-        }));
-        setReturnItems(items);
-
-        // Set debt info from invoice customer
-        if (invoice.customer) {
-          setDebtInfo({
-            storeCurrentDebt: invoice.customer.storeDebt || 0,
-            storeDebtLimit: invoice.customer.storeDebtLimit || 10000000,
-            employeeCurrentDebt: invoice.customer.employeeDebt || 0,
-            employeeDebtLimit: invoice.customer.employeeDebtLimit || 5000000
-          });
-        }
-      } else {
-        // Reset for quick return
-        reset();
-        setReturnItems([]);
-        setGoodsSearchTerm('');
-        setGoodsSearchResults([]);
-        setSelectedOrder(null);
-      }
-      setActiveTab(0);
-    }
-  }, [open, invoice, isFromInvoice, reset, setValue]);
-
-  // Handle order selection
-  const handleOrderSelect = (order) => {
+  // Handle order selection - defined before useEffect that uses it
+  const handleOrderSelect = useCallback((order) => {
     if (order) {
+      console.log('🔍 Order selected:', order);
+      console.log('📋 Available employees:', employees);
+      console.log('🏪 Available partners:', partners);
+      
       setSelectedOrder(order);
       
       // Auto-fill order code
       setValue('code', order.code);
       
-      // Auto-fill employee and partner from order
-      if (order.employee) {
-        setValue('employeeId', order.employee.id);
-      }
+      // Auto-fill customer to supplierId (Chọn cửa hàng/đối tác)
       if (order.customer) {
-        setValue('supplierId', order.customer.id);
+        console.log('👤 Setting customer to supplierId:', order.customer.id, order.customer.name);
+        setValue('supplierId', order.customer.id, { shouldValidate: true });
+      }
+      
+      // Auto-fill employee logic:
+      // 1. If has customer -> creator.id to employeeId
+      // 2. If no customer -> receiver.id to employeeId
+      if (order.customer && order.creator) {
+        console.log('👨‍💼 Setting creator to employeeId (has customer):', order.creator.id, order.creator.name);
+        setValue('employeeId', order.creator.id, { shouldValidate: true });
+      } else if (!order.customer && order.receiver) {
+        console.log('👨‍💼 Setting receiver to employeeId (no customer):', order.receiver.id, order.receiver.name);
+        setValue('employeeId', order.receiver.id, { shouldValidate: true });
+      } else if (order.creator) {
+        console.log('👨‍💼 Setting creator to employeeId (fallback):', order.creator.id, order.creator.name);
+        setValue('employeeId', order.creator.id, { shouldValidate: true });
       }
       
       // Convert order items to return items
@@ -267,13 +245,129 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
         setValue('code', '');
       }
     }
+  }, [employees, partners, isFromInvoice, setValue]);
+
+  // Reset form and load invoice data when dialog opens
+  useEffect(() => {
+    if (open) {
+      if (isFromInvoice && invoice) {
+        // Pre-fill from invoice
+        reset();
+        setValue('code', invoice.code);
+        setValue('customerId', invoice.customerId);
+        setValue('employeeId', invoice.employeeId);
+        
+        // Convert invoice items to return items
+        const items = (invoice.items || []).map(item => ({
+          ...item,
+          returnQuantity: 0,
+          returnTotalPrice: 0,
+          isReturnable: true
+        }));
+        setReturnItems(items);
+      } else if (isFromOrder && order) {
+        // Pre-fill from order
+        console.log('🎯 Setting up ReturnDialog from order prop:', order);
+        reset();
+        setSelectedOrder(order);
+        handleOrderSelect(order);
+      } else {
+        // Reset for quick return
+        reset();
+        setReturnItems([]);
+        setGoodsSearchTerm('');
+        setGoodsSearchResults([]);
+        setSelectedOrder(null);
+      }
+    }
+  }, [open, invoice, order, isFromInvoice, isFromOrder, reset, setValue, handleOrderSelect]);
+
+  // Handle selectedOrder changes after data is loaded
+  useEffect(() => {
+    if (selectedOrder && employees.length > 0 && partners.length > 0) {
+      console.log('🔄 Re-applying order selection with loaded data');
+      
+      // Auto-fill customer to supplierId (Chọn cửa hàng/đối tác)
+      if (selectedOrder.customer) {
+        const foundPartner = partners.find(p => p.id === selectedOrder.customer.id);
+        console.log('👤 Re-setting customer to supplierId:', selectedOrder.customer.id, foundPartner ? 'FOUND' : 'NOT FOUND');
+        if (foundPartner) {
+          setValue('supplierId', selectedOrder.customer.id, { shouldValidate: true });
+        }
+      }
+      
+      // Auto-fill employee logic
+      let targetEmployeeId = null;
+      if (selectedOrder.customer && selectedOrder.creator) {
+        targetEmployeeId = selectedOrder.creator.id;
+        console.log('👨‍💼 Re-setting creator to employeeId (has customer):', targetEmployeeId);
+      } else if (!selectedOrder.customer && selectedOrder.receiver) {
+        targetEmployeeId = selectedOrder.receiver.id;
+        console.log('👨‍💼 Re-setting receiver to employeeId (no customer):', targetEmployeeId);
+      } else if (selectedOrder.creator) {
+        targetEmployeeId = selectedOrder.creator.id;
+        console.log('👨‍💼 Re-setting creator to employeeId (fallback):', targetEmployeeId);
+      }
+      
+      if (targetEmployeeId) {
+        const foundEmployee = employees.find(e => e.id === targetEmployeeId);
+        console.log('👨‍💼 Employee lookup:', targetEmployeeId, foundEmployee ? 'FOUND' : 'NOT FOUND');
+        if (foundEmployee) {
+          setValue('employeeId', targetEmployeeId, { shouldValidate: true });
+        }
+      }
+    }
+  }, [selectedOrder, employees, partners, setValue]);
+
+  // Debounced search for orders
+  const searchOrders = useCallback(async (query) => {
+    try {
+      setOrdersLoading(true);
+      const params = { 
+        page: 1, 
+        pageSize: 10, 
+        status: 'COMPLETED',
+        search: query || undefined
+      };
+      const ordersResponse = await getOrderList(params);
+      setOrders(ordersResponse?.orders || []);
+    } catch (error) {
+      console.error('Error searching orders:', error);
+      setOrders([]);
+    } finally {
+      setOrdersLoading(false);
+    }
+  }, []);
+
+  // Handle search input change with debounce
+  const handleSearchChange = (event, value) => {
+    setSearchQuery(value);
+    
+    // Clear previous timeout
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current);
+    }
+    
+    // Set new timeout for debounce (500ms)
+    searchTimeoutRef.current = setTimeout(() => {
+      searchOrders(value);
+    }, 500);
   };
+
+  // Clear timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (searchTimeoutRef.current) {
+        clearTimeout(searchTimeoutRef.current);
+      }
+    };
+  }, []);
 
   // Search goods with debounce
   const searchTimerRef = useRef(null);
 
   useEffect(() => {
-    if (goodsSearchTerm.trim().length >= 2) {
+    if (goodsSearchTerm.trim().length >= 1) {
       if (searchTimerRef.current) {
         clearTimeout(searchTimerRef.current);
       }
@@ -281,16 +375,22 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
       searchTimerRef.current = setTimeout(async () => {
         setGoodsSearchLoading(true);
         try {
-          const response = await getGoodsList({
-            page: 1,
-            pageSize: 50, // Get more results without pagination
-            search: goodsSearchTerm,
-            sortBy: 'name',
-            sortDirection: 'asc'
-          });
-          setGoodsSearchResults(response.goods || []);
+          const response = await searchGoodsForInventoryCheck(goodsSearchTerm.trim(), 50);
+          
+          // Handle different response structures
+          let results = [];
+          if (Array.isArray(response)) {
+            results = response;
+          } else if (response && Array.isArray(response.data)) {
+            results = response.data;
+          } else if (response && response.goods && Array.isArray(response.goods)) {
+            results = response.goods;
+          }
+          
+          setGoodsSearchResults(results);
         } catch (error) {
           console.error('Error searching goods:', error);
+          setGoodsSearchResults([]);
         } finally {
           setGoodsSearchLoading(false);
         }
@@ -308,26 +408,73 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
 
   // Handle add item to return
   const handleAddItem = (goods) => {
-    const existingItemIndex = returnItems.findIndex(item => item.goodsId === goods.id);
+    // Build available units list: basic unit + additionalUnits
+    const baseSalePrice = goods.salePrice || goods.costPrice || 0;
+    const availableUnits = [
+      {
+        unitId: goods.unitId || 0,
+        unitName: goods.unitName || 'Thùng',
+        salePrice: baseSalePrice,
+        conversionRate: 1,
+        isBasicUnit: true
+      }
+    ];
+    
+    // Add additional units if they exist (check both additionalUnits and convertedUnits)
+    const unitsToProcess = goods.additionalUnits || goods.convertedUnits || [];
+    if (Array.isArray(unitsToProcess)) {
+      unitsToProcess.forEach(u => {
+        if (u.unitName && u.conversionRate) {
+          availableUnits.push({
+            unitId: u.unitId || u.id,
+            unitName: u.unitName,
+            salePrice: u.salePrice || Math.round(baseSalePrice / (u.conversionRate || 1)),
+            conversionRate: u.conversionRate || 1,
+            isBasicUnit: false
+          });
+        }
+      });
+    }
+    
+    console.log('Available units for', goods.name, ':', availableUnits);
 
-    if (existingItemIndex >= 0) {
-      const newItems = [...returnItems];
-      newItems[existingItemIndex].returnQuantity += 1;
-      newItems[existingItemIndex].returnTotalPrice =
-        newItems[existingItemIndex].returnQuantity * (newItems[existingItemIndex].salePrice || 0);
-      setReturnItems(newItems);
+    // Check if goods already exists with different units
+    const existingItems = returnItems.filter(item => item.goodsId === goods.id);
+    const usedUnitIds = existingItems.map(item => item.unitId);
+    
+    // Find unused units
+    const availableUnusedUnits = availableUnits.filter(unit => !usedUnitIds.includes(unit.unitId));
+
+    if (availableUnusedUnits.length === 0) {
+      // All units already added, increment quantity of basic unit
+      const basicUnitItem = existingItems.find(item => item.isBasicUnit);
+      if (basicUnitItem) {
+        const existingItemIndex = returnItems.findIndex(item => item.goodsId === goods.id && item.isBasicUnit);
+        const newItems = [...returnItems];
+        newItems[existingItemIndex].returnQuantity += 1;
+        newItems[existingItemIndex].returnTotalPrice =
+          newItems[existingItemIndex].returnQuantity * (newItems[existingItemIndex].salePrice || 0);
+        setReturnItems(newItems);
+      }
     } else {
+      // Use first available unit (prefer basic unit)
+      const selectedUnit = availableUnusedUnits.find(unit => unit.isBasicUnit) || availableUnusedUnits[0];
+
       const newItem = {
         goodsId: goods.id,
         goodsCode: goods.code,
         goodsName: goods.name,
         returnQuantity: 1,
-        unitPrice: goods.salePrice || goods.costPrice || 0,
-        salePrice: goods.salePrice || goods.costPrice || 0,
-        returnTotalPrice: goods.salePrice || goods.costPrice || 0,
-        unitName: goods.unitName || 'Thùng',
+        unitId: selectedUnit.unitId,
+        unitName: selectedUnit.unitName,
+        unitPrice: selectedUnit.salePrice,
+        salePrice: selectedUnit.salePrice,
+        returnTotalPrice: selectedUnit.salePrice,
+        conversionRate: selectedUnit.conversionRate,
+        isBasicUnit: selectedUnit.isBasicUnit,
         stock: goods.stock || 0,
-        isReturnable: true
+        isReturnable: true,
+        availableUnits
       };
       setReturnItems([...returnItems, newItem]);
     }
@@ -367,16 +514,57 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
     setReturnItems(newItems);
   };
 
+  // Handle update item unit
+  const handleUpdateItemUnit = (index, newUnit) => {
+    if (!newUnit) return;
+
+    const newItems = [...returnItems];
+    const item = newItems[index];
+    const currentQuantity = item.returnQuantity || 0;
+
+    console.log('Updating unit for item:', item.goodsName, 'from', item.unitName, 'to', newUnit.unitName);
+    console.log('New unit data:', newUnit);
+
+    // Update item with new unit info
+    item.unitId = newUnit.unitId;
+    item.unitName = newUnit.unitName;
+    item.salePrice = newUnit.salePrice;
+    item.unitPrice = newUnit.salePrice;
+    item.conversionRate = newUnit.conversionRate;
+    item.isBasicUnit = newUnit.isBasicUnit;
+    
+    // Recalculate total price with new unit price
+    item.returnTotalPrice = currentQuantity * newUnit.salePrice;
+
+    console.log('Updated item:', {
+      unitName: item.unitName,
+      salePrice: item.salePrice,
+      returnTotalPrice: item.returnTotalPrice
+    });
+
+    setReturnItems(newItems);
+  };
+
   // Calculate totals
   const calculateTotals = () => {
     const totalQuantity = returnItems.reduce((sum, item) => sum + (item.returnQuantity || 0), 0);
     const totalOriginalPrice = returnItems.reduce((sum, item) => sum + ((item.quantity || 0) * (item.salePrice || 0)), 0);
     const totalReturnAmount = returnItems.reduce((sum, item) => sum + (item.returnTotalPrice || 0), 0);
 
-    const discountAmount = parseFloat(watchedValues.discountAmount) || 0;
-    const returnOtherFeeAmount = parseFloat(watchedValues.returnOtherFeeAmount) || 0;
+    // Parse discount and other fee amounts properly
+    const discountAmount = parseFloat(String(watchedValues.discountAmount || '').replace(/,/g, '')) || 0;
+    const returnOtherFeeAmount = parseFloat(String(watchedValues.returnOtherFeeAmount || '').replace(/,/g, '')) || 0;
 
+    // Calculate need refund amount: Total Return - Discount - Other Fee
     const needRefundAmount = Math.max(0, totalReturnAmount - discountAmount - returnOtherFeeAmount);
+
+    console.log('Calculation breakdown:', {
+      totalReturnAmount,
+      discountAmount,
+      returnOtherFeeAmount,
+      needRefundAmount,
+      formula: `${totalReturnAmount} - ${discountAmount} - ${returnOtherFeeAmount} = ${needRefundAmount}`
+    });
 
     return {
       totalQuantity,
@@ -423,9 +611,11 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
           goodsId: item.goodsId,
           goodsCode: item.goodsCode,
           goodsName: item.goodsName,
+          unitName: item.unitName,
           returnQuantity: item.returnQuantity,
           salePrice: item.salePrice || 0,
-          returnTotalPrice: item.returnTotalPrice || 0
+          returnTotalPrice: item.returnTotalPrice || 0,
+          conversionRate: item.conversionRate || 1
         })),
         totals
       };
@@ -473,7 +663,7 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
               <IconButton edge="start" color="inherit" onClick={handleClose} aria-label="close">
                 <CloseCircle />
               </IconButton>
-              <Typography sx={{ ml: 2, flex: 1 }} variant="h4" component="div">
+              <Typography sx={{ ml: 2, flex: 1 }} variant="h5" component="div">
                 {dialogTitle}
               </Typography>
               <Stack direction="row" spacing={2}>
@@ -513,13 +703,19 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
                           }
                           isOptionEqualToValue={(option, value) => option?.id === value?.id}
                           loading={ordersLoading}
-                          onChange={(event, newValue) => handleOrderSelect(newValue)}
+                          onInputChange={handleSearchChange}
+                          inputValue={searchQuery}
+                          onChange={(event, newValue) => {
+                            handleOrderSelect(newValue);
+                            setSearchQuery(''); // Clear search after selection
+                          }}
                           value={selectedOrder}
+                          filterOptions={(x) => x} // Disable client-side filtering as we're handling it server-side
                           renderInput={(params) => (
                             <TextField
                               {...params}
                               label="Chọn đơn hàng"
-                              placeholder="Tìm kiếm đơn hàng..."
+                              placeholder="Nhập mã hoặc tên khách hàng..."
                               InputLabelProps={{ shrink : true }}
                               InputProps={{
                                 ...params.InputProps,
@@ -565,9 +761,6 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
                                 '& .MuiInputBase-root': {
                                   height: '44px'
                                 },
-                                '& .MuiInputBase-input': {
-                                  fontWeight: (selectedOrder || isFromInvoice) ? 600 : 400,
-                                }
                               }}
                             />
                           )}
@@ -592,10 +785,17 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
                               loading={employeesLoading}
                               onChange={(event, newValue) => field.onChange(newValue?.id || null)}
                               value={employees.find(emp => emp.id === field.value) || null}
+                              disabled={!!selectedOrder}
+                              readOnly={!!selectedOrder}
                               renderInput={(params) => (
                                 <TextField
                                   {...params}
-                                  label="Chọn nhân viên"
+                                  label={
+                                    <span>
+                                      {selectedOrder ? 'Nhân viên' : 'Chọn nhân viên'}
+                                      <span style={{ color: 'red', marginLeft: '4px' }}>*</span>
+                                    </span>
+                                  }
                                   placeholder="Tìm kiếm nhân viên..."
                                   error={!!errors.employeeId}
                                   helperText={errors.employeeId?.message}
@@ -645,6 +845,8 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
                               loading={partnersLoading}
                               onChange={(event, newValue) => field.onChange(newValue?.id || null)}
                               value={partners.find(partner => partner.id === field.value) || null}
+                              disabled={!!selectedOrder}
+                              readOnly={!!selectedOrder}
                               renderInput={(params) => (
                                 <TextField
                                   {...params}
@@ -689,10 +891,9 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
                     <Box>
                       <TextField
                         fullWidth
-                        placeholder="Tìm hàng đổi/trả (F7)"
+                        placeholder="Tìm hàng hóa theo mã hoặc tên"
                         value={goodsSearchTerm}
                         onChange={(e) => setGoodsSearchTerm(e.target.value)}
-                        // Always enable search input
                         InputProps={{
                           startAdornment: (
                             <InputAdornment position="start">
@@ -716,7 +917,7 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
                             maxHeight: 400, 
                             overflow: 'auto',
                             border: 1, 
-                            borderColor: 'divider' 
+                            borderColor: 'divider'
                           }}
                         >
                           {goodsSearchResults.map((goods) => (
@@ -737,22 +938,7 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
                               onClick={() => handleAddItem(goods)}
                             >
                               <Grid container spacing={2} alignItems="center">
-                                <Grid item size={1}>
-                                  <Box
-                                    sx={{
-                                      width: 48,
-                                      height: 48,
-                                      bgcolor: 'grey.100',
-                                      borderRadius: 1,
-                                      display: 'flex',
-                                      alignItems: 'center',
-                                      justifyContent: 'center'
-                                    }}
-                                  >
-                                    <Typography variant="caption" color="text.secondary">IMG</Typography>
-                                  </Box>
-                                </Grid>
-                                <Grid item size={5}>
+                                <Grid item size={7.5}>
                                   <Typography variant="body2" fontWeight={600}>
                                     {goods.name}
                                   </Typography>
@@ -765,17 +951,17 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
                                 </Grid>
                                 <Grid item size={2}>
                                   <Stack spacing={0.5}>
-                                    {goods.unitType && (
+                                    {goods.unitName && (
                                       <Chip 
-                                        label={goods.unitType} 
+                                        label={goods.unitName} 
                                         size="small" 
-                                        color={goods.unitType === 'Gói KM' ? 'error' : goods.unitType === 'Gói' ? 'success' : 'default'}
+                                        color={'primary'}
                                         sx={{ fontSize: '0.75rem', height: 20 }}
                                       />
                                     )}
                                   </Stack>
                                 </Grid>
-                                <Grid item size={2}>
+                                <Grid item size={1.5}>
                                   <Typography variant="body2" align="right" fontWeight={600}>
                                     <NumericFormat
                                       value={goods.salePrice || goods.costPrice || 0}
@@ -785,7 +971,7 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
                                     />
                                   </Typography>
                                 </Grid>
-                                <Grid item size={2}>
+                                <Grid item size={1}>
                                   <IconButton
                                     size="small"
                                     color="primary"
@@ -821,10 +1007,10 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
                         </Paper>
                       )}
 
-                      {goodsSearchTerm.trim().length >= 2 && goodsSearchResults.length === 0 && !goodsSearchLoading && (
-                        <Paper elevation={2} sx={{ mt: 1, p: 2, textAlign: 'center' }}>
+                      {goodsSearchTerm.trim().length >= 1 && goodsSearchResults.length === 0 && !goodsSearchLoading && (
+                        <Paper elevation={2} sx={{ mt: 1, p: 2, textAlign: 'center'}}>
                           <Typography variant="body2" color="text.secondary">
-                            Không tìm thấy sản phẩm nào
+                            Không tìm thấy sản phẩm nào cho "{goodsSearchTerm}"
                           </Typography>
                         </Paper>
                       )}
@@ -841,141 +1027,425 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
                     )}
 
                     {/* Return Items List */}
-                    <Stack spacing={1} sx={{ mt: 2 }}>
-                      {returnItems.map((item, index) => (
-                        <Paper
-                          key={`${item.goodsId}-${index}`}
-                          elevation={0}
-                          sx={{
-                            p: 2,
-                            border: 1,
-                            borderColor: item.returnQuantity > 0 ? 'primary.main' : 'divider',
-                            bgcolor: item.returnQuantity > 0 ? 'primary.lighter' : 'background.paper'
-                          }}
-                        >
-                          <Grid container spacing={2} alignItems="center">
-                            <Grid item size={1}>
-                              <Typography variant="body2" fontWeight={600}>
-                                {index + 1}
-                              </Typography>
-                            </Grid>
-                            <Grid item size={5}>
-                              <Typography variant="subtitle2">{item.goodsName}</Typography>
-                              <Typography variant="caption" color="text.secondary">
-                                {item.goodsCode}
-                                {invoice && item.isPromotion && (
-                                  <Chip
-                                    label="KM"
+                    {returnItems.length === 0 ? (
+                      <Box sx={{ textAlign: 'center', py: 4 }}>
+                        <Typography color="text.secondary">
+                          {invoice ? 'Không có sản phẩm trong hóa đơn' : selectedOrder ? 'Không có sản phẩm trong đơn hàng' : 'Tìm kiếm sản phẩm để thêm vào phiếu trả hàng'}
+                        </Typography>
+                      </Box>
+                    ) : (
+                      <>
+                        {/* Desktop/Tablet Table Layout */}
+                        <Box sx={{ display: { xs: 'none', md: 'block' }, mt: 2 }}>
+                          <TableContainer component={Paper} elevation={0} sx={{ border: 1, borderColor: 'divider' }}>
+                            <Table 
+                              size="small"
+                              sx={{
+                                '& .MuiTableCell-root': {
+                                  fontSize: '0.8125rem',
+                                  py: 1
+                                },
+                                '& .MuiTableCell-head': {
+                                  fontWeight: 600,
+                                  bgcolor: 'grey.100'
+                                }
+                              }}
+                            >
+                              <TableHead>
+                                <TableRow>
+                                  <TableCell align="center" sx={{ width: '50px' }}>STT</TableCell>
+                                  <TableCell align="center" sx={{ width: '40px' }}></TableCell>
+                                  <TableCell sx={{ minWidth: '200px' }}>Tên hàng</TableCell>
+                                  <TableCell align="center" sx={{ width: '100px' }}>ĐVT</TableCell>
+                                  <TableCell align="center" sx={{ width: '150px' }}>SL trả</TableCell>
+                                  <TableCell align="center" sx={{ width: '100px' }}>Đơn giá</TableCell>
+                                  <TableCell align="right" sx={{ width: '120px' }}>Thành tiền</TableCell>
+                                </TableRow>
+                              </TableHead>
+                              <TableBody>
+                                {returnItems.map((item, index) => (
+                                  <TableRow
+                                    key={`${item.goodsId}-${item.unitId || 0}-${index}`}
+                                    hover
+                                    sx={{
+                                      cursor: 'pointer',
+                                      '&:nth-of-type(odd)': {
+                                        bgcolor: 'grey.50'
+                                      },
+                                      '&:nth-of-type(even)': {
+                                        bgcolor: 'transparent'
+                                      },
+                                      '&:hover': {
+                                        bgcolor: 'action.hover'
+                                      },
+                                      ...theme.applyStyles('dark', {
+                                        '&:nth-of-type(odd)': {
+                                          bgcolor: 'divider'
+                                        }
+                                      })
+                                    }}
+                                  >
+                                    <TableCell align="center">
+                                      <Typography variant="body2" fontWeight={600}>
+                                        {index + 1}
+                                      </Typography>
+                                    </TableCell>
+                                    <TableCell align="center">
+                                      <IconButton
+                                        size="small"
+                                        color="error"
+                                        onClick={() => handleRemoveItem(index)}
+                                      >
+                                        <Trash variant="Bold" size={16} />
+                                      </IconButton>
+                                    </TableCell>
+                                    <TableCell>
+                                      <Box>
+                                        <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+                                          {item.goodsName}
+                                        </Typography>
+                                        <Typography variant="caption" color="text.secondary">
+                                          {item.goodsCode}
+                                          {invoice && item.isPromotion && (
+                                            <Chip
+                                              label="KM"
+                                              size="small"
+                                              color="error"
+                                              sx={{ ml: 1, height: 18 }}
+                                            />
+                                          )}
+                                          {invoice && item.promotionType === 'Gói' && (
+                                            <Chip
+                                              label="Gói"
+                                              size="small"
+                                              color="success"
+                                              sx={{ ml: 1, height: 18 }}
+                                            />
+                                          )}
+                                        </Typography>
+                                      </Box>
+                                    </TableCell>
+                                    <TableCell align="center">
+                                      {item.availableUnits && item.availableUnits.length > 1 ? (
+                                        <Autocomplete
+                                          size="small"
+                                          options={item.availableUnits || []}
+                                          getOptionLabel={(option) => {
+                                            console.log('getOptionLabel option:', option);
+                                            return option?.unitName || '';
+                                          }}
+                                          value={item.availableUnits?.find(u => u.unitId === item.unitId) || item.availableUnits?.[0] || null}
+                                          onChange={(event, newValue) => {
+                                            console.log('Autocomplete onChange:', newValue);
+                                            if (newValue) {
+                                              handleUpdateItemUnit(index, newValue);
+                                            }
+                                          }}
+                                          isOptionEqualToValue={(option, value) => {
+                                            return option?.unitId === value?.unitId;
+                                          }}
+                                          disabled={!item.isReturnable}
+                                          disableClearable
+                                          sx={{
+                                            minWidth: '95px',
+                                            '& .MuiOutlinedInput-root': {
+                                              height: '32px',
+                                              fontSize: '0.75rem'
+                                            },
+                                            '& .MuiAutocomplete-input': {
+                                              padding: '2px 4px !important'
+                                            }
+                                          }}
+                                          renderInput={(params) => (
+                                            <TextField
+                                              {...params}
+                                              size="small"
+                                              placeholder="ĐVT"
+                                            />
+                                          )}
+                                          renderOption={(props, option) => (
+                                            <Box component="li" {...props}>
+                                              {option.unitName}
+                                              {option.isBasicUnit}
+                                            </Box>
+                                          )}
+                                        />
+                                      ) : (
+                                        <Typography variant="body2">{item.unitName}</Typography>
+                                      )}
+                                    </TableCell>
+                                    <TableCell align="center">
+                                      <Stack direction="row" spacing={0.5} alignItems="center" justifyContent="center">
+                                        <IconButton
+                                          size="small"
+                                          onClick={() => handleUpdateReturnQuantity(index, (item.returnQuantity || 0) - 1)}
+                                          disabled={!item.isReturnable}
+                                        >
+                                          <Minus size={16} />
+                                        </IconButton>
+                                        <TextField
+                                          size="small"
+                                          type="number"
+                                          value={item.returnQuantity || 0}
+                                          onChange={(e) => {
+                                            const val = e.target.value;
+                                            if (val === '' || val === '-') return;
+                                            const numVal = parseFloat(val);
+                                            if (!isNaN(numVal)) {
+                                              handleUpdateReturnQuantity(index, numVal);
+                                            }
+                                          }}
+                                          onBlur={(e) => {
+                                            if (e.target.value === '' || e.target.value === '-') {
+                                              handleUpdateReturnQuantity(index, 0);
+                                            }
+                                          }}
+                                          disabled={!item.isReturnable}
+                                          sx={{ width: 70 }}
+                                          inputProps={{ step: 'any', style: { textAlign: 'center' } }}
+                                        />
+                                        <IconButton
+                                          size="small"
+                                          onClick={() => handleUpdateReturnQuantity(index, (item.returnQuantity || 0) + 1)}
+                                          disabled={!item.isReturnable}
+                                        >
+                                          <Add size={16} />
+                                        </IconButton>
+                                      </Stack>
+                                      {(invoice || selectedOrder) && item.quantity && (
+                                        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
+                                          / {item.quantity}
+                                        </Typography>
+                                      )}
+                                    </TableCell>
+                                    <TableCell align="center">
+                                      <Typography variant="body2" fontWeight={600}>
+                                        <NumericFormat
+                                          value={item.salePrice}
+                                          displayType="text"
+                                          thousandSeparator=","
+                                          decimalScale={0}
+                                        />
+                                      </Typography>
+                                    </TableCell>
+                                    <TableCell align="right">
+                                      <Typography variant="body2" fontWeight={600} color="error.main">
+                                        <NumericFormat
+                                          value={item.returnTotalPrice || 0}
+                                          displayType="text"
+                                          thousandSeparator=","
+                                          decimalScale={0}
+                                        />
+                                      </Typography>
+                                    </TableCell>
+                                  </TableRow>
+                                ))}
+                              </TableBody>
+                            </Table>
+                          </TableContainer>
+                        </Box>
+
+                        {/* Mobile Card Layout */}
+                        <Stack spacing={1} sx={{ mt: 2, display: { xs: 'flex', md: 'none' } }}>
+                          {returnItems.map((item, index) => (
+                            <Paper
+                              key={`${item.goodsId}-${item.unitId || 0}-${index}`}
+                              elevation={0}
+                              sx={{
+                                p: 2,
+                                border: 1,
+                                borderColor: item.returnQuantity > 0 ? 'primary.main' : 'divider',
+                                bgcolor: item.returnQuantity > 0 ? 'primary.lighter' : 'background.paper'
+                              }}
+                            >
+                              <Stack spacing={1}>
+                                {/* Product Info */}
+                                <Stack direction="row" spacing={1} alignItems="flex-start">
+                                  <Typography variant="body2" fontWeight={600} sx={{ minWidth: 30 }}>
+                                    {index + 1}.
+                                  </Typography>
+                                  <Box sx={{ flex: 1 }}>
+                                    <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+                                      {item.goodsName}
+                                    </Typography>
+                                    <Typography variant="caption" color="text.secondary">
+                                      {item.goodsCode}
+                                    </Typography>
+                                    {invoice && (item.isPromotion || item.promotionType === 'Gói') && (
+                                      <Box sx={{ mt: 0.5 }}>
+                                        {item.isPromotion && (
+                                          <Chip
+                                            label="KM"
+                                            size="small"
+                                            color="error"
+                                            sx={{ mr: 0.5, height: 18 }}
+                                          />
+                                        )}
+                                        {item.promotionType === 'Gói' && (
+                                          <Chip
+                                            label="Gói"
+                                            size="small"
+                                            color="success"
+                                            sx={{ height: 18 }}
+                                          />
+                                        )}
+                                      </Box>
+                                    )}
+                                  </Box>
+                                  <IconButton
                                     size="small"
                                     color="error"
-                                    sx={{ ml: 1, height: 18 }}
-                                  />
-                                )}
-                                {invoice && item.promotionType === 'Gói' && (
-                                  <Chip
-                                    label="Gói"
-                                    size="small"
-                                    color="success"
-                                    sx={{ ml: 1, height: 18 }}
-                                  />
-                                )}
-                              </Typography>
-                            </Grid>
-                            <Grid item size={3}>
-                              <Stack direction="row" spacing={0.5} alignItems="center" justifyContent="center">
-                                <IconButton
-                                  size="small"
-                                  onClick={() => handleUpdateReturnQuantity(index, (item.returnQuantity || 0) - 1)}
-                                  disabled={!item.isReturnable}
-                                >
-                                  <Minus size={16} />
-                                </IconButton>
-                                <NumericFormat
-                                  value={item.returnQuantity || 0}
-                                  onValueChange={(values) => handleUpdateReturnQuantity(index, values.floatValue || 0)}
-                                  customInput={TextField}
-                                  size="small"
-                                  disabled={!item.isReturnable}
-                                  thousandSeparator={false}
-                                  decimalScale={0}
-                                  allowNegative={false}
-                                  sx={{ 
-                                    width: 70,
-                                    '& .MuiInputBase-input': {
-                                      textAlign: 'center',
-                                      fontSize: '0.875rem',
-                                      fontWeight: 600,
-                                      py: 0.5
-                                    }
-                                  }}
-                                />
-                                <IconButton
-                                  size="small"
-                                  onClick={() => handleUpdateReturnQuantity(index, (item.returnQuantity || 0) + 1)}
-                                  disabled={!item.isReturnable}
-                                  sx={{ p: 0.5 }}
-                                >
-                                  <Add size={16} />
-                                </IconButton>
-                              </Stack>
-                              {(invoice || selectedOrder) && item.quantity && (
-                                <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center', display: 'block' }}>
-                                  / {item.quantity}
-                                </Typography>
-                              )}
-                            </Grid>
-                            <Grid item size={1}>
-                              <Typography variant="body2" align="right">
-                                <NumericFormat
-                                  value={item.salePrice}
-                                  displayType="text"
-                                  thousandSeparator=","
-                                  decimalScale={0}
-                                />
-                              </Typography>
-                            </Grid>
-                            <Grid item size={1}>
-                              <Typography variant="body2" align="right" fontWeight={600}>
-                                <NumericFormat
-                                  value={item.returnTotalPrice || 0}
-                                  displayType="text"
-                                  thousandSeparator=","
-                                  decimalScale={0}
-                                />
-                              </Typography>
-                            </Grid>
-                            <Grid item size={1}>
-                              <IconButton
-                                size="small"
-                                color="error"
-                                onClick={(e) => {
-                                  e.preventDefault();
-                                  e.stopPropagation();
-                                  handleRemoveItem(index);
-                                }}
-                                sx={{ 
-                                  float: 'right',
-                                  '&:hover': {
-                                    backgroundColor: 'error.lighter'
-                                  }
-                                }}
-                                title="Xóa sản phẩm"
-                              >
-                                <Trash variant="Bold" size={18} />
-                              </IconButton>
-                            </Grid>
-                          </Grid>
-                        </Paper>
-                      ))}
+                                    onClick={() => handleRemoveItem(index)}
+                                  >
+                                    <Trash variant="Bold" size={16} />
+                                  </IconButton>
+                                </Stack>
 
-                      {returnItems.length === 0 && (
-                        <Box sx={{ textAlign: 'center', py: 4 }}>
-                          <Typography color="text.secondary">
-                            {invoice ? 'Không có sản phẩm trong hóa đơn' : selectedOrder ? 'Không có sản phẩm trong đơn hàng' : 'Tìm kiếm sản phẩm để thêm vào phiếu trả hàng'}
-                          </Typography>
-                        </Box>
-                      )}
-                    </Stack>
+                                {/* Unit and Quantity Controls */}
+                                <Grid container spacing={1} alignItems="center">
+                                  <Grid size={6}>
+                                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
+                                      Đơn vị tính
+                                    </Typography>
+                                    {item.availableUnits && item.availableUnits.length > 1 ? (
+                                      <Autocomplete
+                                        size="small"
+                                        fullWidth
+                                        options={item.availableUnits || []}
+                                        getOptionLabel={(option) => option?.unitName || ''}
+                                        value={item.availableUnits?.find(u => u.unitId === item.unitId) || item.availableUnits?.[0] || null}
+                                        onChange={(event, newValue) => {
+                                          if (newValue) {
+                                            handleUpdateItemUnit(index, newValue);
+                                          }
+                                        }}
+                                        isOptionEqualToValue={(option, value) => option?.unitId === value?.unitId}
+                                        disabled={!item.isReturnable}
+                                        disableClearable
+                                        sx={{
+                                          '& .MuiOutlinedInput-root': {
+                                            height: '32px',
+                                            fontSize: '0.75rem'
+                                          },
+                                          '& .MuiAutocomplete-input': {
+                                            padding: '2px 4px !important'
+                                          }
+                                        }}
+                                        renderInput={(params) => (
+                                          <TextField
+                                            {...params}
+                                            size="small"
+                                            placeholder="ĐVT"
+                                          />
+                                        )}
+                                        renderOption={(props, option) => (
+                                          <Box component="li" {...props}>
+                                            {option.unitName}
+                                            {option.isBasicUnit && ' (cơ bản)'}
+                                          </Box>
+                                        )}
+                                      />
+                                    ) : (
+                                      <Typography variant="body2" sx={{ 
+                                        p: 1, 
+                                        border: 1, 
+                                        borderColor: 'divider', 
+                                        borderRadius: 1,
+                                        bgcolor: 'grey.50'
+                                      }}>
+                                        {item.unitName}
+                                      </Typography>
+                                    )}
+                                  </Grid>
+                                  <Grid size={6}>
+                                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
+                                      Số lượng trả
+                                    </Typography>
+                                    <Stack direction="row" spacing={0.5} alignItems="center">
+                                      <IconButton
+                                        size="small"
+                                        onClick={() => handleUpdateReturnQuantity(index, (item.returnQuantity || 0) - 1)}
+                                        disabled={!item.isReturnable}
+                                        sx={{ minWidth: 32, height: 32 }}
+                                      >
+                                        <Minus size={14} />
+                                      </IconButton>
+                                      <TextField
+                                        size="small"
+                                        type="number"
+                                        value={item.returnQuantity || 0}
+                                        onChange={(e) => {
+                                          const val = e.target.value;
+                                          if (val === '' || val === '-') return;
+                                          const numVal = parseFloat(val);
+                                          if (!isNaN(numVal)) {
+                                            handleUpdateReturnQuantity(index, numVal);
+                                          }
+                                        }}
+                                        onBlur={(e) => {
+                                          if (e.target.value === '' || e.target.value === '-') {
+                                            handleUpdateReturnQuantity(index, 0);
+                                          }
+                                        }}
+                                        disabled={!item.isReturnable}
+                                        sx={{ 
+                                          flex: 1,
+                                          '& .MuiInputBase-input': {
+                                            textAlign: 'center'
+                                          }
+                                        }}
+                                        inputProps={{ step: 'any' }}
+                                      />
+                                      <IconButton
+                                        size="small"
+                                        onClick={() => handleUpdateReturnQuantity(index, (item.returnQuantity || 0) + 1)}
+                                        disabled={!item.isReturnable}
+                                        sx={{ minWidth: 32, height: 32 }}
+                                      >
+                                        <Add size={14} />
+                                      </IconButton>
+                                    </Stack>
+                                    {(invoice || selectedOrder) && item.quantity && (
+                                      <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center', display: 'block', mt: 0.5 }}>
+                                        / {item.quantity}
+                                      </Typography>
+                                    )}
+                                  </Grid>
+                                </Grid>
+
+                                {/* Price Info */}
+                                <Grid container spacing={1}>
+                                  <Grid size={6}>
+                                    <Typography variant="caption" color="text.secondary">Đơn giá:</Typography>
+                                    <Typography variant="body2" fontWeight={600}>
+                                      <NumericFormat
+                                        value={item.salePrice}
+                                        displayType="text"
+                                        thousandSeparator=","
+                                        decimalScale={0}
+                                        suffix="đ"
+                                      />
+                                    </Typography>
+                                  </Grid>
+                                  <Grid size={6}>
+                                    <Typography variant="caption" color="text.secondary">Thành tiền:</Typography>
+                                    <Typography variant="body2" fontWeight={600} color="error.main">
+                                      <NumericFormat
+                                        value={item.returnTotalPrice || 0}
+                                        displayType="text"
+                                        thousandSeparator=","
+                                        decimalScale={0}
+                                        suffix="đ"
+                                      />
+                                    </Typography>
+                                  </Grid>
+                                </Grid>
+                              </Stack>
+                            </Paper>
+                          ))}
+                        </Stack>
+                      </>
+                    )}
                   </Stack>
                 </Paper>
                 </Stack>
@@ -983,7 +1453,7 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
 
               {/* Right Side - Debt Info & Financial Summary (30%) */}
               <Grid item size={{ xs: 12, md: 5 }}>
-                <Stack spacing={2} sx={{ height: '100vh', maxHeight: 'calc(100vh - 200px)' }}>
+                <Stack spacing={2} sx={{maxHeight: 'calc(100vh - 200px)' }}>
                   {/* Debt Information Cards - Compact */}
                   <Paper elevation={0} sx={{ p: 1.5, border: 1, borderColor: 'divider' }}>
                     <Typography variant="h6" sx={{ fontWeight: 600, mb: 1.5 }}>
@@ -996,7 +1466,7 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
                     <Grid container spacing={1}>
                       {/* Show Store Debt when partner is selected or when both are selected (priority to store) */}
                       {watchedValues.supplierId && (
-                        <Grid item size={watchedValues.employeeId && watchedValues.supplierId ? 12 : 6}>
+                        <Grid item size={6}>
                           <Card sx={{ 
                             background: `linear-gradient(135deg, ${theme.palette.primary.lighter} 0%, ${theme.palette.primary.light}20 100%)`,
                             p: 1
@@ -1070,18 +1540,20 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
                     </Typography>
 
                     <Stack spacing={1}>
-                      {/* Tổng giá gốc hàng mua */}
-                      <Stack direction="row" justifyContent="space-between">
-                        <Typography variant="body2" color="text.secondary">Tổng giá gốc hàng mua</Typography>
-                        <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                          <NumericFormat
-                            value={totals.totalOriginalPrice}
-                            displayType="text"
-                            thousandSeparator=","
-                            decimalScale={0}
-                          />
-                        </Typography>
-                      </Stack>
+                      {/* Tổng giá gốc hàng mua - Only show when order is selected */}
+                      {(invoice || selectedOrder) && (
+                        <Stack direction="row" justifyContent="space-between">
+                          <Typography variant="body2" color="text.secondary">Tổng giá gốc hàng mua</Typography>
+                          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                            <NumericFormat
+                              value={totals.totalOriginalPrice}
+                              displayType="text"
+                              thousandSeparator=","
+                              decimalScale={0}
+                            />
+                          </Typography>
+                        </Stack>
+                      )}
 
                       {/* Tổng tiền hàng trả */}
                       <Stack direction="row" justifyContent="space-between">
@@ -1204,7 +1676,7 @@ export default function ReturnDialog({ open, onClose, invoice = null, onSuccess 
                       size="large"
                       startIcon={<Save2 />}
                       type="submit"
-                      disabled={isSubmitting || returnItems.length === 0}
+                      disabled={isSubmitting || returnItems.length === 0 || !watchedValues.employeeId}
                       sx={{
                         bgcolor: 'primary.main',
                         '&:hover': {
@@ -1236,5 +1708,6 @@ ReturnDialog.propTypes = {
   open: PropTypes.bool.isRequired,
   onClose: PropTypes.func.isRequired,
   onSuccess: PropTypes.func,
-  invoice: PropTypes.object
+  invoice: PropTypes.object,
+  order: PropTypes.object
 };

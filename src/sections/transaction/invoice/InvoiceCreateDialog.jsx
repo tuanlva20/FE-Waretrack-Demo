@@ -552,7 +552,7 @@ export default function InvoiceCreateDialog({ open, onClose, onConfirm, editData
                       />
                     </Stack>
                     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-        <TextField
+                    <TextField
                       fullWidth
                       variant="standard"
                       label="MST/CCCD chủ hộ"
@@ -601,7 +601,7 @@ export default function InvoiceCreateDialog({ open, onClose, onConfirm, editData
                     />
                     </Stack>
                     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-        <TextField
+                    <TextField
                       fullWidth
                       variant="standard"
                       label="Địa chỉ"
@@ -610,7 +610,7 @@ export default function InvoiceCreateDialog({ open, onClose, onConfirm, editData
                     />
                     </Stack>
                     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-        <TextField 
+                    <TextField 
                       fullWidth
                       variant="standard"
                       label="Người mua hàng"
@@ -638,8 +638,6 @@ export default function InvoiceCreateDialog({ open, onClose, onConfirm, editData
                       onChange={(e) => setBankAccount(e.target.value)}
                     />
                     </Stack>
-                    
-                    
                     <TextField
                       fullWidth
                       variant="standard"
@@ -648,7 +646,6 @@ export default function InvoiceCreateDialog({ open, onClose, onConfirm, editData
                       onChange={(e) => setSalesPerson(e.target.value)}
                       sx={{sm: 6, md: 6, lg: 4}}
                     />
-                    
                   </Stack>
                 </Grid>
 

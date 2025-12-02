@@ -6,7 +6,7 @@ import Stack from '@mui/material/Stack';
 import { useSnackbar } from 'notistack';
 
 // project-imports
-import { deletePurchaseImport, getPurchaseImportList, searchSuppliers } from 'api/purchaseImport';
+import { getPurchaseImportList, searchSuppliers } from 'api/purchaseImport';
 import PurchaseImportDialog from 'sections/transaction/purchase-import/PurchaseImportDialog';
 import PurchaseImportFilter from 'sections/transaction/purchase-import/PurchaseImportFilter';
 import PurchaseImportTable from 'sections/transaction/purchase-import/PurchaseImportTable';
@@ -125,21 +125,12 @@ export default function PurchaseImportListPage() {
     setDialogOpen(true);
   };
 
-  // Handle delete
-  const handleDelete = async (purchaseImport) => {
-    if (!window.confirm(`Xác nhận xóa phiếu nhập hàng ${purchaseImport.code}?`)) {
-      return;
-    }
-
-    try {
-      await deletePurchaseImport(purchaseImport.id);
-      enqueueSnackbar('Xóa phiếu nhập hàng thành công', { variant: 'success' });
+  // Handle delete - called after successful deletion from AlertPurchaseImportDelete
+  const handleDelete = useCallback((purchaseImport, shouldRefresh) => {
+    if (shouldRefresh) {
       loadData();
-    } catch (error) {
-      console.error('Error deleting purchase import:', error);
-      enqueueSnackbar(error.message || 'Lỗi xóa phiếu nhập hàng', { variant: 'error' });
     }
-  };
+  }, [loadData]);
 
   // Handle dialog close
   const handleDialogClose = () => {

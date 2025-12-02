@@ -1,12 +1,12 @@
 import PropTypes from 'prop-types';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 // material-ui
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Checkbox from '@mui/material/Checkbox';
 import CircularProgress from '@mui/material/CircularProgress';
 import Divider from '@mui/material/Divider';
-import Stack from '@mui/material/Stack';
 import Tab from '@mui/material/Tab';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
@@ -16,15 +16,14 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Tabs from '@mui/material/Tabs';
 import Typography from '@mui/material/Typography';
-
 // third-party
-import { NumericFormat } from 'react-number-format';
 
 // project-imports
 import MainCard from 'components/MainCard';
 import TabPanel from 'components/TabPanel';
 import TablePagination from 'components/third-party/react-table/TablePagination';
 import { PurchaseImportStatus } from 'types/purchaseImport';
+import AlertPurchaseImportDelete from './AlertPurchaseImportDelete';
 import PurchaseImportTableRow from './PurchaseImportTableRow';
 
 // assets
@@ -48,6 +47,10 @@ export default function PurchaseImportTable({
 }) {
   const [tabValue, setTabValue] = useState(0);
 
+  // Delete dialog states
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [deleteData, setDeleteData] = useState(null);
+
   // Tab configuration
   const tabs = [
     { label: 'Tất cả', status: 'all' },
@@ -64,12 +67,6 @@ export default function PurchaseImportTable({
     return data.filter(item => item.status === currentTab.status);
   }, [data, tabValue]);
 
-  // Calculate summary
-  const summary = useMemo(() => {
-    const totalAmount = filteredData.reduce((sum, item) => sum + (item.totalAmount || 0), 0);
-    const totalSupplierPayable = filteredData.reduce((sum, item) => sum + (item.supplierPayable || 0), 0);
-    return { totalAmount, totalSupplierPayable };
-  }, [filteredData]);
 
   const handleTabChange = (event, newValue) => {
     setTabValue(newValue);
@@ -84,10 +81,26 @@ export default function PurchaseImportTable({
     }
   };
 
+  // Handle delete button click - show confirm dialog
+  const handleDeleteClick = useCallback((row) => {
+    setDeleteData(row);
+    setShowDeleteDialog(true);
+  }, []);
+
+  // Handle delete dialog close
+  const handleDeleteClose = useCallback((shouldRefresh) => {
+    setShowDeleteDialog(false);
+    setDeleteData(null);
+    if (shouldRefresh && onDelete) {
+      onDelete(deleteData, true); // Pass true to indicate successful deletion
+    }
+  }, [onDelete, deleteData]);
+
   const isAllSelected = filteredData.length > 0 && filteredData.every(item => selectedIds.includes(item.id));
   const isSomeSelected = selectedIds.length > 0 && !isAllSelected;
 
   return (
+    <>
     <MainCard content={false}>
       {/* Tabs */}
       <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
@@ -105,49 +118,6 @@ export default function PurchaseImportTable({
         </Button>
       </Box>
 
-      {/* Summary Header */}
-      {filteredData.length > 0 && !loading && (
-        <Box sx={{ p: 2, bgcolor: 'grey.50', borderBottom: 1, borderColor: 'divider' }}>
-          <Stack direction="row" spacing={4} justifyContent="center">
-            <Box>
-              <Typography variant="subtitle2" color="text.secondary" align="center">
-                Tổng số mặt hàng
-              </Typography>
-              <Typography variant="h6" align="center">
-                {filteredData.length}
-              </Typography>
-            </Box>
-            <Divider orientation="vertical" flexItem />
-            <Box>
-              <Typography variant="subtitle2" color="text.secondary" align="center">
-                Tổng tiền hàng
-              </Typography>
-              <Typography variant="h6" align="center">
-                <NumericFormat
-                  value={summary.totalAmount}
-                  displayType="text"
-                  thousandSeparator=","
-                  decimalScale={0}
-                />
-              </Typography>
-            </Box>
-            <Divider orientation="vertical" flexItem />
-            <Box>
-              <Typography variant="subtitle2" color="text.secondary" align="center">
-                Cần trả NCC
-              </Typography>
-              <Typography variant="h6" align="center">
-                <NumericFormat
-                  value={summary.totalSupplierPayable}
-                  displayType="text"
-                  thousandSeparator=","
-                  decimalScale={0}
-                />
-              </Typography>
-            </Box>
-          </Stack>
-        </Box>
-      )}
 
       {/* Table */}
       {tabs.map((tab, index) => (
@@ -166,27 +136,25 @@ export default function PurchaseImportTable({
             ) : (
               <Table>
                 <TableHead>
-                  <TableRow sx={{ bgcolor: 'grey.100' }}>
-                    <TableCell sx={{ width: 50 }} />
-                    <TableCell padding="checkbox">
-                      <input
-                        type="checkbox"
+                  <TableRow>
+                    <TableCell sx={{ width: 50, fontWeight: 600, fontSize: '0.8125rem' }} />
+                    <TableCell padding="checkbox" sx={{ fontWeight: 600, fontSize: '0.8125rem' }}>
+                      <Checkbox
                         checked={isAllSelected}
                         indeterminate={isSomeSelected}
                         onChange={(e) => handleSelectAll(e.target.checked)}
+                        size="small"
                       />
                     </TableCell>
-                    <TableCell sx={{ width: 50 }} />
-                    <TableCell>Mã nhập hàng</TableCell>
-                    <TableCell>Mã đặt hàng nhập</TableCell>
-                    <TableCell>Thời gian</TableCell>
-                    <TableCell>Thời gian tạo</TableCell>
-                    <TableCell>Nhà cung cấp</TableCell>
-                    <TableCell>Người nhập</TableCell>
-                    <TableCell align="right">Tổng số lượng</TableCell>
-                    <TableCell align="right">Tổng số mặt hàng</TableCell>
-                    <TableCell>Trạng thái</TableCell>
-                    <TableCell align="right">Hành động</TableCell>
+                    <TableCell sx={{ fontWeight: 600, fontSize: '0.8125rem' }}>Mã nhập hàng</TableCell>
+                    <TableCell sx={{ fontWeight: 600, fontSize: '0.8125rem' }}>Thời gian tạo</TableCell>
+                    <TableCell sx={{ fontWeight: 600, fontSize: '0.8125rem' }}>Thời gian duyệt</TableCell>
+                    <TableCell sx={{ fontWeight: 600, fontSize: '0.8125rem' }}>Người duyệt</TableCell>
+                    <TableCell sx={{ fontWeight: 600, fontSize: '0.8125rem' }}>Nhà cung cấp</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 600, fontSize: '0.8125rem' }}>Tổng số lượng</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 600, fontSize: '0.8125rem' }}>Tổng số mặt hàng</TableCell>
+                    <TableCell sx={{ fontWeight: 600, fontSize: '0.8125rem' }}>Trạng thái</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 600, fontSize: '0.8125rem' }}>Hành động</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -199,7 +167,7 @@ export default function PurchaseImportTable({
                       onSelect={onSelect}
                       onView={onView}
                       onEdit={onEdit}
-                      onDelete={onDelete}
+                      onDelete={handleDeleteClick}
                     />
                   ))}
                 </TableBody>
@@ -232,6 +200,17 @@ export default function PurchaseImportTable({
         </TabPanel>
       ))}
     </MainCard>
+
+      {/* Delete Confirmation Dialog */}
+      {deleteData && (
+        <AlertPurchaseImportDelete
+          id={deleteData.id}
+          code={deleteData.code}
+          open={showDeleteDialog}
+          handleClose={handleDeleteClose}
+        />
+      )}
+    </>
   );
 }
 

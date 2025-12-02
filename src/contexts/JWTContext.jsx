@@ -9,9 +9,9 @@ import { INIT, LOGIN, LOGOUT } from 'contexts/auth-reducer/actions';
 import authReducer from 'contexts/auth-reducer/auth';
 
 // project-imports
+import { googleLogin as googleLoginAPI } from 'api/google';
 import Loader from 'components/Loader';
 import axios from 'utils/axios';
-import { googleLogin as googleLoginAPI } from 'api/google';
 
 const chance = new Chance();
 
@@ -99,7 +99,8 @@ export const JWTProvider = ({ children }) => {
           // Không có token, thử gọi /me trước với cookies
           try {
             const response = await axios.get('/api/account/me');
-            const { user } = response.data;
+            // API trả về {status, data, ...} nên user nằm trong response.data.data
+            const user = response.data.data || response.data.user;
             dispatch({
               type: LOGIN,
               payload: {
@@ -114,7 +115,7 @@ export const JWTProvider = ({ children }) => {
                 await axios.post('/api/account/refresh');
                 // Sau khi refresh thành công, gọi lại /me
                 const response = await axios.get('/api/account/me');
-                const { user } = response.data;
+                const user = response.data.data || response.data.user;
                 dispatch({
                   type: LOGIN,
                   payload: {
@@ -161,7 +162,7 @@ export const JWTProvider = ({ children }) => {
     
     // Redirect về URL đã lưu trước đó hoặc dashboard
     const redirectUrl = localStorage.getItem('redirectUrl');
-    if (redirectUrl && redirectUrl !== '/auth/login') {
+    if (redirectUrl && redirectUrl !== '/login') {
       localStorage.removeItem('redirectUrl');
       window.location.href = redirectUrl;
     } else {
@@ -189,7 +190,7 @@ export const JWTProvider = ({ children }) => {
       // Luôn clear session và redirect
       setSession(null);
       dispatch({ type: LOGOUT });
-      window.location.href = '/auth/login';
+      window.location.href = '/login';
     }
   };
 

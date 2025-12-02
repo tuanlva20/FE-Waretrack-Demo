@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 // material-ui
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import CardMedia from '@mui/material/CardMedia';
 import ClickAwayListener from '@mui/material/ClickAwayListener';
@@ -15,20 +16,19 @@ import Paper from '@mui/material/Paper';
 import Popper from '@mui/material/Popper';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import Box from '@mui/material/Box';
 
 // project-imports
+import AnimateButton from 'components/@extended/AnimateButton';
 import Dot from 'components/@extended/Dot';
 import IconButton from 'components/@extended/IconButton';
 import Transitions from 'components/@extended/Transitions';
-import AnimateButton from 'components/@extended/AnimateButton';
 import MainCard from 'components/MainCard';
 import { DRAWER_WIDTH } from 'config';
 
 // assets
-import { Windows, ArrowRight3 } from 'iconsax-reactjs';
-import cardBack from 'assets/images/widget/img-dropbox-bg.svg';
 import imageChart from 'assets/images/mega-menu/chart.svg';
+import cardBack from 'assets/images/widget/img-dropbox-bg.svg';
+import { ArrowRight3, Windows } from 'iconsax-reactjs';
 
 // ==============================|| HEADER CONTENT - MEGA MENU SECTION ||============================== //
 
@@ -172,7 +172,7 @@ export default function MegaMenuSection() {
                                 </ListSubheader>
                               }
                             >
-                              <ListItemButton disableRipple component={Link} target="_blank" to="/auth/login">
+                              <ListItemButton disableRipple component={Link} target="_blank" to="/login">
                                 <ListItemIcon>
                                   <Dot size={6} color="secondary" variant="outlined" />
                                 </ListItemIcon>

@@ -19,7 +19,7 @@ const AuthGuard = ({ children }) => {
       localStorage.setItem('redirectUrl', redirectUrl);
       
       // Redirect về auth/login
-      navigate('/auth/login', { replace: true });
+      navigate('/login', { replace: true });
     }
   }, [isLoggedIn, isInitialized, navigate, location]);
 

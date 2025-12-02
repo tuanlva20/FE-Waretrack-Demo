@@ -41,7 +41,7 @@ export default function Register() {
             <Typography variant="h3">Đăng Ký</Typography>
             <Typography
               component={Link}
-              to={isLoggedIn ? '/auth/login' : '/login'}
+              to="/login"
               variant="body1"
               sx={{ textDecoration: 'none' }}
               color="primary"

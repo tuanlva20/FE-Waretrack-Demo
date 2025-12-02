@@ -62,7 +62,7 @@ export const getPurchaseImportById = async (id) => {
 export const createPurchaseImport = async (data) => {
   try {
     const formattedData = formatPurchaseImportForAPI(data);
-    const response = await axios.post('/purchase-imports', formattedData);
+    const response = await axios.post('/api/purchase-imports/insert', formattedData);
     return response.data;
   } catch (error) {
     console.error('Error creating purchase import:', error);
@@ -79,7 +79,7 @@ export const createPurchaseImport = async (data) => {
 export const updatePurchaseImport = async (id, data) => {
   try {
     const formattedData = formatPurchaseImportForAPI(data);
-    const response = await axios.put(`/purchase-imports/${id}`, formattedData);
+    const response = await axios.put(`/api/purchase-imports/update`, { ...formattedData, id });
     return response.data;
   } catch (error) {
     console.error('Error updating purchase import:', error);
@@ -94,7 +94,7 @@ export const updatePurchaseImport = async (id, data) => {
  */
 export const completePurchaseImport = async (id) => {
   try {
-    const response = await axios.post(`/purchase-imports/${id}/complete`);
+    const response = await axios.post(`/api/purchase-imports/${id}/complete`);
     return response.data;
   } catch (error) {
     console.error('Error completing purchase import:', error);
@@ -104,12 +104,15 @@ export const completePurchaseImport = async (id) => {
 
 /**
  * Delete purchase import
- * @param {string} id - Purchase import ID
- * @returns {Promise<void>}
+ * @param {string|number} id - Purchase import ID
+ * @returns {Promise<Object>} Response data
  */
 export const deletePurchaseImport = async (id) => {
   try {
-    await axios.delete(`/purchase-imports/${id}`);
+    const response = await axios.delete(`/api/purchase-imports/delete`, {
+      params: { id }
+    });
+    return response.data;
   } catch (error) {
     console.error('Error deleting purchase import:', error);
     throw error;
@@ -168,7 +171,7 @@ export const searchSuppliers = async (query = '') => {
  * @returns {Object} Formatted purchase import data
  */
 export const formatPurchaseImportForAPI = (data) => {
-  return {
+  const formatted = {
     code: data.code || undefined,
     purchaseOrderCode: data.purchaseOrderCode || undefined,
     supplierId: data.supplierId,
@@ -180,18 +183,30 @@ export const formatPurchaseImportForAPI = (data) => {
     otherCost: data.otherCost || 0,
     notes: data.notes || '',
     importDate: data.importDate || new Date().toISOString(),
-    items: (data.items || []).map(item => ({
-      goodsId: item.goodsId,
-      goodsCode: item.goodsCode,
-      goodsName: item.goodsName,
-      unitName: item.unitName,
-      quantity: item.quantity,
-      unitPrice: item.unitPrice,
-      discount: item.discount || 0,
-      amount: item.amount,
-      note: item.note || ''
-    }))
+    items: (data.items || []).map(item => {
+      const formattedItem = {
+        goodsId: item.goodsId,
+        goodsCode: item.goodsCode,
+        goodsName: item.goodsName,
+        unitName: item.unitName,
+        conversionRate: item.conversionRate != null ? item.conversionRate : 1,
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
+        discount: item.discount || 0,
+        amount: item.amount,
+        note: item.note || ''
+      };
+      
+      // Include item id for existing items (for update operations)
+      if (item.id) {
+        formattedItem.id = item.id;
+      }
+      
+      return formattedItem;
+    })
   };
+  
+  return formatted;
 };
 
 /**

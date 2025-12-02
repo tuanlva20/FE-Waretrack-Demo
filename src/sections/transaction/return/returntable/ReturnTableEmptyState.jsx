@@ -69,15 +69,6 @@ export default function ReturnTableEmptyState({ onCreateReturn }) {
         >
           Chưa có phiếu trả hàng nào
         </Typography>
-        <Typography
-          variant="body1"
-          sx={{
-            color: theme.palette.text.secondary,
-            lineHeight: 1.6
-          }}
-        >
-          Hãy tạo phiếu trả hàng đầu tiên của bạn. Hệ thống sẽ giúp bạn quản lý toàn bộ quá trình trả hàng một cách dễ dàng.
-        </Typography>
       </Stack>
 
       {/* Action Button */}

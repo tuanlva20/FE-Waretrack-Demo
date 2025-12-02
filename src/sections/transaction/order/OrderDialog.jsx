@@ -810,7 +810,7 @@ export default function OrderDialog({ open, onClose, editData = null, isProcessM
                 variant="contained"
                 startIcon={isProcessMode ? <TruckFast /> : <Save2 />}
                 onClick={handleSubmit(onSubmit)}
-                disabled={isSubmitting || orderItems.length === 0}
+                disabled={isSubmitting || orderItems.length === 0 || debtInfoCalculated.isDebtExceeded || !((activeTab === 0 && watchedValues.receiverId) || (activeTab === 1 && watchedValues.customerId))}
                 sx={{
                   bgcolor: 'white',
                   color: 'primary.main',

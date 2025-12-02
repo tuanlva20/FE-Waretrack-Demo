@@ -209,17 +209,41 @@ export function formatInventoryCheckForAPI(data) {
     data.code = `KK${timestamp}${random}`;
   }
 
+  // Format items with inputQuantity and conversionRate
+  const formattedItems = data.items.map(item => {
+    const conversionRate = item.conversionRate || 1;
+    const actualStock = item.actualStock || 0;
+    // inputQuantity = số user nhập theo đơn vị đang chọn
+    // Nếu không có inputQuantity, tính từ actualStock * conversionRate
+    const inputQuantity = item.inputQuantity ?? Math.round(actualStock * conversionRate * 1000) / 1000;
+    
+    return {
+      goodsId: item.goodsId,
+      goodsCode: item.goodsCode,
+      goodsName: item.goodsName,
+      unitId: item.unitId,
+      unitName: item.unitName,
+      systemStock: item.systemStock || 0,
+      actualStock: actualStock,
+      inputQuantity: inputQuantity,
+      conversionRate: conversionRate,
+      unitPrice: item.unitPrice || 0,
+      note: item.note || ''
+    };
+  });
+
   // Calculate totals
-  const totalSystemStock = data.items.reduce((sum, item) => sum + (item.systemStock || 0), 0);
-  const totalActualStock = data.items.reduce((sum, item) => sum + (item.actualStock || 0), 0);
+  const totalSystemStock = formattedItems.reduce((sum, item) => sum + (item.systemStock || 0), 0);
+  const totalActualStock = formattedItems.reduce((sum, item) => sum + (item.actualStock || 0), 0);
   const totalDifferenceStock = totalActualStock - totalSystemStock;
-  const totalDifferenceValue = data.items.reduce((sum, item) => {
+  const totalDifferenceValue = formattedItems.reduce((sum, item) => {
     const diff = (item.actualStock || 0) - (item.systemStock || 0);
     return sum + diff * (item.unitPrice || 0);
   }, 0);
 
   return {
     ...data,
+    items: formattedItems,
     totalSystemStock,
     totalActualStock,
     totalDifferenceStock,

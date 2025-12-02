@@ -76,7 +76,7 @@ axiosServices.interceptors.response.use(
 
         // Chỉ redirect nếu không phải đang ở trang auth
         if (!window.location.pathname.startsWith('/auth')) {
-          window.location.href = '/auth/login';
+          window.location.href = '/login';
         }
 
         return Promise.reject(refreshErr);

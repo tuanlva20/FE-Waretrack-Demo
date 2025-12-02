@@ -1,5 +1,5 @@
 // assets
-import { Book1, I24Support, Security, MessageProgramming, DollarSquare, Airplane } from 'iconsax-reactjs';
+import { Airplane, Book1, DollarSquare, I24Support, MessageProgramming, Security } from 'iconsax-reactjs';
 
 // icons
 const icons = {
@@ -34,7 +34,7 @@ const pages = {
               id: 'login',
               title: 'login',
               type: 'item',
-              url: '/auth/login',
+              url: '/login',
               target: true
             },
             {
