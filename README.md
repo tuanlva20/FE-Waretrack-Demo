@@ -1,12 +1,12 @@
 # FE-WareTrack
 
-Frontend service for the WareTrack warehouse management application. A modern React-based system for tracking inventory, managing purchases, returns, and warehouse operations.
+Frontend service for the WareTrack warehouse management application.
 
 ## Overview
 
 FE-WareTrack is a comprehensive warehouse management interface built with React and Material-UI. It provides features for:
 - Inventory tracking and management
-- Purchase order processing
+- Make order processing
 - Return management
 - Warehouse operations
 
