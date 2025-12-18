@@ -1,5 +1,18 @@
+# Dependencies
 node_modules/
+package-lock.json
+
+# Build output
 /dist
 
+# Environment variables
+.env
+.env.production
+
+# IDE
+.DS_Store
+
+# Windsurf & Cursor
+/.windsurf/
+/.cursor/
 /plan/
-/.cursor/rules/
