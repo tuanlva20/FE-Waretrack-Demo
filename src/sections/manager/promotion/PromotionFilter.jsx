@@ -74,7 +74,7 @@ export default function PromotionFilter({
         {/* Search and Filters Row */}
         <Grid container spacing={2} alignItems="center">
           {/* Search Input */}
-          <Grid item xs={12} md={3}>
+          <Grid size={{ xs: 12, md: 3 }}>
             <TextField
               fullWidth
               size="small"
@@ -100,7 +100,7 @@ export default function PromotionFilter({
           </Grid>
 
           {/* Status Filter */}
-          <Grid item xs={12} md={2}>
+          <Grid size={{ xs: 12, md: 2 }}>
             <FormControl fullWidth size="small" sx={{ height: '40px' }}>
               <InputLabel>Trạng thái</InputLabel>
               <Select
@@ -118,7 +118,7 @@ export default function PromotionFilter({
           </Grid>
 
           {/* Type Filter */}
-          <Grid item xs={12} md={2}>
+          <Grid size={{ xs: 12, md: 2 }}>
             <FormControl fullWidth size="small" sx={{ height: '40px' }}>
               <InputLabel>Hình thức khuyến mãi</InputLabel>
               <Select
@@ -135,7 +135,7 @@ export default function PromotionFilter({
           </Grid>
 
           {/* Start Date Filter */}
-          <Grid item xs={12} md={2}>
+          <Grid size={{ xs: 12, md: 2 }}>
             <DatePicker
               label="Từ ngày"
               value={localFilters.startDate ? new Date(localFilters.startDate) : null}
@@ -166,7 +166,7 @@ export default function PromotionFilter({
           </Grid>
 
           {/* End Date Filter */}
-          <Grid item xs={12} md={2}>
+          <Grid size={{ xs: 12, md: 2 }}>
             <DatePicker
               label="Đến ngày"
               value={localFilters.endDate ? new Date(localFilters.endDate) : null}
@@ -197,7 +197,7 @@ export default function PromotionFilter({
           </Grid>
 
           {/* Action Buttons */}
-          <Grid item xs={12} md={1}>
+          <Grid size={{ xs: 12, md: 1 }}>
             <Stack direction="row" spacing={1} height="100%">
               <Button
                 fullWidth

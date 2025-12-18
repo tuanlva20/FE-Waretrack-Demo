@@ -6,6 +6,7 @@ import CardMedia from '@mui/material/CardMedia';
 // third-party
 import { useGoogleLogin } from '@react-oauth/google';
 import { useSnackbar } from 'notistack';
+import { useNavigate } from 'react-router-dom';
 
 // project-imports
 import useAuth from 'hooks/useAuth';
@@ -29,6 +30,16 @@ import imgGoogle from 'assets/images/auth/google.svg';
 export default function GoogleOAuthButton({ mode = 'login', onSuccess, onError }) {
   const { googleLogin } = useAuth();
   const { enqueueSnackbar } = useSnackbar();
+  
+  // Safe navigation hook usage with fallback
+  let navigate;
+  try {
+    navigate = useNavigate();
+  } catch (error) {
+    console.warn('useNavigate hook not available, falling back to window.location');
+    navigate = null;
+  }
+  
   const GOOGLE_CLIENT_ID = import.meta.env.VITE_APP_GOOGLE_CLIENT_ID || '';
 
   // If client id missing, render a button with same layout and warn on click
@@ -64,6 +75,19 @@ export default function GoogleOAuthButton({ mode = 'login', onSuccess, onError }
         }
 
         enqueueSnackbar('Đăng nhập Google thành công!', { variant: 'success' });
+        
+        // Handle navigation using React Router with fallback
+        const redirectUrl = localStorage.getItem('redirectUrl') || '/dashboard/default';
+        localStorage.removeItem('redirectUrl');
+        
+        if (navigate) {
+          // Use React Router navigation if available
+          navigate(redirectUrl, { replace: true });
+        } else {
+          // Fallback to window.location if Router context not available
+          window.location.href = redirectUrl;
+        }
+        
         onSuccess?.();
       } catch (error) {
         // Sử dụng getErrorMessage để xử lý ErrorCode object từ axios interceptor

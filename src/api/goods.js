@@ -278,3 +278,32 @@ export async function createUnit(data) {
     throw parsedError;
   }
 }
+
+/**
+ * Search goods for inventory check, promotion, etc.
+ * @param {string} search - Search term (code or name)
+ * @param {number} limit - Maximum number of results (default: 50)
+ * @returns {Promise<import('../types/goods').Goods[]>}
+ */
+export async function searchGoodsForInventoryCheck(search, limit = 50) {
+  try {
+    if (!search || search.trim().length < 2) {
+      return [];
+    }
+
+    const response = await axiosServices.get('/api/goods/search', {
+      params: {
+        search: search.trim(),
+        limit,
+        includeStock: true,
+        includePricing: true
+      }
+    });
+
+    return response.data.data || [];
+  } catch (error) {
+    const parsedError = parseApiError(error);
+    console.error('Error searching goods:', parsedError);
+    return [];
+  }
+}

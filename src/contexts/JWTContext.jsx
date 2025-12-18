@@ -160,14 +160,8 @@ export const JWTProvider = ({ children }) => {
       }
     });
     
-    // Redirect về URL đã lưu trước đó hoặc dashboard
-    const redirectUrl = localStorage.getItem('redirectUrl');
-    if (redirectUrl && redirectUrl !== '/login') {
-      localStorage.removeItem('redirectUrl');
-      window.location.href = redirectUrl;
-    } else {
-      window.location.href = '/dashboard/default';
-    }
+    // Navigation will be handled by the calling component
+    // No redirect logic here - let components handle navigation
   };
 
   const register = async (email, password, firstName, lastName) => {
@@ -187,10 +181,11 @@ export const JWTProvider = ({ children }) => {
     } catch (error) {
       console.error('Logout API call failed:', error);
     } finally {
-      // Luôn clear session và redirect
+      // Clear session và dispatch logout
       setSession(null);
       dispatch({ type: LOGOUT });
-      window.location.href = '/login';
+      // Navigation will be handled by the calling component
+      // No redirect logic here - let components handle navigation
     }
   };
 
@@ -214,8 +209,8 @@ export const JWTProvider = ({ children }) => {
         }
       });
       
-      // Redirect về dashboard
-      window.location.href = '/dashboard/default';
+      // Navigation will be handled by the calling component
+      // No redirect logic here - let components handle navigation
     } catch (error) {
       console.error('Google login failed:', error);
       throw error;

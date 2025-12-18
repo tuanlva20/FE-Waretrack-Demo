@@ -93,9 +93,9 @@ export default function NotificationPage() {
                 <MainCard border={false} content={false}>
                   <CardContent>
                     <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
-                      <Typography variant="h5">Notifications</Typography>
+                      <Typography variant="h5">Thông báo</Typography>
                       <Link href="#" variant="h6" color="primary">
-                        Mark all read
+                        Đánh dấu tất cả đã đọc
                       </Link>
                     </Stack>
                     <SimpleBar style={{ maxHeight: 'calc(100vh - 180px)' }}>

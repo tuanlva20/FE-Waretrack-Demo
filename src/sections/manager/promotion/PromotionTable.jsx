@@ -119,7 +119,7 @@ export default function PromotionTable({
           style: { minWidth: '180px' }
         },
         cell: ({ getValue }) => (
-          <Typography variant="body2" color="primary.main" sx={{ fontWeight: 500 }}>
+          <Typography variant="body2" sx={{ fontWeight: 500 }}>
             {getValue()}
           </Typography>
         )

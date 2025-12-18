@@ -27,7 +27,6 @@ const Badges = Loadable(lazy(() => import('pages/components-overview/badges')));
 const Chips = Loadable(lazy(() => import('pages/components-overview/chips')));
 const Lists = Loadable(lazy(() => import('pages/components-overview/lists')));
 const Tooltip = Loadable(lazy(() => import('pages/components-overview/tooltip')));
-const Typography = Loadable(lazy(() => import('pages/components-overview/typography')));
 
 // render - navigation components page
 // Breadcrumbs component đã được xóa
@@ -109,10 +108,6 @@ const ComponentsRoutes = {
     {
       path: 'tooltip',
       element: <Tooltip />
-    },
-    {
-      path: 'typography',
-      element: <Typography />
     },
     {
       path: 'alert',

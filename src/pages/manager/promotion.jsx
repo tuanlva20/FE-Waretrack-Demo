@@ -67,15 +67,34 @@ export default function PromotionManagementPage() {
             startDate: '2025-11-08T14:04:00Z',
             endDate: '2026-05-08T14:04:00Z',
             status: 'Kích hoạt',
-            notes: '',
+            notes: 'Ghi chú test',
             purchaseItems: [
               {
                 id: 1,
                 quantity: 20,
+                unitName: 'Gói',
                 goods: {
+                  id: 101,
                   code: 'DD-RB11',
                   name: 'Rong biển 11g (60g/Th) (Gói)',
-                  unit: 'Gói'
+                  unitName: 'Gói',
+                  convertedUnits: [
+                    { id: 201, unitName: 'Thùng', conversionRate: 60 }
+                  ]
+                }
+              },
+              {
+                id: 3,
+                quantity: 10,
+                unitName: 'Thùng',
+                goods: {
+                  id: 102,
+                  code: 'DD-RB22',
+                  name: 'Rong biển 22g (120g/Th)',
+                  unitName: 'Gói',
+                  convertedUnits: [
+                    { id: 202, unitName: 'Thùng', conversionRate: 30 }
+                  ]
                 }
               }
             ],
@@ -83,10 +102,27 @@ export default function PromotionManagementPage() {
               {
                 id: 1,
                 quantity: 2,
+                unitName: 'Gói',
                 goods: {
+                  id: 103,
                   code: 'DD-RB11-TB',
                   name: 'Rong biển 11g (60g/Th) (Gói TB)',
-                  unit: 'Gói'
+                  unitName: 'Gói',
+                  convertedUnits: []
+                }
+              },
+              {
+                id: 4,
+                quantity: 1,
+                unitName: 'Thùng',
+                goods: {
+                  id: 104,
+                  code: 'DD-RB22-TB',
+                  name: 'Rong biển 22g (120g/Th) (TB)',
+                  unitName: 'Gói',
+                  convertedUnits: [
+                    { id: 203, unitName: 'Thùng', conversionRate: 30 }
+                  ]
                 }
               }
             ]
@@ -99,16 +135,21 @@ export default function PromotionManagementPage() {
             promotionType: 'Mua hàng tặng hàng',
             startDate: '2025-11-08T14:00:00Z',
             endDate: '2026-05-08T14:00:00Z',
-            status: 'Kích hoạt',
+            status: 'Chưa áp dụng',
             notes: '',
             purchaseItems: [
               {
                 id: 2,
                 quantity: 1,
+                unitName: 'Gói',
                 goods: {
+                  id: 105,
                   code: 'O-N150L',
                   name: 'Bánh gạo One ngọt 150g (20g/Th) (Gói)',
-                  unit: 'Gói'
+                  unitName: 'Gói',
+                  convertedUnits: [
+                    { id: 204, unitName: 'Thùng', conversionRate: 20 }
+                  ]
                 }
               }
             ],
@@ -116,10 +157,13 @@ export default function PromotionManagementPage() {
               {
                 id: 2,
                 quantity: 1,
+                unitName: 'Gói',
                 goods: {
+                  id: 106,
                   code: 'O-N219-1',
                   name: 'Bánh gạo One ngọt 219g (20g/Th) (Gói)',
-                  unit: 'Gói'
+                  unitName: 'Gói',
+                  convertedUnits: []
                 }
               }
             ]

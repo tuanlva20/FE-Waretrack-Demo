@@ -7,8 +7,7 @@ import LoginRoutes from './LoginRoutes';
 import MainRoutes from './MainRoutes';
 
 import Loadable from 'components/Loadable';
-import { SimpleLayoutType } from 'config';
-import SimpleLayout from 'layout/Simple';
+import { Navigate } from 'react-router-dom';
 
 // render - landing page
 const PagesLanding = Loadable(lazy(() => import('pages/landing')));
@@ -19,13 +18,7 @@ const router = createBrowserRouter(
   [
     {
       path: '/',
-      element: <SimpleLayout layout={SimpleLayoutType.LANDING} />,
-      children: [
-        {
-          index: true,
-          element: <PagesLanding />
-        }
-      ]
+      element: <Navigate to="/dashboard/default" replace />
     },
     LoginRoutes,
     ComponentsRoutes,
